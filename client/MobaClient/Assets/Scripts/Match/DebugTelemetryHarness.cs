@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
+using Moba.Client.App;
 using Moba.Client.UI;
 using Moba.Protocol;
 using Moba.Simulation;
@@ -24,6 +26,11 @@ namespace Moba.Client.Match
     public sealed class DebugTelemetryHarness
     {
         private const int RollingWindow = 10;
+        private const int FrameHistorySize = 1024;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")] private static extern void MobaReportPerf(string json);
+#endif
 
         private readonly VisualElement hudRootRef;
         private readonly VisualElement overlayRoot;
@@ -33,10 +40,18 @@ namespace Moba.Client.Match
         private readonly Label perfLine;
         private readonly Label timingLine;
         private readonly Label geomLine;
+        private readonly Label govLine;
         private readonly Label scaleLine;
         private readonly Label posLine;
         private readonly Label uiLine;
         private readonly Label flagsLine;
+
+        private readonly AutoPerformanceGovernor governor = new AutoPerformanceGovernor();
+        private readonly float[] frameDtMsHistory = new float[FrameHistorySize];
+        private readonly float[] sortedFrameScratch = new float[FrameHistorySize];
+        private int frameHistWrite;
+        private int frameHistCount;
+        private float nextPerfExport;
 
         private readonly Transform gizmoRoot;
         private readonly Material lineMat;
@@ -120,6 +135,7 @@ namespace Moba.Client.Match
             perfLine = MakeLine("", Color.white);
             timingLine = MakeLine("", Color.white);
             geomLine = MakeLine("", Color.white);
+            govLine = MakeLine("", new Color(0.62f, 0.94f, 0.96f));
             scaleLine = MakeLine("", Color.white);
             posLine = MakeLine("", Color.white);
             uiLine = MakeLine("", Color.white);
@@ -130,6 +146,7 @@ namespace Moba.Client.Match
             overlayRoot.Add(perfLine);
             overlayRoot.Add(timingLine);
             overlayRoot.Add(geomLine);
+            overlayRoot.Add(govLine);
             overlayRoot.Add(scaleLine);
             overlayRoot.Add(posLine);
             overlayRoot.Add(uiLine);
@@ -160,15 +177,23 @@ namespace Moba.Client.Match
             gizmoRoot = go.transform;
             gizmoRoot.gameObject.SetActive(false);
             lineMat = new Material(Shader.Find("Sprites/Default"));
+
+            governor.Initialize();
+            // Always observe camera 3D render duration lightly so Auto-144 Governor stays accurate even when F3 is closed
+            RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+            RenderPipelineManager.endCameraRendering += OnEndCameraRendering;
+            subscribedRenderCallbacks = true;
         }
 
         public bool IsF3Visible => f3Visible;
         public bool IsF4Visible => f4Visible;
         public bool IsF5Visible => f5Visible;
+        public AutoPerformanceGovernor Governor => governor;
 
         public void ToggleF3() => SetF3Visible(!f3Visible);
         public void ToggleF4() => SetF4Visible(!f4Visible);
         public void ToggleF5() => SetF5Visible(!f5Visible);
+        public void ToggleGovernorStress() => governor.ToggleSimulatedStress();
 
         public void SetF5Visible(bool visible)
         {
@@ -249,15 +274,25 @@ namespace Moba.Client.Match
 
             TrackAuthoritativeRespawn(latest, myUnitId, myTeam);
 
-            if (f3Visible)
+            float frameDtMs = Mathf.Clamp(Time.unscaledDeltaTime * 1000f, 0.25f, 250f);
+            frameDtMsHistory[frameHistWrite] = frameDtMs;
+            frameHistWrite = (frameHistWrite + 1) % FrameHistorySize;
+            if (frameHistCount < FrameHistorySize) frameHistCount++;
+
+            governor.Tick(Time.unscaledDeltaTime, lastFrameRender3dMs);
+            RecordFrameSample(cpuLogicMs, lastFrameRender3dMs, ui2dMs);
+
+            float now = Time.unscaledTime;
+            if (f3Visible && now >= nextOverlayUpdate)
             {
-                RecordFrameSample(cpuLogicMs, lastFrameRender3dMs, ui2dMs);
-                float now = Time.unscaledTime;
-                if (now >= nextOverlayUpdate)
-                {
-                    nextOverlayUpdate = now + 0.15f;
-                    UpdateF3Text(cam, latest, myUnitId, myTeam, myView, myStats, smoothedFps, raycastHitValid, lastRespawnSim, now);
-                }
+                nextOverlayUpdate = now + 0.15f;
+                UpdateF3Text(cam, latest, myUnitId, myTeam, myView, myStats, smoothedFps, raycastHitValid, lastRespawnSim, now);
+            }
+
+            if ((f3Visible || AppConfig.TestHooksEnabled()) && now >= nextPerfExport)
+            {
+                nextPerfExport = now + 0.25f;
+                ExportPerfTelemetry(smoothedFps, now);
             }
 
             if (f4Visible && latest != null && gizmoRoot != null)
@@ -300,13 +335,6 @@ namespace Moba.Client.Match
 
         private void StopProfilers()
         {
-            if (subscribedRenderCallbacks)
-            {
-                RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
-                RenderPipelineManager.endCameraRendering -= OnEndCameraRendering;
-                subscribedRenderCallbacks = false;
-            }
-
             if (recordersActive)
             {
                 if (drawCallsRecorder.Valid) drawCallsRecorder.Dispose();
@@ -318,7 +346,7 @@ namespace Moba.Client.Match
 
         private void OnBeginCameraRendering(ScriptableRenderContext context, Camera camera)
         {
-            if (!f3Visible) return;
+            if (camera == null || camera.cameraType != CameraType.Game) return;
             int frame = Time.frameCount;
             if (frame != lastRenderFrame)
             {
@@ -331,10 +359,74 @@ namespace Moba.Client.Match
 
         private void OnEndCameraRendering(ScriptableRenderContext context, Camera camera)
         {
-            if (!f3Visible) return;
+            if (camera == null || camera.cameraType != CameraType.Game) return;
             renderCameraSw.Stop();
             render3dAccumulatedMs += renderCameraSw.Elapsed.TotalMilliseconds;
             lastFrameRender3dMs = (float)render3dAccumulatedMs;
+        }
+
+        private void ComputeFramePercentiles(out float avgFps, out float p95Ms, out float onePctLowFps, out float pointOnePctLowFps)
+        {
+            int n = frameHistCount;
+            if (n <= 0)
+            {
+                avgFps = 60f;
+                p95Ms = 16.6f;
+                onePctLowFps = 60f;
+                pointOnePctLowFps = 60f;
+                return;
+            }
+            float sum = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float v = frameDtMsHistory[i];
+                sortedFrameScratch[i] = v;
+                sum += v;
+            }
+            Array.Sort(sortedFrameScratch, 0, n);
+            float avgMs = sum / n;
+            avgFps = 1000f / Mathf.Max(0.25f, avgMs);
+            int idx95 = Mathf.Clamp((int)(n * 0.95f), 0, n - 1);
+            int idx99 = Mathf.Clamp((int)(n * 0.99f), 0, n - 1);
+            int idx999 = Mathf.Clamp((int)(n * 0.999f), 0, n - 1);
+            p95Ms = sortedFrameScratch[idx95];
+            onePctLowFps = 1000f / Mathf.Max(0.25f, sortedFrameScratch[idx99]);
+            pointOnePctLowFps = 1000f / Mathf.Max(0.25f, sortedFrameScratch[idx999]);
+        }
+
+        private void ExportPerfTelemetry(int smoothedFps, float now)
+        {
+            if (!recordersActive && AppConfig.TestHooksEnabled())
+            {
+                StartProfilers();
+            }
+            if (now >= nextSceneScan)
+            {
+                nextSceneScan = now + 1.0f;
+                ScanSceneGeometry1Hz();
+            }
+            ComputeFramePercentiles(out float avgFps, out float p95Ms, out float onePctLow, out float pointOnePctLow);
+            long dc = (recordersActive && drawCallsRecorder.Valid) ? drawCallsRecorder.LastValue : cachedFallbackDrawCalls;
+            long tris = (recordersActive && trianglesRecorder.Valid) ? trianglesRecorder.LastValue : cachedFallbackTris;
+            long setPass = (recordersActive && setPassRecorder.Valid) ? setPassRecorder.LastValue : cachedFallbackMaterials;
+            float avgCpu = AverageOf(cpuLogicSamples);
+            float avgR3d = AverageOf(render3dSamples);
+            float avgUi = AverageOf(ui2dSamples);
+            float gpuMs = governor.RollingGpuMs;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+            string json = string.Format(
+                CultureInfo.InvariantCulture,
+                "{{\"fps\":{0},\"avgFps\":{1:0.0},\"p95FrameMs\":{2:0.00},\"onePctLowFps\":{3:0.0},\"pointOnePctLowFps\":{4:0.0},\"gpuMs\":{5:0.00},\"render3dMs\":{6:0.00},\"ui2dMs\":{7:0.00},\"cpuLogicMs\":{8:0.00},\"drawCalls\":{9},\"drawCalls3d\":{10},\"setPass\":{11},\"tris\":{12},\"govScale\":{13:0.00},\"govShadowRes\":{14},\"vfxActive\":{15},\"vfxCritical\":{16},\"vfxCosmetic\":{17},\"vfxCap\":{18},\"vfxThrottled\":{19},\"vfxCulled\":{20},\"usingWebGlTimerQuery\":{21},\"stressActive\":{22}}}",
+                smoothedFps, avgFps, p95Ms, onePctLow, pointOnePctLow, gpuMs, avgR3d, avgUi, avgCpu,
+                dc, cachedFallbackDrawCalls, setPass, tris, governor.CurrentRenderScale, governor.CurrentShadowResolution,
+                VfxBudgetController.ActiveTotal, VfxBudgetController.ActiveCritical, VfxBudgetController.ActiveCosmetic,
+                VfxBudgetController.CosmeticCap, VfxBudgetController.IsCosmeticThrottled ? "true" : "false",
+                VfxBudgetController.TotalCulledCosmetic,
+                governor.UsingWebGlTimerQuery ? "true" : "false",
+                governor.SimulatedStressActive ? "true" : "false");
+            MobaReportPerf(json);
+#endif
         }
 
         private void RecordFrameSample(float cpuLogicMs, float render3dMs, float ui2dMs)
@@ -515,7 +607,16 @@ namespace Moba.Client.Match
                 ? $"{cachedFallbackPrograms} shd / {cachedFallbackMaterials} mat [1Hz est]"
                 : $"{setPass} setPass ({cachedFallbackPrograms} shd)";
             geomLine.text = $"DrawCalls: {dc} | Tris: {tris:N0} | Programs: {progText}";
-            geomLine.style.color = dc > 150 ? new Color(1f, 0.68f, 0.34f) : new Color(0.68f, 0.95f, 0.78f);
+            geomLine.style.color = (dc > 70 || (!usedFallback && setPass > 25)) ? new Color(1f, 0.68f, 0.34f) : new Color(0.68f, 0.95f, 0.78f);
+
+            // 5b. Auto-144 Governor & VFX Budgeter + GPU Timer telemetry [STEP-06A]
+            string gpuSrc = governor.UsingWebGlTimerQuery ? "Q" : "R3D";
+            string stressTag = governor.SimulatedStressActive ? " [STRESS]" : "";
+            string vfxThrottleTag = VfxBudgetController.IsCosmeticThrottled ? " (50%)" : "";
+            govLine.text = $"Gov: Scale={governor.CurrentRenderScale:0.00} | Shd={governor.CurrentShadowResolution} | Vfx={VfxBudgetController.ActiveCosmetic}/{VfxBudgetController.CosmeticCap}{vfxThrottleTag} | GPU={governor.RollingGpuMs:0.00}ms [{gpuSrc}]{stressTag}";
+            govLine.style.color = governor.CurrentRenderScale < 0.99f
+                ? new Color(1f, 0.84f, 0.36f)
+                : new Color(0.62f, 0.94f, 0.96f);
 
             // 6. Scale & Camera
             float screenHeightPct = 0f;
@@ -763,6 +864,13 @@ namespace Moba.Client.Match
 
         public void Dispose()
         {
+            if (subscribedRenderCallbacks)
+            {
+                RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+                RenderPipelineManager.endCameraRendering -= OnEndCameraRendering;
+                subscribedRenderCallbacks = false;
+            }
+            governor.Dispose();
             StopProfilers();
             if (overlayRoot != null)
             {

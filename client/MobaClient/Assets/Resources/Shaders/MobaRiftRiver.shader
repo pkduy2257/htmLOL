@@ -68,16 +68,22 @@ Shader "Moba/RiftRiver"
                 float3 positionWS : TEXCOORD0;
                 half2 depthAndEdge : TEXCOORD1; // x = depth, y = edgeSoft
                 half fogFactor : TEXCOORD2;
+                #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
+                float4 shadowCoord : TEXCOORD3;
+                #endif
             };
 
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                float3 posWS = TransformObjectToWorld(input.positionOS.xyz);
-                output.positionWS = posWS;
-                output.positionCS = TransformWorldToHClip(posWS);
+                VertexPositionInputs posInputs = GetVertexPositionInputs(input.positionOS.xyz);
+                output.positionWS = posInputs.positionWS;
+                output.positionCS = posInputs.positionCS;
                 output.depthAndEdge = half2(input.color.r, input.color.g);
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
+                #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
+                output.shadowCoord = GetShadowCoord(posInputs);
+                #endif
                 return output;
             }
 
@@ -133,17 +139,25 @@ Shader "Moba/RiftRiver"
                     float4 actor = _MobaBushActors[i];
                     if (actor.w > 0.01)
                     {
-                        float d = length(wp - actor.xz);
-                        if (d < 3.0)
+                        float2 dVec = wp - actor.xz;
+                        float d2 = dot(dVec, dVec);
+                        if (d2 < 9.0)
                         {
-                            float atten = 1.0 - (d / 3.0);
+                            float d = sqrt(d2);
+                            float atten = 1.0 - (d * 0.33333334);
                             float ring = sin(d * 9.0 - _Time.y * 5.6) * 0.5 + 0.5;
                             actorWake = max(actorWake, (half)(smoothstep(0.68, 0.96, ring) * atten * atten));
                         }
                     }
                 }
 
-                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                #if defined(REQUIRES_VERTEX_SHADOW_COORD_INTERPOLATOR)
+                    float4 shadowCoord = input.shadowCoord;
+                #elif defined(MAIN_LIGHT_CALCULATE_SHADOWS)
+                    float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                #else
+                    float4 shadowCoord = float4(0, 0, 0, 0);
+                #endif
                 Light mainLight = GetMainLight(shadowCoord);
                 half shadow = lerp(0.78h, 1.0h, mainLight.shadowAttenuation);
 

@@ -31,7 +31,6 @@ Shader "Moba/RiftBush"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
 
@@ -194,16 +193,6 @@ Shader "Moba/RiftBush"
                 color *= revealLift;
                 color += half3(0.04h, 0.12h, 0.15h) * (wardReveal * (0.35h + 0.65h * v));
                 color += half3(0.05h, 0.09h, 0.03h) * (visionReveal * (1.0h - wardReveal) * v);
-
-                #if defined(_ADDITIONAL_LIGHTS)
-                uint lightCount = GetAdditionalLightsCount();
-                for (uint li = 0u; li < lightCount; ++li)
-                {
-                    Light addLight = GetAdditionalLight(li, input.positionWS);
-                    color += albedo * addLight.color * (addLight.distanceAttenuation * 0.35h);
-                }
-                #endif
-
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1.0h);
             }

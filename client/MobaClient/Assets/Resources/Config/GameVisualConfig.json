@@ -13,7 +13,11 @@
     "use25DPhysicsSimulation": true,
     "useStep4HextechHudOverhaul": true,
     "enableF5HudReferenceOverlay": true,
-    "useStep5MutedBrushAndShallowRiver": true
+    "useStep5MutedBrushAndShallowRiver": true,
+    "useMap11TextureAtlas": true,
+    "enableAuto144Governor": true,
+    "enableShaderPsoWarmup": true,
+    "enableVfxOverdrawBudgeter": true
   },
   "unitsConvention": {
     "unitsPerMeter": 100.0,

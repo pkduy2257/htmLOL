@@ -478,7 +478,7 @@ namespace Moba.Client.UI
             floatingLayer.style.bottom = 0;
             floatingLayer.pickingMode = PickingMode.Ignore;
             Root.Add(floatingLayer);
-            floatingLayer.schedule.Execute(UpdateFloatingTexts).Every(16);
+            // STEP-06A Leverage 5: Removed .Every(16) scheduler; MatchView.Update calls TickDynamicUi(Time.unscaledDeltaTime) at 144+ Hz.
 
             // Hộp mô tả thêm sau cùng để nằm trên mọi khung khác.
             Root.Add(Tooltip.Root);
@@ -815,6 +815,9 @@ namespace Moba.Client.UI
             public float Gravity;
             public float PeakScale;
             public float EndScale;
+            public int TargetUnitId;
+            public int AggregatedValue;
+            public float LastHitTime;
         }
 
         private struct TargetBurstState
@@ -824,7 +827,8 @@ namespace Moba.Client.UI
             public int LastSide;
         }
 
-        private const int FloatingPoolCapacity = 32;
+        private const int FloatingPoolCapacity = 96;
+        private const float DamageAggregateWindowSec = 0.15f;
         private const float TargetBurstWindowSec = 0.20f;
         private const float TargetVerticalStaggerPx = 18f;
         private const float MaxHorizontalSpreadPx = 35f;
@@ -856,6 +860,8 @@ namespace Moba.Client.UI
                 VisualElement row = new VisualElement();
                 row.pickingMode = PickingMode.Ignore;
                 row.style.position = Position.Absolute;
+                row.style.left = 0;
+                row.style.top = 0;
                 row.style.flexDirection = FlexDirection.Row;
                 row.style.alignItems = Align.Center;
                 row.style.justifyContent = Justify.Center;
@@ -967,6 +973,35 @@ namespace Moba.Client.UI
                 kind = FloatingTextKind.LevelUp;
             }
 
+            float nowFct = Time.unscaledTime;
+            int parsedDamage = 0;
+            bool aggregatable = !isLevelUp
+                && targetUnitId > 0
+                && (kind == FloatingTextKind.Physical || kind == FloatingTextKind.Magic || kind == FloatingTextKind.True)
+                && int.TryParse(text, out parsedDamage)
+                && parsedDamage > 0;
+
+            // STEP-06A Leverage 4: Aggregate rapid small hits from same target+kind within 0.15s window (0-GC)
+            if (aggregatable)
+            {
+                for (int i = floating.Count - 1; i >= 0; i--)
+                {
+                    FloatingText existing = floating[i];
+                    if (existing.InUse
+                        && existing.TargetUnitId == targetUnitId
+                        && existing.Kind == kind
+                        && existing.AggregatedValue > 0
+                        && (nowFct - existing.LastHitTime) <= DamageAggregateWindowSec)
+                    {
+                        existing.AggregatedValue += parsedDamage;
+                        existing.LastHitTime = nowFct;
+                        existing.Age = Mathf.Min(existing.Age, 0.08f);
+                        existing.TextLabel.text = NumberStringCache.Int(existing.AggregatedValue);
+                        return;
+                    }
+                }
+            }
+
             // Guarantee strictly ONE crisp layer for "LÊN CẤP!" even on rapid consecutive level-ups
             FloatingText entry;
             if (isLevelUp && activeLevelUpEntry != null && activeLevelUpEntry.InUse)
@@ -988,6 +1023,9 @@ namespace Moba.Client.UI
 
             entry.Kind = kind;
             entry.Age = 0f;
+            entry.TargetUnitId = targetUnitId;
+            entry.AggregatedValue = aggregatable ? parsedDamage : 0;
+            entry.LastHitTime = nowFct;
 
             // Configure optional Crit / Gold icon without creating new VisualElements
             if (kind == FloatingTextKind.Critical)
@@ -1034,7 +1072,6 @@ namespace Moba.Client.UI
                 entry.TextLabel.style.color = StyleKeyword.Null;
             }
 
-            float nowFct = Time.unscaledTime;
             float spreadX = 0f;
             float spreadDir = 1f;
             int queueIdx = 0;
@@ -1070,10 +1107,27 @@ namespace Moba.Client.UI
 
             float startLeft;
             float startTop;
+            bool isDummyTarget = targetUnitId > 0
+                && healthBars.TryGetValue(targetUnitId, out HealthBarParts targetHb)
+                && targetHb != null
+                && targetHb.DummyStatsBox != null;
             if (isLevelUp)
             {
                 startLeft = panelPosition.x - 42f;
                 startTop = panelPosition.y - 34f;
+            }
+            else if (isDummyTarget && kind == FloatingTextKind.Status)
+            {
+                // STEP-06A.5: Keep CC status labels ("HẤT TUNG!") cleanly above the Practice Dummy DPS stats box
+                startLeft = panelPosition.x - 42f;
+                startTop = panelPosition.y - 96f - queueIdx * TargetVerticalStaggerPx;
+            }
+            else if (isDummyTarget && (kind == FloatingTextKind.Physical || kind == FloatingTextKind.Magic || kind == FloatingTextKind.True || kind == FloatingTextKind.Critical))
+            {
+                // Fan floating damage numbers cleanly to the left/right outside the Dummy DPS panel (never overlapping DPS/Tổng/Cuối)
+                float sideOffset = spreadDir * Mathf.Max(64f, Mathf.Abs(spreadX) + 40f);
+                startLeft = panelPosition.x - (kind == FloatingTextKind.Critical ? 36f : 18f) + sideOffset;
+                startTop = panelPosition.y - (kind == FloatingTextKind.Critical ? 48f : 30f) - queueIdx * TargetVerticalStaggerPx;
             }
             else
             {
@@ -1083,8 +1137,7 @@ namespace Moba.Client.UI
 
             entry.StartLeft = startLeft;
             entry.StartTop = startTop;
-            entry.Container.style.left = startLeft;
-            entry.Container.style.top = startTop;
+            entry.Container.style.translate = new Translate(Length.Pixels(startLeft), Length.Pixels(startTop));
             entry.Container.style.opacity = 1f;
             entry.Container.style.scale = new StyleScale(new Scale(Vector3.one));
             entry.Container.style.display = DisplayStyle.Flex;
@@ -1147,10 +1200,14 @@ namespace Moba.Client.UI
             announceUntil = Time.unscaledTime + 2.5f;
         }
 
-        private void UpdateFloatingTexts()
+        /// <summary>
+        /// Updates pooled FCT & timed banners directly from MatchView.Update() at native 144+ Hz
+        /// using GPU-only style.translate (zero Yoga layout rebuilds, zero .Every(16) stutter).
+        /// </summary>
+        public void TickDynamicUi(float unscaledDeltaTime)
         {
             float now = Time.unscaledTime;
-            float dt = lastFloatingTickTime > 0f ? Mathf.Clamp(now - lastFloatingTickTime, 0.004f, 0.05f) : 0.016f;
+            float dt = Mathf.Clamp(unscaledDeltaTime, 0.001f, 0.05f);
             lastFloatingTickTime = now;
 
             for (int i = floating.Count - 1; i >= 0; i--)
@@ -1161,8 +1218,7 @@ namespace Moba.Client.UI
                 float age = entry.Age;
                 float x = entry.StartLeft + entry.VelX * age;
                 float y = entry.StartTop + entry.VelY * age + 0.5f * entry.Gravity * age * age;
-                entry.Container.style.left = x;
-                entry.Container.style.top = y;
+                entry.Container.style.translate = new Translate(Length.Pixels(x), Length.Pixels(y));
 
                 // League pop-in punch (0 -> 0.12s) then settle cleanly, fade during final 32%
                 float scale;
@@ -1262,7 +1318,7 @@ namespace Moba.Client.UI
         {
             if (perfLabel == null) return;
             string pingStr = pingMs >= 0 ? (pingMs + " ms") : "-- ms";
-            perfLabel.text = "FPS: " + Mathf.Clamp(fps, 1, 240) + "     " + pingStr;
+            perfLabel.text = "FPS: " + NumberStringCache.Int(Mathf.Clamp(fps, 1, 999)) + "     " + pingStr;
         }
 
         /// <summary>Dải điểm góc trên phải chuẩn LMHT: tỉ số hai đội, K/D/A, lính và đồng hồ trận.</summary>
@@ -1270,11 +1326,11 @@ namespace Moba.Client.UI
         {
             int minutes = (int)(elapsedSeconds / 60f);
             int seconds = (int)elapsedSeconds % 60;
-            if (teamBlueScoreLabel != null) teamBlueScoreLabel.text = (blueKills >= 0 ? blueKills : me.Kills).ToString();
-            if (teamRedScoreLabel != null) teamRedScoreLabel.text = (redKills >= 0 ? redKills : me.Deaths).ToString();
-            killsLabel.text = me.Kills + "/" + me.Deaths + "/0";
-            creepLabel.text = me.CreepScore.ToString();
-            clockLabel.text = minutes.ToString("00") + ":" + seconds.ToString("00");
+            if (teamBlueScoreLabel != null) teamBlueScoreLabel.text = NumberStringCache.Int(blueKills >= 0 ? blueKills : me.Kills);
+            if (teamRedScoreLabel != null) teamRedScoreLabel.text = NumberStringCache.Int(redKills >= 0 ? redKills : me.Deaths);
+            killsLabel.text = NumberStringCache.Int(me.Kills) + "/" + NumberStringCache.Int(me.Deaths) + "/0";
+            creepLabel.text = NumberStringCache.Int(me.CreepScore);
+            clockLabel.text = NumberStringCache.TwoDigit(minutes) + ":" + NumberStringCache.TwoDigit(seconds);
         }
 
         public void RemoveHealthBar(int unitId)
@@ -1356,15 +1412,11 @@ namespace Moba.Client.UI
             }
             int leftPx = Mathf.RoundToInt(panelPosition.x - parts.Width * 0.5f);
             int topPx = Mathf.RoundToInt(panelPosition.y - parts.Height - 6f);
-            if (leftPx != parts.LastLeftPx)
+            if (leftPx != parts.LastLeftPx || topPx != parts.LastTopPx)
             {
                 parts.LastLeftPx = leftPx;
-                parts.Root.style.left = leftPx;
-            }
-            if (topPx != parts.LastTopPx)
-            {
                 parts.LastTopPx = topPx;
-                parts.Root.style.top = topPx;
+                parts.Root.style.translate = new Translate(Length.Pixels(leftPx), Length.Pixels(topPx));
             }
 
             float clampedHp = Mathf.Clamp01(healthRatio);
@@ -1574,11 +1626,15 @@ namespace Moba.Client.UI
             parts.TickedMaxHealth = exactHp;
             parts.TickLayer.Clear();
             int ticks = Mathf.FloorToInt((exactHp - 1f) / HealthPerTick);
-            // Above 3500 HP, fade minor 100-HP ticks to 30% alpha so high-HP bars stay clean and readable
-            float minorAlpha = exactHp <= 3500 ? 0.72f : 0.30f;
+            // Above 3500 HP (e.g. 10,000 HP Practice Dummy), render crisp major 1000-HP dividers only (cuts 90 tiny UIElements)
+            bool majorOnly = exactHp > 3500;
             for (int index = 1; index <= ticks; index++)
             {
                 bool isMajor = (index % 10) == 0;
+                if (majorOnly && !isMajor)
+                {
+                    continue;
+                }
                 VisualElement tick = new VisualElement();
                 tick.pickingMode = PickingMode.Ignore;
                 tick.style.position = Position.Absolute;
@@ -1586,7 +1642,7 @@ namespace Moba.Client.UI
                 tick.style.top = 0;
                 tick.style.bottom = isMajor ? 0 : 2;
                 tick.style.width = isMajor ? 2.5f : 1f;
-                tick.style.backgroundColor = new Color(0f, 0f, 0f, isMajor ? 0.96f : minorAlpha);
+                tick.style.backgroundColor = new Color(0f, 0f, 0f, isMajor ? 0.96f : 0.72f);
                 parts.TickLayer.Add(tick);
             }
         }
@@ -1608,6 +1664,8 @@ namespace Moba.Client.UI
                 VisualElement champRoot = new VisualElement();
                 champRoot.pickingMode = PickingMode.Ignore;
                 champRoot.style.position = Position.Absolute;
+                champRoot.style.left = 0;
+                champRoot.style.top = 0;
                 champRoot.style.width = parts.Width;
                 champRoot.style.height = parts.Height;
                 champRoot.style.flexDirection = FlexDirection.Row;
@@ -1691,7 +1749,6 @@ namespace Moba.Client.UI
                 hpSlot.pickingMode = PickingMode.Ignore;
                 hpSlot.style.flexGrow = 1;
                 hpSlot.style.backgroundColor = new Color(0.03f, 0.04f, 0.06f, 0.95f);
-                hpSlot.style.overflow = Overflow.Hidden;
 
                 // Damage Trail catch-up bar (behind live HP fill)
                 VisualElement trailFill = new VisualElement();
@@ -1813,7 +1870,6 @@ namespace Moba.Client.UI
             frame.style.top = 0;
             frame.style.bottom = 0;
             frame.style.backgroundColor = new Color(0.02f, 0.04f, 0.06f, 0.95f);
-            frame.style.overflow = Overflow.Hidden;
             SetBorder(frame, 1f, new Color(0.03f, 0.04f, 0.05f, 0.98f));
 
             VisualElement trail = new VisualElement();
@@ -1933,6 +1989,8 @@ namespace Moba.Client.UI
                 parts.DummyStatsBox = statsBox;
             }
 
+            root.style.left = 0;
+            root.style.top = 0;
             VisualElement hostLayer = (kind == UnitKind.Minion || kind == UnitKind.Ward) ? barLayerMinions : barLayerStructures;
             hostLayer.Add(root);
             healthBars[unitId] = parts;

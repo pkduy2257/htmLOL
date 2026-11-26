@@ -25,6 +25,10 @@ namespace Moba.Client.Match
             public bool useStep4HextechHudOverhaul = true;
             public bool enableF5HudReferenceOverlay = true;
             public bool useStep5MutedBrushAndShallowRiver = true;
+            public bool useMap11TextureAtlas = true;
+            public bool enableAuto144Governor = true;
+            public bool enableShaderPsoWarmup = true;
+            public bool enableVfxOverdrawBudgeter = true;
         }
 
         [Serializable]

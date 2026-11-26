@@ -72,6 +72,11 @@ namespace Moba.Client.App
 
         private void Awake()
         {
+            // STEP-06A Leverage 8: Unlock WebGL refresh rate so browsers deliver native 144/165/240Hz & Unthrottled benchmarks
+            Application.targetFrameRate = -1;
+            QualitySettings.vSyncCount = 0;
+            NumberStringCache.EnsureInitialized();
+
             string serverUrl = AppConfig.ServerUrl();
             api = new ApiClient(serverUrl);
             realtime = new RealtimeClient(api, AppConfig.SocketUrl(serverUrl));

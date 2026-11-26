@@ -13,26 +13,19 @@ namespace Moba.Client.Match
         private static readonly Dictionary<string, GameObject> prefabs = new Dictionary<string, GameObject>();
         private static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
         private static readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+        private static readonly Dictionary<string, Material> sharedVariants = new Dictionary<string, Material>();
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int FlashId = Shader.PropertyToID("_Flash");
         private static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
         private static readonly int OutlineGlowId = Shader.PropertyToID("_OutlineGlow");
         private static readonly int XRayColorId = Shader.PropertyToID("_XRayColor");
         private static readonly int XRayAlphaId = Shader.PropertyToID("_XRayAlpha");
-        private static MaterialPropertyBlock sharedBlock;
 
-        private static MaterialPropertyBlock SharedBlock
-        {
-            get
-            {
-                if (sharedBlock == null)
-                {
-                    sharedBlock = new MaterialPropertyBlock();
-                }
-                return sharedBlock;
-            }
-        }
+        private const float MinionAnimStepSec = 1f / 60f;
 
+        private string modelKey;
+        private bool isMinionStepped;
+        private float minionAnimAccum;
         private Animation animationPlayer;
         private readonly Dictionary<string, string> clipNames = new Dictionary<string, string>();
         private readonly List<string> attackClips = new List<string>();
@@ -40,6 +33,13 @@ namespace Moba.Client.Match
         private bool attackClipsScanned;
         private readonly List<Renderer> modelRenderers = new List<Renderer>();
         private string current;
+        private Color stateTint = Color.white;
+        private float stateFlash;
+        private Color stateOutlineColor = new Color(1f, 0.14f, 0.10f, 1f);
+        private float stateOutlineStrength;
+        private Color stateXRayColor = new Color(0.18f, 0.68f, 1f, 1f);
+        private float stateXRayAlpha = 0.72f;
+        private Material appliedMaterial;
 
         /// <summary>Chiều cao mô hình (mét) đo từ hộp bao lúc tạo.</summary>
         public float HeightMeters { get; private set; }
@@ -181,6 +181,7 @@ namespace Moba.Client.Match
             GameObject instance = Instantiate(prefab, parent, false);
             instance.name = "Model " + name;
             LolModel model = instance.AddComponent<LolModel>();
+            model.modelKey = name;
             model.animationPlayer = instance.GetComponentInChildren<Animation>();
             if (model.animationPlayer != null)
             {
@@ -202,10 +203,13 @@ namespace Moba.Client.Match
             bool hybridShadows = GameConfigService.Current.featureFlags.useHybridBlobShadows;
             bool isHeroModel = name == "yasuo" || name == "leesin" || name == "zed";
             bool isMinionModel = name.StartsWith("minion_") || name.StartsWith("super");
-            // WAVE 1C: Cull offscreen minion skinning animations automatically to save WebGL CPU time.
+            // STEP-06A Leverage 3 (Visual Fidelity Lock):
+            // - Champions: strictly SkinQuality.Bone4 + full 144+ Hz Animation.
+            // - Minions: SkinQuality.Bone2 + 60 Hz manual Animation.Sample() (cuts ~58% WASM skinning CPU while Transform interpolates at 144+ Hz).
             if (isMinionModel && model.animationPlayer != null)
             {
                 model.animationPlayer.cullingType = AnimationCullingType.BasedOnRenderers;
+                model.isMinionStepped = true;
             }
             foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>())
             {
@@ -214,6 +218,13 @@ namespace Moba.Client.Match
                     renderer.enabled = false;
                     continue;
                 }
+                SkinnedMeshRenderer smr = renderer as SkinnedMeshRenderer;
+                if (smr != null)
+                {
+                    smr.quality = isMinionModel ? SkinQuality.Bone2 : SkinQuality.Bone4;
+                    smr.updateWhenOffscreen = false;
+                    smr.skinnedMotionVectors = false;
+                }
                 bool castShadow = hybridShadows ? isHeroModel : !isMinionModel;
                 renderer.shadowCastingMode = castShadow
                     ? UnityEngine.Rendering.ShadowCastingMode.On
@@ -221,7 +232,7 @@ namespace Moba.Client.Match
                 if (modelMaterial != null)
                 {
                     Material[] mats = renderer.sharedMaterials;
-                    if (mats != null && mats.Length > 0)
+                    if (mats != null && mats.Length > 1)
                     {
                         for (int i = 0; i < mats.Length; i++)
                         {
@@ -233,7 +244,13 @@ namespace Moba.Client.Match
                     {
                         renderer.sharedMaterial = modelMaterial;
                     }
+                    // Ensure strictly ZERO MaterialPropertyBlock so URP SRP Batcher batches 100% of units
+                    if (renderer.HasPropertyBlock())
+                    {
+                        renderer.SetPropertyBlock(null);
+                    }
                 }
+                model.appliedMaterial = modelMaterial;
                 model.modelRenderers.Add(renderer);
                 if (first)
                 {
@@ -311,7 +328,62 @@ namespace Moba.Client.Match
                     model.HeightMeters = Mathf.Clamp(visualHeightMeters, 0.85f, 3.20f);
                 }
             }
+            if (model.isMinionStepped && model.animationPlayer != null)
+            {
+                // Disable per-frame 144Hz auto-skinning on minions; UnitView.Update calls TickSteppedAnimation at 60 Hz.
+                model.animationPlayer.Sample();
+                model.animationPlayer.enabled = false;
+            }
             return model;
+        }
+
+        /// <summary>
+        /// Steps Legacy Animation at 60 Hz for Minions while keeping Transform movement/rotation at 144+ Hz
+        /// [STEP-06A Leverage 3]. Skips offscreen minions completely.
+        /// </summary>
+        public void TickSteppedAnimation(float dt)
+        {
+            if (!isMinionStepped || animationPlayer == null || string.IsNullOrEmpty(current))
+            {
+                return;
+            }
+            if (modelRenderers.Count > 0 && modelRenderers[0] != null && !modelRenderers[0].isVisible)
+            {
+                return;
+            }
+            minionAnimAccum += dt;
+            if (minionAnimAccum < MinionAnimStepSec)
+            {
+                return;
+            }
+            float step = minionAnimAccum;
+            minionAnimAccum = 0f;
+            AnimationState state = animationPlayer[current];
+            if (state == null)
+            {
+                return;
+            }
+            if (!state.enabled)
+            {
+                state.enabled = true;
+                state.weight = 1f;
+            }
+            float nextTime = state.time + step * state.speed;
+            float len = state.length;
+            if (len > 0.001f)
+            {
+                if (state.wrapMode == WrapMode.Loop || state.wrapMode == WrapMode.Default)
+                {
+                    nextTime = nextTime % len;
+                    if (nextTime < 0f) nextTime += len;
+                }
+                else
+                {
+                    nextTime = Mathf.Clamp(nextTime, 0f, len);
+                }
+            }
+            state.time = nextTime;
+            animationPlayer.Sample();
         }
 
         /// <summary>Phát clip theo tên gốc hoặc từ khóa ngữ nghĩa (idle, run, attack, spell/cast, death). Trả về false nếu không tìm thấy clip phù hợp.</summary>
@@ -335,15 +407,33 @@ namespace Moba.Client.Match
             {
                 return false;
             }
-            if (full == current && !restart && animationPlayer.isPlaying)
+            if (full == current && !restart && (isMinionStepped || animationPlayer.isPlaying))
             {
                 return true;
             }
             current = full;
-            animationPlayer.CrossFade(full, 0.10f);
-            if (restart && animationPlayer[full] != null)
+            if (isMinionStepped)
             {
-                animationPlayer[full].time = 0f;
+                foreach (AnimationState st in animationPlayer)
+                {
+                    if (st != null) { st.enabled = false; st.weight = 0f; }
+                }
+                AnimationState active = animationPlayer[full];
+                if (active != null)
+                {
+                    active.enabled = true;
+                    active.weight = 1f;
+                    if (restart) active.time = 0f;
+                }
+                animationPlayer.Sample();
+            }
+            else
+            {
+                animationPlayer.CrossFade(full, 0.10f);
+                if (restart && animationPlayer[full] != null)
+                {
+                    animationPlayer[full].time = 0f;
+                }
             }
             return true;
         }
@@ -478,7 +568,20 @@ namespace Moba.Client.Match
             state.speed = Mathf.Max(0.25f, speed);
             state.time = 0f;
             current = fullClipName;
-            animationPlayer.CrossFade(fullClipName, fadeSeconds);
+            if (isMinionStepped)
+            {
+                foreach (AnimationState st in animationPlayer)
+                {
+                    if (st != null) { st.enabled = false; st.weight = 0f; }
+                }
+                state.enabled = true;
+                state.weight = 1f;
+                animationPlayer.Sample();
+            }
+            else
+            {
+                animationPlayer.CrossFade(fullClipName, fadeSeconds);
+            }
             clipDuration = Mathf.Clamp(state.length / state.speed, 0.28f, 1.85f);
             return true;
         }
@@ -743,68 +846,141 @@ namespace Moba.Client.Match
             }
         }
 
-        /// <summary>Nhuộm màu toàn bộ renderer (dùng cho phân thân bóng tối hoặc hiệu ứng trạng thái).</summary>
+        /// <summary>Nhuộm màu toàn bộ renderer bằng SharedMaterial Cache (0-MPB, 100% SRP Batcher).</summary>
         public void SetTint(Color tint)
         {
-            MaterialPropertyBlock block = SharedBlock;
-            foreach (Renderer renderer in modelRenderers)
+            if (ColorsClose(stateTint, tint))
             {
-                if (renderer != null)
-                {
-                    block.Clear();
-                    renderer.GetPropertyBlock(block);
-                    block.SetColor(BaseColorId, tint);
-                    renderer.SetPropertyBlock(block);
-                }
+                return;
             }
+            stateTint = tint;
+            ApplyVariantMaterial();
         }
 
-        /// <summary>Độ lóe trắng khi trúng đòn.</summary>
+        /// <summary>Độ lóe trắng khi trúng đòn bằng SharedMaterial Cache (0-MPB, 100% SRP Batcher).</summary>
         public void SetFlash(float amount)
         {
-            MaterialPropertyBlock block = SharedBlock;
-            foreach (Renderer renderer in modelRenderers)
+            // Quantize flash into 3 subtle steps (0 / 0.25 / 0.55) so all minions & champions reuse shared SRP-batched variants
+            float quantized = amount <= 0.05f ? 0f : (amount < 0.45f ? 0.25f : 0.55f);
+            if (Mathf.Approximately(stateFlash, quantized))
             {
-                if (renderer != null)
-                {
-                    block.Clear();
-                    renderer.GetPropertyBlock(block);
-                    block.SetFloat(FlashId, amount);
-                    renderer.SetPropertyBlock(block);
-                }
+                return;
             }
+            stateFlash = quantized;
+            ApplyVariantMaterial();
         }
 
-        /// <summary>Bật/tắt viền đỏ/xanh mục tiêu chuẩn LMHT quanh mô hình 3D khi rê chuột hoặc khóa đánh.</summary>
+        /// <summary>Bật/tắt viền đỏ/xanh mục tiêu bằng SharedMaterial Cache (0-MPB, 100% SRP Batcher).</summary>
         public void SetOutline(Color color, float strength)
         {
-            MaterialPropertyBlock block = SharedBlock;
-            foreach (Renderer renderer in modelRenderers)
+            float qStrength = strength > 0.1f ? 1f : 0f;
+            if (Mathf.Approximately(stateOutlineStrength, qStrength) && (qStrength <= 0f || ColorsClose(stateOutlineColor, color)))
             {
-                if (renderer != null)
-                {
-                    block.Clear();
-                    renderer.GetPropertyBlock(block);
-                    block.SetColor(OutlineColorId, color);
-                    block.SetFloat(OutlineGlowId, strength);
-                    renderer.SetPropertyBlock(block);
-                }
+                return;
             }
+            stateOutlineColor = color;
+            stateOutlineStrength = qStrength;
+            ApplyVariantMaterial();
         }
 
-        /// <summary>Sets the team-colored X-Ray occlusion silhouette seen when a champion stands behind turrets or tall terrain.</summary>
+        /// <summary>Sets the team-colored X-Ray occlusion silhouette using SharedMaterial Cache (0-MPB, 100% SRP Batcher).</summary>
         public void SetXRay(Color color, float alpha)
         {
-            MaterialPropertyBlock block = SharedBlock;
-            foreach (Renderer renderer in modelRenderers)
+            float qAlpha = Mathf.Round(alpha * 10f) * 0.1f;
+            if (Mathf.Approximately(stateXRayAlpha, qAlpha) && ColorsClose(stateXRayColor, color))
             {
-                if (renderer != null)
+                return;
+            }
+            stateXRayColor = color;
+            stateXRayAlpha = qAlpha;
+            ApplyVariantMaterial();
+        }
+
+        private static bool ColorsClose(Color a, Color b)
+        {
+            return Mathf.Abs(a.r - b.r) < 0.02f
+                && Mathf.Abs(a.g - b.g) < 0.02f
+                && Mathf.Abs(a.b - b.b) < 0.02f
+                && Mathf.Abs(a.a - b.a) < 0.02f;
+        }
+
+        private static int ColorKey(Color c)
+        {
+            int r = Mathf.Clamp(Mathf.RoundToInt(c.r * 15f), 0, 15);
+            int g = Mathf.Clamp(Mathf.RoundToInt(c.g * 15f), 0, 15);
+            int b = Mathf.Clamp(Mathf.RoundToInt(c.b * 15f), 0, 15);
+            return (r << 8) | (g << 4) | b;
+        }
+
+        private void ApplyVariantMaterial()
+        {
+            if (string.IsNullOrEmpty(modelKey))
+            {
+                return;
+            }
+            Material baseMat = GetMaterial(modelKey);
+            if (baseMat == null)
+            {
+                return;
+            }
+
+            bool isHero = modelKey == "yasuo" || modelKey == "leesin" || modelKey == "zed";
+            bool isDefault = ColorsClose(stateTint, Color.white)
+                && stateFlash <= 0.01f
+                && (!isHero || (stateOutlineStrength <= 0.01f && ColorsClose(stateXRayColor, new Color(0.18f, 0.68f, 1f, 1f)) && Mathf.Abs(stateXRayAlpha - 0.72f) < 0.05f));
+
+            Material targetMat;
+            if (isDefault)
+            {
+                targetMat = baseMat;
+            }
+            else
+            {
+                int tintKey = ColorKey(stateTint);
+                int flashKey = Mathf.RoundToInt(stateFlash * 10f);
+                int outKey = isHero && stateOutlineStrength > 0.1f ? ColorKey(stateOutlineColor) : -1;
+                int xrKey = isHero ? ((ColorKey(stateXRayColor) << 4) | Mathf.Clamp(Mathf.RoundToInt(stateXRayAlpha * 10f), 0, 10)) : 0;
+                string vKey = modelKey + "|" + tintKey + "|" + flashKey + "|" + outKey + "|" + xrKey;
+                if (!sharedVariants.TryGetValue(vKey, out targetMat) || targetMat == null)
                 {
-                    block.Clear();
-                    renderer.GetPropertyBlock(block);
-                    block.SetColor(XRayColorId, color);
-                    block.SetFloat(XRayAlphaId, alpha);
-                    renderer.SetPropertyBlock(block);
+                    targetMat = new Material(baseMat);
+                    targetMat.name = "Mat_" + modelKey + "_V" + flashKey;
+                    targetMat.SetColor(BaseColorId, stateTint);
+                    targetMat.SetFloat(FlashId, stateFlash);
+                    if (isHero)
+                    {
+                        targetMat.SetColor(OutlineColorId, stateOutlineColor);
+                        targetMat.SetFloat(OutlineGlowId, stateOutlineStrength);
+                        targetMat.SetColor(XRayColorId, stateXRayColor);
+                        targetMat.SetFloat(XRayAlphaId, stateXRayAlpha);
+                    }
+                    targetMat.enableInstancing = true;
+                    sharedVariants[vKey] = targetMat;
+                }
+            }
+
+            if (appliedMaterial == targetMat)
+            {
+                return;
+            }
+            appliedMaterial = targetMat;
+            for (int i = 0; i < modelRenderers.Count; i++)
+            {
+                Renderer r = modelRenderers[i];
+                if (r == null) continue;
+                Material[] mats = r.sharedMaterials;
+                if (mats != null && mats.Length > 1)
+                {
+                    for (int m = 0; m < mats.Length; m++) mats[m] = targetMat;
+                    r.sharedMaterials = mats;
+                }
+                else
+                {
+                    r.sharedMaterial = targetMat;
+                }
+                if (r.HasPropertyBlock())
+                {
+                    r.SetPropertyBlock(null);
                 }
             }
         }

@@ -721,7 +721,7 @@ namespace Moba.Client.UI
             if (me.Level != lastLevelShown)
             {
                 lastLevelShown = me.Level;
-                levelBadge.text = me.Level.ToString();
+                levelBadge.text = NumberStringCache.Int(me.Level);
             }
             float previous = 0f;
             if (me.Level > 1)
@@ -744,12 +744,12 @@ namespace Moba.Client.UI
             if (me.Gold != lastGoldShown)
             {
                 lastGoldShown = me.Gold;
-                goldText.text = me.Gold.ToString();
+                goldText.text = NumberStringCache.Int(me.Gold);
             }
             if (sideSlotValue != null && me.CreepScore != lastCsShown)
             {
                 lastCsShown = me.CreepScore;
-                sideSlotValue.text = me.CreepScore.ToString();
+                sideSlotValue.text = NumberStringCache.Int(me.CreepScore);
             }
 
             for (int slot = 0; slot < ItemCatalog.InventorySlots; slot++)
@@ -1073,11 +1073,11 @@ namespace Moba.Client.UI
             tile.Cooldown.style.height = Length.Percent(ratio * 100f);
             if (remaining < 1f)
             {
-                tile.CooldownText.text = remaining.ToString("0.0");
+                tile.CooldownText.text = NumberStringCache.Tenths(remaining);
             }
             else
             {
-                tile.CooldownText.text = Mathf.CeilToInt(remaining).ToString();
+                tile.CooldownText.text = NumberStringCache.Int(Mathf.CeilToInt(remaining));
             }
         }
 
