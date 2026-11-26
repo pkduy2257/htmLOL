@@ -22,12 +22,12 @@ namespace Moba.Client.UI
 
         private static readonly string[] Keys = new string[] { "Q", "W", "E", "R" };
         private static readonly int[] MaxRanks = new int[] { 5, 5, 5, 3 };
-        private static readonly Color HealthColor = new Color(0.2f, 0.72f, 0.18f);
+        private static readonly Color HealthColor = new Color(0.106f, 0.620f, 0.243f); // #1B9E3E matte emerald
         private static readonly Color EnergyColor = new Color(0.94f, 0.8f, 0.25f);
 
-        /// <summary>Thanh Nhịp của Yasuo thay cho thanh năng lượng: xanh ngọc nhạt như gió.</summary>
-        private static readonly Color FlowColor = new Color(0.45f, 0.86f, 0.92f);
-        private static readonly Color ExperienceColor = new Color(0.66f, 0.48f, 0.92f);
+        /// <summary>Authentic League Yasuo Flow bar: silver-white (#C8CCD0 charging, #FFFFFF full).</summary>
+        private static readonly Color FlowColor = new Color(0.784f, 0.800f, 0.816f);
+        private static readonly Color ExperienceColor = new Color(0.608f, 0.302f, 1.0f); // #9B4DFF
 
         /// <summary>Một ô vuông của HUD: nền, lớp tranh, lớp phủ hồi chiêu và số giây, viền phủ, chữ phím.</summary>
         private sealed class Tile
@@ -105,6 +105,23 @@ namespace Moba.Client.UI
         private RunePage keystonePage;
         private int level = 1;
 
+        // Dirty-check caches to eliminate redundant UI Toolkit text/layout writes at 30 Hz
+        private int lastHealthCeil = int.MinValue;
+        private int lastMaxHealthCeil = int.MinValue;
+        private int lastHealthPermille = -1;
+        private int lastResourceFloor = int.MinValue;
+        private int lastMaxResourceFloor = int.MinValue;
+        private int lastResourcePermille = -1;
+        private int lastResourceVisualMode = -1; // 0=dead, 1=flowCharge, 2=flowFull, 3=energy, 4=mana
+        private int lastGoldShown = int.MinValue;
+        private int lastLevelShown = int.MinValue;
+        private int lastXpPermille = -1;
+        private int lastCsShown = int.MinValue;
+        private int lastWardChargesShown = int.MinValue;
+        private int lastBuffTopPx = int.MinValue;
+        private int lastFlowPctShown = int.MinValue;
+        private int lastStatsHash = int.MinValue;
+
         public AbilityBar(HudTooltip tooltip)
         {
             this.tooltip = tooltip;
@@ -142,43 +159,35 @@ namespace Moba.Client.UI
             console.Add(statsPanel);
 
             // Extended 8-stat drawer toggled via holding [C] or clicking the helmet icon beside portrait.
-            // Slides horizontally to the LEFT flush with the primary stats panel (never floating above it).
+            // Uses 3-layer 45-degree beveled Hextech frame (#091428 backplate + brass bevel) and 8 crisp 16x16 icons (32x32 source).
             extendedStatsPanel = new VisualElement();
             extendedStatsPanel.pickingMode = PickingMode.Ignore;
             extendedStatsPanel.style.position = Position.Absolute;
-            extendedStatsPanel.style.left = -150;
+            extendedStatsPanel.style.left = -168;
             extendedStatsPanel.style.bottom = 0;
-            extendedStatsPanel.style.width = 148;
-            extendedStatsPanel.style.height = 68;
+            extendedStatsPanel.style.width = 166;
+            extendedStatsPanel.style.height = 80;
             extendedStatsPanel.style.justifyContent = Justify.Center;
-            extendedStatsPanel.style.paddingLeft = 7;
-            extendedStatsPanel.style.paddingRight = 7;
+            extendedStatsPanel.style.paddingLeft = 10;
+            extendedStatsPanel.style.paddingRight = 8;
             extendedStatsPanel.style.paddingTop = 4;
             extendedStatsPanel.style.paddingBottom = 4;
-            extendedStatsPanel.style.backgroundColor = new Color(0.02f, 0.06f, 0.11f, 0.94f);
-            extendedStatsPanel.style.borderTopWidth = 1;
-            extendedStatsPanel.style.borderBottomWidth = 1;
-            extendedStatsPanel.style.borderLeftWidth = 1;
-            extendedStatsPanel.style.borderRightWidth = 1;
-            extendedStatsPanel.style.borderTopColor = new Color(0.76f, 0.62f, 0.30f);
-            extendedStatsPanel.style.borderBottomColor = new Color(0.42f, 0.34f, 0.18f);
-            extendedStatsPanel.style.borderLeftColor = new Color(0.42f, 0.34f, 0.18f);
-            extendedStatsPanel.style.borderRightColor = new Color(0.42f, 0.34f, 0.18f);
-            extendedStatsPanel.style.borderTopLeftRadius = 3;
-            extendedStatsPanel.style.borderBottomLeftRadius = 3;
+            extendedStatsPanel.style.backgroundColor = Color.clear;
+            extendedStatsPanel.style.backgroundImage = new StyleBackground(HextechHudArt.ExtendedStatsFrame());
+            extendedStatsPanel.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
             extendedStatsPanel.style.display = DisplayStyle.None;
             VisualElement extRow0 = new VisualElement();
             extRow0.style.flexDirection = FlexDirection.Row;
             extRow0.style.justifyContent = Justify.SpaceBetween;
             extRow0.style.marginBottom = 2;
             extRow0.pickingMode = PickingMode.Ignore;
-            extRow0.Add(BuildExtCell("HP/5", out extHpRegen));
-            extResourceCell = BuildExtCell("EN/5", out extResourceRegen);
+            extRow0.Add(BuildExtCell("hp5", "Hồi Máu / 5s", out extHpRegen));
+            extResourceCell = BuildExtCell("en5", "Hồi Năng lượng / 5s", out extResourceRegen);
             extRow0.Add(extResourceCell);
             extendedStatsPanel.Add(extRow0);
-            extendedStatsPanel.Add(BuildExtRow("SL", out extLethality, "X.GP", out extArmorPen));
-            extendedStatsPanel.Add(BuildExtRow("HM", out extLifesteal, "HMTP", out extOmnivamp));
-            extendedStatsPanel.Add(BuildExtRow("TẦM", out extRange, "K.CC", out extTenacity));
+            extendedStatsPanel.Add(BuildExtRow("lethality", "Sát Lực", out extLethality, "arpen", "Xuyên Giáp %", out extArmorPen));
+            extendedStatsPanel.Add(BuildExtRow("lifesteal", "Hút Máu", out extLifesteal, "omnivamp", "Hút Máu Toàn Phần", out extOmnivamp));
+            extendedStatsPanel.Add(BuildExtRow("range", "Tầm Đánh", out extRange, "tenacity", "Kháng Hiệu Ứng", out extTenacity));
             console.Add(extendedStatsPanel);
 
             // ----- 2. Oversized Sculpted Portrait Ring + Curved 3-Button Arc + Purple XP Arc -----
@@ -318,23 +327,23 @@ namespace Moba.Client.UI
             RiotHudArt.Apply(ringOverlay, "hud_portrait_ring");
             portraitHolder.Add(ringOverlay);
 
-            // Level number dead-centered directly inside the sculpted medallion socket of hud_portrait_ring
+            // Level number dead-centered directly inside the sculpted medallion socket of hud_portrait_ring (22x22 crisp brass badge)
             levelBadge = UiFactory.Label("1", "hud-level-badge");
             levelBadge.pickingMode = PickingMode.Ignore;
             levelBadge.style.position = Position.Absolute;
-            levelBadge.style.left = 52;
-            levelBadge.style.top = 56;
+            levelBadge.style.left = 51;
+            levelBadge.style.top = 55;
             levelBadge.style.right = StyleKeyword.Auto;
             levelBadge.style.bottom = StyleKeyword.Auto;
-            levelBadge.style.width = 20;
-            levelBadge.style.height = 20;
+            levelBadge.style.width = 22;
+            levelBadge.style.height = 22;
             levelBadge.style.backgroundColor = Color.clear;
             levelBadge.style.borderTopWidth = 0;
             levelBadge.style.borderBottomWidth = 0;
             levelBadge.style.borderLeftWidth = 0;
             levelBadge.style.borderRightWidth = 0;
-            levelBadge.style.fontSize = 10;
-            levelBadge.style.color = new Color(0.96f, 0.90f, 0.72f);
+            levelBadge.style.fontSize = 11.5f;
+            levelBadge.style.color = new Color(0.941f, 0.902f, 0.824f); // #F0E6D2
             portraitHolder.Add(levelBadge);
 
             portraitCluster.Add(portraitHolder);
@@ -466,7 +475,10 @@ namespace Moba.Client.UI
             abilityRow.Add(spellF.Root);
             center.Add(abilityRow);
 
-            VisualElement healthBar = BuildBar(13f, HealthColor, "hud_bar_hp", out healthFill, out healthText);
+            VisualElement healthBar = BuildBar(13f, HealthColor, null, out healthFill, out healthText);
+            healthFill.style.backgroundColor = Color.clear;
+            healthFill.style.backgroundImage = new StyleBackground(HextechHudArt.HealthBarEmerald());
+            healthFill.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
             healthRegenText = UiFactory.Label("+1.5", "hud-bar-regen");
             healthRegenText.pickingMode = PickingMode.Ignore;
             healthBar.Add(healthRegenText);
@@ -536,18 +548,29 @@ namespace Moba.Client.UI
             bagRow.Add(wardCol);
             right.Add(bagRow);
 
-            // Official clickable sculpted gold bar (clicking opens Shop directly — no redundant blue bag button on the right)
+            // Authentic Hextech dark bronze-black Gold/Shop Bar (#1E2328 -> #0E1318, antique brass bevel, gold coin + #F0E6D2 text)
             VisualElement goldRow = new VisualElement();
             goldRow.AddToClassList("hud-gold-bar");
             goldRow.style.marginTop = 3;
-            RiotHudArt.Apply(goldRow, "hud_gold_bar_shop");
+            goldRow.style.backgroundColor = Color.clear;
+            goldRow.style.backgroundImage = new StyleBackground(HextechHudArt.GoldBarHextech());
+            goldRow.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
             goldRow.tooltip = "Mở Cửa Hàng Trang Bị (P)";
             goldRow.RegisterCallback<ClickEvent>(evt => RaiseShop());
+            VisualElement goldCoinIcon = new VisualElement();
+            goldCoinIcon.pickingMode = PickingMode.Ignore;
+            goldCoinIcon.style.width = 14;
+            goldCoinIcon.style.height = 14;
+            goldCoinIcon.style.marginLeft = 5;
+            goldCoinIcon.style.marginRight = 2;
+            goldCoinIcon.style.flexShrink = 0;
+            RiotHudArt.Apply(goldCoinIcon, "icon_gold", ScaleMode.ScaleToFit);
+            goldRow.Add(goldCoinIcon);
             goldText = UiFactory.Label("0", "hud-gold-text");
             goldText.pickingMode = PickingMode.Ignore;
             goldText.style.flexGrow = 1;
             goldText.style.unityTextAlign = TextAnchor.MiddleCenter;
-            goldText.style.paddingLeft = 18;
+            goldText.style.paddingRight = 14;
             goldRow.Add(goldText);
             right.Add(goldRow);
             console.Add(right);
@@ -650,7 +673,7 @@ namespace Moba.Client.UI
             }
         }
 
-        /// <summary>Thanh máu có số của tướng mình: máu hiện tại trên máu tối đa.</summary>
+        /// <summary>Thanh máu có số của tướng mình: máu hiện tại trên máu tối đa (có dirty-check chống layout thrashing).</summary>
         public void ShowHealth(float health, float maxHealth)
         {
             float ratio = 0f;
@@ -658,8 +681,20 @@ namespace Moba.Client.UI
             {
                 ratio = Mathf.Clamp01(health / maxHealth);
             }
-            healthFill.style.width = Length.Percent(ratio * 100f);
-            healthText.text = Mathf.CeilToInt(health) + " / " + Mathf.CeilToInt(maxHealth);
+            int permille = Mathf.RoundToInt(ratio * 1000f);
+            if (permille != lastHealthPermille)
+            {
+                lastHealthPermille = permille;
+                healthFill.style.width = Length.Percent(ratio * 100f);
+            }
+            int hpInt = Mathf.CeilToInt(health);
+            int maxInt = Mathf.CeilToInt(maxHealth);
+            if (hpInt != lastHealthCeil || maxInt != lastMaxHealthCeil)
+            {
+                lastHealthCeil = hpInt;
+                lastMaxHealthCeil = maxInt;
+                healthText.text = hpInt + " / " + maxInt;
+            }
         }
 
         /// <summary>Displays the equipped Keystone inside the authentic League buff strip (never detached outside the console).</summary>
@@ -683,7 +718,11 @@ namespace Moba.Client.UI
         public void Show(ChampionStatsSnapshot me)
         {
             level = me.Level;
-            levelBadge.text = me.Level.ToString();
+            if (me.Level != lastLevelShown)
+            {
+                lastLevelShown = me.Level;
+                levelBadge.text = me.Level.ToString();
+            }
             float previous = 0f;
             if (me.Level > 1)
             {
@@ -696,10 +735,20 @@ namespace Moba.Client.UI
                 experienceRatio = Mathf.Clamp01((me.Experience - previous) / needed);
             }
             // Show subtle minimum purple arc glow even right after leveling up, matching League's purple XP rail.
-            experienceFill.style.height = Length.Percent(Mathf.Max(experienceRatio, 0.24f) * 100f);
-            goldText.text = me.Gold.ToString();
-            if (sideSlotValue != null)
+            int xpPermille = Mathf.RoundToInt(Mathf.Max(experienceRatio, 0.24f) * 1000f);
+            if (xpPermille != lastXpPermille)
             {
+                lastXpPermille = xpPermille;
+                experienceFill.style.height = Length.Percent(xpPermille * 0.1f);
+            }
+            if (me.Gold != lastGoldShown)
+            {
+                lastGoldShown = me.Gold;
+                goldText.text = me.Gold.ToString();
+            }
+            if (sideSlotValue != null && me.CreepScore != lastCsShown)
+            {
+                lastCsShown = me.CreepScore;
                 sideSlotValue.text = me.CreepScore.ToString();
             }
 
@@ -747,20 +796,25 @@ namespace Moba.Client.UI
             UpdateStatsPanel(me);
             UpdateBuffBar(me);
             // Ô mắt không có hồi chiêu: hiện số mắt còn lại ở góc ô, mờ đi khi hết mắt.
-            ward.Count.text = me.WardCharges.ToString();
-            ward.Icon.style.opacity = IconOpacity(me.WardCharges > 0);
+            if (me.WardCharges != lastWardChargesShown)
+            {
+                lastWardChargesShown = me.WardCharges;
+                ward.Count.text = me.WardCharges.ToString();
+                ward.Icon.style.opacity = IconOpacity(me.WardCharges > 0);
+            }
 
             float ratio = 0f;
+            int resFloor;
+            int maxResFloor;
+            int visualMode;
             if (champion == ChampionId.Yasuo)
             {
-                // Yasuo Flow bar: crisp silver-white while charging, vivid glowing orange at 100/100; dark slate #3A3F47 when dead
+                // Authentic League Yasuo Flow bar: silver-white (#C8CCD0) while charging, bright white (#FFFFFF) when full; #3A3F47 when dead
                 ratio = Mathf.Clamp01(me.Flow / YasuoKit.MaxFlow);
                 bool flowFull = me.Flow >= 99.5f;
-                energyFill.style.backgroundImage = StyleKeyword.None;
-                energyFill.style.backgroundColor = isPlayerDead
-                    ? new Color(0.227f, 0.247f, 0.278f)
-                    : (flowFull ? new Color(1.0f, 0.56f, 0.12f) : new Color(0.86f, 0.90f, 0.96f));
-                energyText.text = Mathf.FloorToInt(me.Flow) + " / " + Mathf.RoundToInt(YasuoKit.MaxFlow);
+                visualMode = isPlayerDead ? 0 : (flowFull ? 2 : 1);
+                resFloor = Mathf.FloorToInt(me.Flow);
+                maxResFloor = Mathf.RoundToInt(YasuoKit.MaxFlow);
             }
             else
             {
@@ -768,19 +822,56 @@ namespace Moba.Client.UI
                 {
                     ratio = Mathf.Clamp01(me.Energy / me.MaxEnergy);
                 }
-                if (isPlayerDead)
+                bool isEnergyChamp = (champion == ChampionId.LeeSin || champion == ChampionId.Zed || champion == ChampionId.None);
+                visualMode = isPlayerDead ? 0 : (isEnergyChamp ? 3 : 4);
+                resFloor = Mathf.FloorToInt(me.Energy);
+                maxResFloor = Mathf.FloorToInt(me.MaxEnergy);
+            }
+
+            if (visualMode != lastResourceVisualMode)
+            {
+                lastResourceVisualMode = visualMode;
+                if (visualMode == 0)
                 {
                     energyFill.style.backgroundImage = StyleKeyword.None;
                     energyFill.style.backgroundColor = new Color(0.227f, 0.247f, 0.278f);
                 }
-                else
+                else if (visualMode == 1)
+                {
+                    energyFill.style.backgroundColor = Color.clear;
+                    energyFill.style.backgroundImage = new StyleBackground(HextechHudArt.FlowBarSilver());
+                    energyFill.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
+                }
+                else if (visualMode == 2)
+                {
+                    energyFill.style.backgroundColor = Color.clear;
+                    energyFill.style.backgroundImage = new StyleBackground(HextechHudArt.FlowBarFull());
+                    energyFill.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
+                }
+                else if (visualMode == 3)
                 {
                     energyFill.style.backgroundColor = Color.clear;
                     RiotHudArt.Apply(energyFill, "hud_bar_energy");
                 }
-                energyText.text = Mathf.FloorToInt(me.Energy) + " / " + Mathf.FloorToInt(me.MaxEnergy);
+                else
+                {
+                    energyFill.style.backgroundColor = Color.clear;
+                    RiotHudArt.Apply(energyFill, "hud_bar_mana");
+                }
             }
-            energyFill.style.width = Length.Percent(ratio * 100f);
+
+            if (resFloor != lastResourceFloor || maxResFloor != lastMaxResourceFloor)
+            {
+                lastResourceFloor = resFloor;
+                lastMaxResourceFloor = maxResFloor;
+                energyText.text = resFloor + " / " + maxResFloor;
+            }
+            int resPermille = Mathf.RoundToInt(ratio * 1000f);
+            if (resPermille != lastResourcePermille)
+            {
+                lastResourcePermille = resPermille;
+                energyFill.style.width = Length.Percent(ratio * 100f);
+            }
         }
 
         /// <summary>Đặt biểu tượng, hộp mô tả và hồi chiêu của hai ô phép bổ trợ theo phép tướng mình đang mang (gói chỉ số báo mã phép của ô D và F).</summary>
@@ -868,15 +959,25 @@ namespace Moba.Client.UI
         {
             if (buffRow == null) return;
             // Shift buff bar cleanly above level-up arrows whenever skill points are unspent so they never collide.
-            buffRow.style.top = me.UnspentSkillPoints > 0 ? -36 : -21;
+            int desiredTop = me.UnspentSkillPoints > 0 ? -36 : -21;
+            if (desiredTop != lastBuffTopPx)
+            {
+                lastBuffTopPx = desiredTop;
+                buffRow.style.top = desiredTop;
+            }
 
             if (champion == ChampionId.Yasuo)
             {
                 int flowPct = Mathf.FloorToInt(me.Flow);
-                buffPassiveCount.text = flowPct > 0 ? flowPct.ToString() : string.Empty;
+                if (flowPct != lastFlowPctShown)
+                {
+                    lastFlowPctShown = flowPct;
+                    buffPassiveCount.text = flowPct > 0 ? flowPct.ToString() : string.Empty;
+                }
             }
-            else
+            else if (lastFlowPctShown != -1)
             {
+                lastFlowPctShown = -1;
                 buffPassiveCount.text = string.Empty;
             }
 
@@ -1001,6 +1102,8 @@ namespace Moba.Client.UI
             tile.Root.AddToClassList("hud-tile");
             tile.Root.style.width = size;
             tile.Root.style.height = size;
+            tile.Root.style.backgroundImage = new StyleBackground(HextechHudArt.RecessedSlotBg());
+            tile.Root.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
 
             tile.Icon = Fill();
             tile.Root.Add(tile.Icon);
@@ -1070,7 +1173,7 @@ namespace Moba.Client.UI
             return label;
         }
 
-        /// <summary>Official Riot glowing teal-and-gold Level-Up chevron button (hud_levelup_btn).</summary>
+        /// <summary>Official Riot glowing brass Level-Up chevron attached cleanly to the top rim of each ability tile.</summary>
         private VisualElement BuildLevelUpButton(AbilitySlot slot)
         {
             VisualElement button = new VisualElement();
@@ -1078,8 +1181,8 @@ namespace Moba.Client.UI
             button.style.alignItems = Align.Center;
             button.style.justifyContent = Justify.Center;
             button.style.visibility = Visibility.Hidden;
-            button.style.width = 22;
-            button.style.height = 22;
+            button.style.width = 30;
+            button.style.height = 17;
             button.style.alignSelf = Align.Center;
             button.style.marginBottom = 1;
             button.style.backgroundColor = Color.clear;
@@ -1293,6 +1396,7 @@ namespace Moba.Client.UI
             deathTimerLabel.text = Mathf.Max(1, Mathf.CeilToInt(remainingSeconds)).ToString();
             if (energyFill != null)
             {
+                lastResourceVisualMode = 0;
                 energyFill.style.backgroundImage = StyleKeyword.None;
                 energyFill.style.backgroundColor = new Color(0.227f, 0.247f, 0.278f);
             }
@@ -1332,44 +1436,58 @@ namespace Moba.Client.UI
         private static void PinKeyTopLeft(Label keyLabel)
         {
             if (keyLabel == null) return;
-            keyLabel.style.top = 0;
-            keyLabel.style.left = 0;
+            keyLabel.style.top = 1;
+            keyLabel.style.left = 2;
             keyLabel.style.bottom = StyleKeyword.Auto;
             keyLabel.style.right = StyleKeyword.Auto;
-            keyLabel.style.width = 12;
-            keyLabel.style.height = 12;
+            keyLabel.style.width = StyleKeyword.Auto;
+            keyLabel.style.height = StyleKeyword.Auto;
             keyLabel.style.fontSize = 8;
+            keyLabel.style.color = new Color(0.62f, 0.588f, 0.510f); // muted antique bronze-gray (#9E9682) without box
+            keyLabel.style.backgroundColor = Color.clear;
             keyLabel.style.borderTopWidth = 0;
-            keyLabel.style.borderBottomWidth = 1;
-            keyLabel.style.borderBottomColor = new Color(0.58f, 0.48f, 0.26f, 0.55f);
+            keyLabel.style.borderRightWidth = 0;
+            keyLabel.style.borderBottomWidth = 0;
+            keyLabel.style.borderLeftWidth = 0;
         }
 
-        private static VisualElement BuildExtRow(string tagA, out Label valA, string tagB, out Label valB)
+        private static VisualElement BuildExtRow(string iconKeyA, string tipA, out Label valA, string iconKeyB, string tipB, out Label valB)
         {
             VisualElement row = new VisualElement();
             row.style.flexDirection = FlexDirection.Row;
             row.style.justifyContent = Justify.SpaceBetween;
             row.style.marginBottom = 2;
             row.pickingMode = PickingMode.Ignore;
-            row.Add(BuildExtCell(tagA, out valA));
-            row.Add(BuildExtCell(tagB, out valB));
+            row.Add(BuildExtCell(iconKeyA, tipA, out valA));
+            row.Add(BuildExtCell(iconKeyB, tipB, out valB));
             return row;
         }
 
-        private static VisualElement BuildExtCell(string tag, out Label val)
+        private static VisualElement BuildExtCell(string iconKey, string tip, out Label val)
         {
             VisualElement cell = new VisualElement();
             cell.style.flexDirection = FlexDirection.Row;
             cell.style.alignItems = Align.Center;
-            cell.style.width = 64;
+            cell.style.width = 72;
             cell.pickingMode = PickingMode.Ignore;
-            Label t = UiFactory.Label(tag, "hud-stat-tag");
-            t.style.fontSize = 8;
-            t.style.minWidth = 26;
-            t.pickingMode = PickingMode.Ignore;
-            cell.Add(t);
+            cell.tooltip = tip;
+
+            VisualElement icon = new VisualElement();
+            icon.pickingMode = PickingMode.Ignore;
+            icon.style.width = 16;
+            icon.style.height = 16;
+            icon.style.marginRight = 4;
+            icon.style.flexShrink = 0;
+            Texture2D iconTex = HextechHudArt.ExtendedStatIcon(iconKey);
+            if (iconTex != null)
+            {
+                icon.style.backgroundImage = new StyleBackground(iconTex);
+                icon.style.unityBackgroundScaleMode = ScaleMode.ScaleToFit;
+            }
+            cell.Add(icon);
+
             val = UiFactory.Label("0", "hud-stat-val");
-            val.style.fontSize = 9;
+            val.style.fontSize = 9.5f;
             val.pickingMode = PickingMode.Ignore;
             cell.Add(val);
             return cell;
@@ -1378,6 +1496,16 @@ namespace Moba.Client.UI
         private void UpdateStatsPanel(ChampionStatsSnapshot me)
         {
             ChampionId c = champion == ChampionId.None ? ChampionId.LeeSin : champion;
+            int hash = ((int)c * 397) ^ (me.Level * 31) ^ (me.CritChancePercent * 17);
+            for (int slot = 0; slot < ItemCatalog.InventorySlots; slot++)
+            {
+                hash = (hash * 31) ^ me.Inventory[slot];
+            }
+            if (hash == lastStatsHash)
+            {
+                return;
+            }
+            lastStatsHash = hash;
             UnitStats baseStats = StatsCatalog.ForChampion(c, Mathf.Max(1, me.Level));
             float bonusAd = 0f;
             float baseAdPct = 0f;

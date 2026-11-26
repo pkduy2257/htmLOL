@@ -10,7 +10,9 @@
     "useChunkyStylizedBrush": true,
     "useCameraStackColorGrading": true,
     "useStrictTurretTierPlates": true,
-    "use25DPhysicsSimulation": true
+    "use25DPhysicsSimulation": true,
+    "useStep4HextechHudOverhaul": true,
+    "enableF5HudReferenceOverlay": true
   },
   "unitsConvention": {
     "unitsPerMeter": 100.0,
