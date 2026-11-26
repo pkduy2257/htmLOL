@@ -22,6 +22,8 @@ namespace Moba.Client.Match
             public bool useCameraStackColorGrading = true;
             public bool useStrictTurretTierPlates = true;
             public bool use25DPhysicsSimulation = true;
+            public bool useStep4HextechHudOverhaul = true;
+            public bool enableF5HudReferenceOverlay = true;
         }
 
         [Serializable]

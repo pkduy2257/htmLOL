@@ -421,16 +421,19 @@
 }
 
 .hud-tile {
-    background-color: rgb(3, 8, 14);
+    background-color: rgb(6, 13, 21);
     flex-shrink: 0;
     align-items: center;
     justify-content: center;
     border-width: 1px;
-    border-color: rgb(148, 122, 66);
+    border-top-color: rgb(120, 90, 40);
+    border-left-color: rgb(104, 78, 36);
+    border-right-color: rgb(104, 78, 36);
+    border-bottom-color: rgb(70, 55, 20);
 }
 
 .hud-tile:hover .hud-tile-frame {
-    border-color: rgb(246, 228, 174);
+    border-color: rgb(200, 155, 60);
 }
 
 .hud-tile--locked {
@@ -477,26 +480,22 @@
     text-shadow: 1px 1px 0 rgb(0, 0, 0);
 }
 
-/* Chữ phím siêu gọn 14x14px ép sát góc dưới-trái (0, 0) ô chiêu Q W E R D F chuẩn LMHT. */
+/* Phím tắt tinh gọn chuẩn LMHT: bỏ hộp vuông đen dày, giữ chữ vàng kem #F0E6D2 có viền bóng mảnh 1px góc dưới-trái. */
 .hud-key {
     position: absolute;
-    left: 0px;
-    bottom: 0px;
-    width: 14px;
-    height: 14px;
+    left: 2px;
+    bottom: 1px;
     margin: 0;
     padding: 0;
-    -unity-text-align: middle-center;
-    font-size: 8px;
-    color: rgb(242, 234, 214);
-    background-color: rgba(10, 14, 20, 0.85);
-    border-top-width: 1px;
-    border-right-width: 1px;
-    border-top-color: rgba(148, 122, 66, 0.62);
-    border-right-color: rgba(148, 122, 66, 0.62);
-    border-top-right-radius: 1px;
+    -unity-text-align: lower-left;
+    font-size: 9px;
+    color: rgb(240, 230, 210);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
     -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
-    text-shadow: 1px 1px 0 rgb(0, 0, 0);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgba(4, 6, 10, 0.96);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.92);
 }
 
 /* Nút nâng chiêu: mũi tên vàng đồng khít 100% bề rộng ô chiêu 38px. */
@@ -595,9 +594,9 @@
 
 .hud-gold-text {
     font-size: 12px;
-    color: rgb(250, 214, 96);
+    color: rgb(240, 230, 210);
     -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
-    margin: 0 0 0 4px;
+    margin: 0;
     padding: 0;
     text-shadow: 1px 1px 0 rgb(0, 0, 0);
 }
@@ -798,16 +797,16 @@
     text-shadow: 1px 2px 0 rgb(0, 0, 0);
 }
 
-/* Dải điểm góc trên phải: trong suốt sát góc chuẩn 1:1 ảnh LMHT. */
+/* Dải điểm góc trên phải chuẩn Hextech: nền #091428 (Alpha 0.78), viền đáy đồng mảnh 1px. */
 .hud-topbar {
     flex-direction: row;
     align-items: center;
-    background-color: rgba(4, 11, 18, 0.72);
+    background-color: rgba(9, 20, 40, 0.78);
     border-bottom-width: 1px;
     border-left-width: 1px;
-    border-bottom-color: rgba(148, 120, 62, 0.56);
-    border-left-color: rgba(148, 120, 62, 0.42);
-    border-bottom-left-radius: 4px;
+    border-bottom-color: rgba(200, 155, 60, 0.65);
+    border-left-color: rgba(120, 90, 40, 0.48);
+    border-bottom-left-radius: 3px;
     padding: 2px 10px 3px 10px;
 }
 
@@ -1188,9 +1187,9 @@
 .hud-gold-bar {
     flex-direction: row;
     align-items: center;
-    height: 20px;
+    height: 21px;
     margin-top: 2px;
-    padding: 0 5px;
+    padding: 0 4px;
     background-color: rgba(0, 0, 0, 0);
 }
 
@@ -2130,14 +2129,14 @@
     width: 24px;
     height: 24px;
     margin-right: 3px;
-    background-color: rgb(3, 9, 16);
+    background-color: rgba(0, 0, 0, 0);
     border-width: 1px;
-    border-color: rgb(14, 18, 22);
+    border-color: rgb(120, 90, 40);
     overflow: hidden;
 }
 
 .hud-buff-tile--cyan {
-    border-color: rgba(196, 162, 92, 0.72);
+    border-color: rgb(200, 155, 60);
 }
 
 .hud-buff-tile--debuff {

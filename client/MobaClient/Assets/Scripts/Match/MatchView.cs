@@ -2164,6 +2164,7 @@ namespace Moba.Client.Match
                 {
                     if (Keyboard.current.f3Key.wasPressedThisFrame) telemetryHarness.ToggleF3();
                     if (Keyboard.current.f4Key.wasPressedThisFrame) telemetryHarness.ToggleF4();
+                    if (Keyboard.current.f5Key.wasPressedThisFrame) telemetryHarness.ToggleF5();
                 }
             }
             else
@@ -2892,7 +2893,8 @@ namespace Moba.Client.Match
                 }
                 else if (unit.Id == started.MyUnitId)
                 {
-                    barColor = new Color(0.20f, 0.86f, 0.30f);
+                    // Authentic matte emerald green (#1B9E3E) for self overhead bar (Colorblind override handled in MatchHud)
+                    barColor = new Color(0.106f, 0.620f, 0.243f);
                 }
                 else if (unit.Team == started.MyTeam)
                 {
@@ -2938,11 +2940,11 @@ namespace Moba.Client.Match
                     ChampionId champId = (ChampionId)unit.Variant;
                     if (champId == ChampionId.Yasuo)
                     {
-                        // Yasuo Flow bar always displayed: silver-white filling -> bright glowing orange when full (100%)
+                        // Authentic League Yasuo Flow bar: silver-white (#C8CCD0) while charging, bright white (#FFFFFF) when full (100%)
                         energyRatio = Mathf.Clamp01(stats.Flow / YasuoKit.MaxFlow);
                         resourceColor = stats.Flow >= 99.5f
-                            ? new Color(1.0f, 0.56f, 0.12f)
-                            : new Color(0.90f, 0.94f, 0.98f);
+                            ? new Color(1.0f, 1.0f, 1.0f)
+                            : new Color(0.784f, 0.800f, 0.816f);
                         view.SetYasuoQ3Aura(alive && stats.WindStacks >= YasuoKit.QMaxStacks);
                     }
                     else if (stats.MaxEnergy > 0f)

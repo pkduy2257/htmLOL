@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using Moba.Client.UI;
 using Moba.Protocol;
 using Moba.Simulation;
 using Unity.Profiling;
@@ -26,6 +27,7 @@ namespace Moba.Client.Match
 
         private readonly VisualElement hudRootRef;
         private readonly VisualElement overlayRoot;
+        private readonly VisualElement f5OverlayRoot;
         private readonly Label gpuLine;
         private readonly Label canvasLine;
         private readonly Label perfLine;
@@ -43,6 +45,7 @@ namespace Moba.Client.Match
 
         private bool f3Visible;
         private bool f4Visible;
+        private bool f5Visible;
         private float nextOverlayUpdate;
 
         // 10-frame rolling average buffers (zero GC)
@@ -135,6 +138,18 @@ namespace Moba.Client.Match
             if (hudRoot != null)
             {
                 hudRoot.Add(overlayRoot);
+
+                // F5 35% HUD Reference Alignment Overlay (defaults OFF, pickingMode = Ignore, zero GPU/CPU cost until toggled)
+                f5OverlayRoot = new VisualElement();
+                f5OverlayRoot.pickingMode = PickingMode.Ignore;
+                f5OverlayRoot.style.position = Position.Absolute;
+                f5OverlayRoot.style.left = 0;
+                f5OverlayRoot.style.right = 0;
+                f5OverlayRoot.style.top = 0;
+                f5OverlayRoot.style.bottom = 0;
+                f5OverlayRoot.style.opacity = 0.35f;
+                f5OverlayRoot.style.display = DisplayStyle.None;
+                hudRoot.Add(f5OverlayRoot);
             }
 
             GameObject go = new GameObject("F4_WorldGizmos");
@@ -149,9 +164,39 @@ namespace Moba.Client.Match
 
         public bool IsF3Visible => f3Visible;
         public bool IsF4Visible => f4Visible;
+        public bool IsF5Visible => f5Visible;
 
         public void ToggleF3() => SetF3Visible(!f3Visible);
         public void ToggleF4() => SetF4Visible(!f4Visible);
+        public void ToggleF5() => SetF5Visible(!f5Visible);
+
+        public void SetF5Visible(bool visible)
+        {
+            if (!GameConfigService.Current.featureFlags.enableF5HudReferenceOverlay) visible = false;
+            if (f5Visible == visible)
+            {
+                return;
+            }
+            f5Visible = visible;
+            if (f5OverlayRoot == null)
+            {
+                return;
+            }
+            if (visible)
+            {
+                Texture2D refTex = HextechHudArt.F5ReferenceOverlay();
+                if (refTex != null)
+                {
+                    f5OverlayRoot.style.backgroundImage = new StyleBackground(refTex);
+                    f5OverlayRoot.style.unityBackgroundScaleMode = ScaleMode.StretchToFill;
+                }
+                f5OverlayRoot.style.display = DisplayStyle.Flex;
+            }
+            else
+            {
+                f5OverlayRoot.style.display = DisplayStyle.None;
+            }
+        }
 
         public void SetF3Visible(bool visible)
         {

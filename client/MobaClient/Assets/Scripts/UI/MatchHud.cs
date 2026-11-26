@@ -272,13 +272,13 @@ namespace Moba.Client.UI
             topRight.Add(leaveButton);
             topRightWrap.Add(topRight);
 
-            // Authentic League FPS + Ping readout tucked cleanly under the top-right clock (FPS: XX   XX ms)
+            // Authentic League FPS + Ping readout tucked cleanly under the top-right clock (muted silver-gray)
             perfLabel = new Label("FPS: 60     12 ms");
             perfLabel.pickingMode = PickingMode.Ignore;
             perfLabel.style.fontSize = 10;
-            perfLabel.style.color = new Color(0.76f, 0.80f, 0.82f, 0.86f);
-            perfLabel.style.marginTop = 1;
-            perfLabel.style.marginRight = 16;
+            perfLabel.style.color = new Color(0.70f, 0.74f, 0.78f, 0.84f);
+            perfLabel.style.marginTop = 2;
+            perfLabel.style.marginRight = 10;
             perfLabel.style.unityTextAlign = TextAnchor.MiddleRight;
             perfLabel.style.textShadow = new TextShadow { offset = new Vector2(1f, 1f), blurRadius = 0f, color = Color.black };
             topRightWrap.Add(perfLabel);
