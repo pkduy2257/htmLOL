@@ -210,8 +210,19 @@ public sealed class MatchService(
         logger.LogInformation("{UserId} rớt mạng giữa trận {MatchId}, giữ chỗ {Seconds} giây.", userId, session.MatchId, disconnectGrace.TotalSeconds);
     }
 
+    private const int KeyframeIntervalTicks = 120; // 2.0 s @ 60 Hz
+    private readonly List<MatchSession> stepSessionsScratch = new List<MatchSession>(16);
+    private float lastServerTickMs;
+
+    public float LastServerTickMs => Volatile.Read(ref lastServerTickMs);
+
+    public void ReportServerTickMs(float ms)
+    {
+        Volatile.Write(ref lastServerTickMs, ms);
+    }
+
     /// <summary>
-    /// Người chơi kết nối lại: bỏ đếm giờ và gửi lại thông tin trận để client dựng lại cảnh đấu.
+    /// Người chơi kết nối lại: bỏ đếm giờ, ép phát ngay Keyframe (MatchSnapshot = 8) khớp baseline và gửi lại thông tin trận.
     /// </summary>
     public void MarkConnected(Guid userId)
     {
@@ -222,7 +233,16 @@ public sealed class MatchService(
         }
         lock (session.Gate)
         {
-            session.ParticipantsByUser[userId].DisconnectedAt = null;
+            MatchParticipant participant = session.ParticipantsByUser[userId];
+            participant.DisconnectedAt = null;
+            if (participant.Team == Team.Red)
+            {
+                session.RedForceKeyframe = true;
+            }
+            else
+            {
+                session.BlueForceKeyframe = true;
+            }
         }
         ResendStarted(userId);
     }
@@ -244,29 +264,37 @@ public sealed class MatchService(
     }
 
     /// <summary>
-    /// Chạy một nhịp cho mọi trận, gửi trạng thái, và đóng các trận vừa kết thúc.
+    /// Chạy một nhịp 60 Hz cho mọi trận, đóng gói Keyframe/Delta Binary (ArrayPool&lt;byte&gt; 0-GC + Fog Culling),
+    /// phát tới từng phe và đóng các trận vừa kết thúc [STEP-06B].
     /// </summary>
     public void StepAll()
     {
-        List<MatchSession> running;
+        stepSessionsScratch.Clear();
         lock (gate)
         {
-            running = new List<MatchSession>(sessions);
+            for (int i = 0; i < sessions.Count; i++)
+            {
+                stepSessionsScratch.Add(sessions[i]);
+            }
         }
 
-        foreach (MatchSession session in running)
+        float serverTickMs = LastServerTickMs;
+        for (int s = 0; s < stepSessionsScratch.Count; s++)
         {
-            byte[]? blueSnapshot = null;
-            byte[]? redSnapshot = null;
-            List<Guid> blueUsers = new List<Guid>();
-            List<Guid> redUsers = new List<Guid>();
+            MatchSession session = stepSessionsScratch[s];
+            PooledPacketBuffer? bluePacket = null;
+            PooledPacketBuffer? redPacket = null;
+            List<Guid> blueUsers = session.BlueUsersScratch;
+            List<Guid> redUsers = session.RedUsersScratch;
+            blueUsers.Clear();
+            redUsers.Clear();
             bool finished;
             lock (session.Gate)
             {
                 ForfeitAbandoned(session);
-                foreach (BotController bot in session.Bots)
+                for (int b = 0; b < session.Bots.Count; b++)
                 {
-                    bot.Think(session.Simulation);
+                    session.Bots[b].Think(session.Simulation);
                 }
                 session.Simulation.Step();
 
@@ -283,28 +311,74 @@ public sealed class MatchService(
                 }
                 if (blueUsers.Count > 0)
                 {
-                    blueSnapshot = BuildSnapshot(session, Team.Blue).ToBytes();
+                    bluePacket = BuildTeamPacket(session, Team.Blue, serverTickMs);
                 }
                 if (redUsers.Count > 0)
                 {
-                    redSnapshot = BuildSnapshot(session, Team.Red).ToBytes();
+                    redPacket = BuildTeamPacket(session, Team.Red, serverTickMs);
                 }
                 finished = session.Simulation.IsFinished;
             }
 
-            if (blueSnapshot != null)
+            if (bluePacket != null)
             {
-                hub.SendTo(blueUsers, blueSnapshot);
+                hub.SendPooledTo(blueUsers, bluePacket);
             }
-            if (redSnapshot != null)
+            if (redPacket != null)
             {
-                hub.SendTo(redUsers, redSnapshot);
+                hub.SendPooledTo(redUsers, redPacket);
             }
             if (finished)
             {
                 Finish(session);
             }
         }
+    }
+
+    private PooledPacketBuffer BuildTeamPacket(MatchSession session, Team viewerTeam, float serverTickMs)
+    {
+        MatchSnapshotMessage current = BuildSnapshot(session, viewerTeam);
+        bool isRed = viewerTeam == Team.Red;
+        MatchSnapshotMessage? baseline = isRed ? session.RedBaseline : session.BlueBaseline;
+        bool forceKeyframe = isRed ? session.RedForceKeyframe : session.BlueForceKeyframe;
+        int ticksSinceKey = isRed ? session.RedTicksSinceKeyframe : session.BlueTicksSinceKeyframe;
+
+        bool sendKeyframe = forceKeyframe || baseline == null || ticksSinceKey >= KeyframeIntervalTicks;
+        using PacketWriter writer = new PacketWriter(sendKeyframe ? 2048 : 512, pooled: true);
+        if (sendKeyframe)
+        {
+            current.WriteBody(writer);
+            if (isRed)
+            {
+                session.RedBaseline = current;
+                session.RedForceKeyframe = false;
+                session.RedTicksSinceKeyframe = 0;
+            }
+            else
+            {
+                session.BlueBaseline = current;
+                session.BlueForceKeyframe = false;
+                session.BlueTicksSinceKeyframe = 0;
+            }
+        }
+        else
+        {
+            MatchDeltaSnapshotMessage delta = MatchDeltaSnapshotMessage.BuildFromBaseline(baseline!, current, serverTickMs);
+            delta.WriteBody(writer);
+            if (isRed)
+            {
+                session.RedBaseline = current;
+                session.RedTicksSinceKeyframe = ticksSinceKey + 1;
+            }
+            else
+            {
+                session.BlueBaseline = current;
+                session.BlueTicksSinceKeyframe = ticksSinceKey + 1;
+            }
+        }
+
+        writer.DetachPooledBuffer(out byte[] rented, out int length);
+        return new PooledPacketBuffer(rented, length);
     }
 
     public MatchSession? FindByUser(Guid userId)
@@ -616,8 +690,13 @@ public sealed class MatchService(
             });
         }
 
+        // STEP-06B Fog-of-War Culling for Projectiles: hide enemy projectiles flying inside unseen brushes
         foreach (Projectile projectile in session.Simulation.Projectiles)
         {
+            if (projectile.Team != viewerTeam && !session.Simulation.IsPointVisibleToTeam(projectile.Position, viewerTeam))
+            {
+                continue;
+            }
             message.Projectiles.Add(new ProjectileSnapshot
             {
                 Id = projectile.Id,
@@ -631,8 +710,21 @@ public sealed class MatchService(
             });
         }
 
+        // STEP-06B Fog-of-War Culling for Events: keep global kills/level-ups and events involving visible or allied units
         foreach (SimEvent simEvent in session.Simulation.Events)
         {
+            bool isGlobal = simEvent.Kind == SimEventKind.Died || simEvent.Kind == SimEventKind.LevelUp;
+            if (!isGlobal)
+            {
+                Unit? src = simEvent.SourceId > 0 ? session.Simulation.Find(simEvent.SourceId) : null;
+                Unit? dst = simEvent.TargetId > 0 ? session.Simulation.Find(simEvent.TargetId) : null;
+                bool srcVis = src != null && session.Simulation.IsVisibleToTeam(src, viewerTeam);
+                bool dstVis = dst != null && session.Simulation.IsVisibleToTeam(dst, viewerTeam);
+                if (src != null && !srcVis && !dstVis)
+                {
+                    continue;
+                }
+            }
             message.Events.Add(new EventSnapshot
             {
                 Kind = (byte)simEvent.Kind,

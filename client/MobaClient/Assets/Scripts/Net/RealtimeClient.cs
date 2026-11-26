@@ -7,14 +7,17 @@ using UnityEngine;
 namespace Moba.Client.Net
 {
     /// <summary>
-    /// Kênh WebSocket tới server: đổi token lấy vé, mở kết nối, nhận tín hiệu sảnh, phòng, chat và đo ping.
-    /// Mất kết nối thì tự thử lại sau 3 giây bằng vé mới, trừ khi tài khoản đã đăng nhập ở nơi khác.
-    /// MobaApp gọi <see cref="Tick"/> mỗi khung hình.
+    /// Kênh WebSocket tới server [STEP-06B]:
+    /// - Giải mã cả Keyframe (MatchSnapshot = 8) và Delta Binary 60 Hz (MatchDeltaSnapshot = 11, kiểm tra cứng BaseTick).
+    /// - Đo thực tế băng thông KB/s, tần số gói nhận Hz, RTT + Ping Jitter, và ServerTickMs.
+    /// - Input Coalescing: gộp click chuột phải di chuyển trùng trong cửa sổ 16.6 ms thành 1 lệnh mới nhất;
+    ///   giữ kênh ưu tiên gửi tức thì 0 ms cho phím chiêu (Q/W/E/R/D/F), đánh thường và dừng/về nhà.
     /// </summary>
     public sealed class RealtimeClient
     {
-        private const float PingIntervalSeconds = 2f;
+        private const float PingIntervalSeconds = 1.5f;
         private const float ReconnectDelaySeconds = 3f;
+        private const float MoveCoalesceWindowSeconds = 0.0166f;
 
         private readonly ApiClient api;
         private readonly string socketBaseUrl;
@@ -26,11 +29,30 @@ namespace Moba.Client.Net
         private float nextPingAt;
         private uint nextSequence;
 
+        // STEP-06B Delta Binary reconstruction baseline (strictly verified via BaseTick == lastAppliedTick)
+        private MatchSnapshotMessage lastSnapshotBaseline;
+
+        // STEP-06B Input Coalescing state for right-click move spam
+        private bool hasPendingMove;
+        private float pendingMoveX;
+        private float pendingMoveY;
+        private float lastMoveSentAt = -10f;
+        private float lastMoveDirX;
+        private float lastMoveDirY;
+        private bool hasLastMoveDir;
+
+        // STEP-06B Real-time network telemetry (1.0s rolling window)
+        private int windowBytes;
+        private int windowSnapshots;
+        private float windowStartAt;
+        private long prevRoundTripMs = -1;
+
         public RealtimeClient(ApiClient api, string socketBaseUrl)
         {
             this.api = api;
             this.socketBaseUrl = socketBaseUrl;
             LastRoundTripMs = -1;
+            windowStartAt = Time.unscaledTime;
         }
 
         public event Action RoomListChanged;
@@ -42,12 +64,87 @@ namespace Moba.Client.Net
         public event Action<MatchSnapshotMessage> SnapshotReceived;
         public event Action<MatchEndedMessage> MatchEnded;
 
+        public bool IsConnected
+        {
+            get { return socket != null && socket.State == WebSocketState.Open; }
+        }
+
+        public long LastRoundTripMs { get; private set; }
+        public float PingJitterMs { get; private set; }
+        public float BandwidthKBps { get; private set; }
+        public float SnapshotRateHz { get; private set; }
+        public float LastServerTickMs { get; private set; }
+        public int DeltaPacketsReceived { get; private set; }
+        public int KeyframePacketsReceived { get; private set; }
+        public int CoalescedMoveDrops { get; private set; }
+        public string LastError { get; private set; }
+
         /// <summary>
-        /// Gửi lệnh cho tướng của mình. Chưa kết nối thì bỏ lệnh: server mới là nơi quyết định, client không tự đoán.
+        /// Priority channel (0 ms immediate dispatch) for abilities Q/W/E/R, summoners D/F, Attack, Stop, Recall.
+        /// Cancels any stale pending coalesced Move command so combat actions never get overwritten by an older click.
         /// </summary>
-        public async void SendCommand(CommandMessage command)
+        public void SendCommand(CommandMessage command)
+        {
+            if (command != null && command.Kind != 1) // non-Move priority command
+            {
+                hasPendingMove = false;
+            }
+            SendCommandImmediate(command);
+        }
+
+        /// <summary>
+        /// Input Coalescing for right-click movement [STEP-06B]:
+        /// - Sends immediately if >= 16.6 ms elapsed since last Move or player makes a sharp > 45 deg direction pivot.
+        /// - Otherwise coalesces rapid spam clicks within the 16.6 ms window into the latest destination and flushes in Tick().
+        /// </summary>
+        public void SendMoveCoalesced(float x, float y, float currentUnitX, float currentUnitY)
         {
             if (!IsConnected)
+            {
+                return;
+            }
+
+            float now = Time.unscaledTime;
+            float dx = x - currentUnitX;
+            float dy = y - currentUnitY;
+            float len = Mathf.Sqrt(dx * dx + dy * dy);
+            bool sharpTurn = false;
+            if (len > 1f)
+            {
+                float nx = dx / len;
+                float ny = dy / len;
+                if (hasLastMoveDir)
+                {
+                    float dot = nx * lastMoveDirX + ny * lastMoveDirY;
+                    sharpTurn = dot < 0.7071f; // > 45 degree direction change bypasses coalescing immediately
+                }
+                lastMoveDirX = nx;
+                lastMoveDirY = ny;
+                hasLastMoveDir = true;
+            }
+
+            if (sharpTurn || (now - lastMoveSentAt) >= MoveCoalesceWindowSeconds)
+            {
+                hasPendingMove = false;
+                lastMoveSentAt = now;
+                CommandMessage cmd = new CommandMessage { Kind = 1, X = x, Y = y };
+                SendCommandImmediate(cmd);
+            }
+            else
+            {
+                if (hasPendingMove)
+                {
+                    CoalescedMoveDrops++;
+                }
+                hasPendingMove = true;
+                pendingMoveX = x;
+                pendingMoveY = y;
+            }
+        }
+
+        private async void SendCommandImmediate(CommandMessage command)
+        {
+            if (!IsConnected || command == null)
             {
                 return;
             }
@@ -61,30 +158,17 @@ namespace Moba.Client.Net
             }
         }
 
-        public bool IsConnected
-        {
-            get { return socket != null && socket.State == WebSocketState.Open; }
-        }
-
-        public long LastRoundTripMs { get; private set; }
-
-        public string LastError { get; private set; }
-
-        /// <summary>
-        /// Bắt đầu giữ kết nối (gọi sau khi đăng nhập).
-        /// </summary>
         public void Start()
         {
             wanted = true;
             reconnectAt = 0f;
         }
 
-        /// <summary>
-        /// Ngừng giữ kết nối và đóng socket (đăng xuất hoặc bị thay phiên).
-        /// </summary>
         public async void Stop()
         {
             wanted = false;
+            hasPendingMove = false;
+            lastSnapshotBaseline = null;
             WebSocket closing = socket;
             DropSocket();
             if (closing != null && closing.State == WebSocketState.Open)
@@ -95,6 +179,17 @@ namespace Moba.Client.Net
 
         public void Tick()
         {
+            float now = Time.unscaledTime;
+            float elapsed = now - windowStartAt;
+            if (elapsed >= 1.0f)
+            {
+                BandwidthKBps = (windowBytes / 1024f) / elapsed;
+                SnapshotRateHz = windowSnapshots / elapsed;
+                windowBytes = 0;
+                windowSnapshots = 0;
+                windowStartAt = now;
+            }
+
             if (!wanted)
             {
                 return;
@@ -102,17 +197,28 @@ namespace Moba.Client.Net
 
             if (socket == null)
             {
-                if (!connecting && Time.unscaledTime >= reconnectAt)
+                if (!connecting && now >= reconnectAt)
                 {
                     ConnectAsync();
                 }
                 return;
             }
 
-            if (socket.State == WebSocketState.Open && Time.unscaledTime >= nextPingAt)
+            if (socket.State == WebSocketState.Open)
             {
-                nextPingAt = Time.unscaledTime + PingIntervalSeconds;
-                SendPing();
+                if (hasPendingMove && (now - lastMoveSentAt) >= MoveCoalesceWindowSeconds)
+                {
+                    hasPendingMove = false;
+                    lastMoveSentAt = now;
+                    CommandMessage cmd = new CommandMessage { Kind = 1, X = pendingMoveX, Y = pendingMoveY };
+                    SendCommandImmediate(cmd);
+                }
+
+                if (now >= nextPingAt)
+                {
+                    nextPingAt = now + PingIntervalSeconds;
+                    SendPing();
+                }
             }
         }
 
@@ -167,6 +273,8 @@ namespace Moba.Client.Net
         {
             LastError = null;
             nextPingAt = 0f;
+            lastSnapshotBaseline = null;
+            hasPendingMove = false;
             if (Connected != null)
             {
                 Connected();
@@ -175,6 +283,12 @@ namespace Moba.Client.Net
 
         private void HandleMessage(byte[] data)
         {
+            if (data == null || data.Length == 0)
+            {
+                return;
+            }
+            windowBytes += data.Length;
+
             try
             {
                 PacketReader reader = new PacketReader(data, 0, data.Length);
@@ -182,7 +296,14 @@ namespace Moba.Client.Net
                 if (type == MessageType.Pong)
                 {
                     PongMessage pong = PongMessage.ReadBody(reader);
-                    LastRoundTripMs = CurrentClientTimeMs() - pong.ClientTimeMs;
+                    long rtt = Math.Max(0, CurrentClientTimeMs() - pong.ClientTimeMs);
+                    if (prevRoundTripMs >= 0)
+                    {
+                        float diff = Math.Abs(rtt - prevRoundTripMs);
+                        PingJitterMs = PingJitterMs <= 0.01f ? diff : (PingJitterMs * 0.80f + diff * 0.20f);
+                    }
+                    prevRoundTripMs = rtt;
+                    LastRoundTripMs = rtt;
                 }
                 else if (type == MessageType.RoomListChanged)
                 {
@@ -208,13 +329,36 @@ namespace Moba.Client.Net
                 else if (type == MessageType.MatchSnapshot)
                 {
                     MatchSnapshotMessage snapshot = MatchSnapshotMessage.ReadBody(reader);
+                    lastSnapshotBaseline = snapshot;
+                    KeyframePacketsReceived++;
+                    windowSnapshots++;
                     if (SnapshotReceived != null)
                     {
                         SnapshotReceived(snapshot);
                     }
                 }
+                else if (type == MessageType.MatchDeltaSnapshot)
+                {
+                    MatchDeltaSnapshotMessage delta = MatchDeltaSnapshotMessage.ReadBody(reader);
+                    LastServerTickMs = delta.ServerTickMs;
+                    MatchSnapshotMessage reconstructed;
+                    if (delta.TryApplyTo(lastSnapshotBaseline, out reconstructed))
+                    {
+                        lastSnapshotBaseline = reconstructed;
+                        DeltaPacketsReceived++;
+                        windowSnapshots++;
+                        if (SnapshotReceived != null)
+                        {
+                            SnapshotReceived(reconstructed);
+                        }
+                    }
+                }
                 else if (type == MessageType.MatchStarted)
                 {
+                    lastSnapshotBaseline = null;
+                    hasPendingMove = false;
+                    DeltaPacketsReceived = 0;
+                    KeyframePacketsReceived = 0;
                     MatchStartedMessage started = MatchStartedMessage.ReadBody(reader);
                     if (MatchStarted != null)
                     {
@@ -243,6 +387,8 @@ namespace Moba.Client.Net
 
         private void HandleClose(WebSocketCloseCode closeCode)
         {
+            lastSnapshotBaseline = null;
+            hasPendingMove = false;
             DropSocket();
             ScheduleReconnect();
         }
@@ -252,9 +398,6 @@ namespace Moba.Client.Net
             reconnectAt = Time.unscaledTime + ReconnectDelaySeconds;
         }
 
-        /// <summary>
-        /// Gỡ handler trước khi bỏ socket để socket cũ không đè trạng thái của socket mới.
-        /// </summary>
         private void DropSocket()
         {
             if (socket == null)
@@ -278,7 +421,7 @@ namespace Moba.Client.Net
 
         private static long CurrentClientTimeMs()
         {
-            return (long)(Time.realtimeSinceStartupAsDouble * 1000.0);
+            return DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         }
     }
 }

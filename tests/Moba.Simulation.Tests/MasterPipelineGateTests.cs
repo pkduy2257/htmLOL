@@ -32,16 +32,17 @@ namespace Moba.Simulation.Tests
             sim.Enqueue(yasuo.Id, new PlayerCommand { Kind = CommandKind.LevelUpAbility, Slot = AbilitySlot.Q });
             sim.Step();
 
-            // Put Q on 0.12s remaining cooldown (< 0.18s buffer window) and press Q early
-            yasuo.AbilityCooldowns[(int)AbilitySlot.Q] = 0.12f;
+            // Put Q on 0.10s remaining cooldown (< 0.12s 60 Hz buffer window) and press Q early
+            yasuo.AbilityCooldowns[(int)AbilitySlot.Q] = 0.10f;
             float hpBefore = enemy.Health;
             sim.Enqueue(yasuo.Id, new PlayerCommand { Kind = CommandKind.Ability, Slot = AbilitySlot.Q, Point = enemy.Position });
             sim.Step();
             Assert.True(yasuo.HasBufferedCommand);
             Assert.Equal(hpBefore, enemy.Health, 1);
 
-            // Step 5 ticks (~0.167s) -> buffered Q fires automatically without pressing again!
-            for (int i = 0; i < 5; i++)
+            // Step ~0.18s -> buffered Q fires automatically without pressing again!
+            int bufferWaitTicks = (int)Math.Ceiling(0.18 * SimulationSettings.TicksPerSecond);
+            for (int i = 0; i < bufferWaitTicks; i++)
             {
                 sim.Step();
             }
@@ -119,7 +120,8 @@ namespace Moba.Simulation.Tests
 
             // Enemy hits Yasuo for ~60 damage (100% absorbed by 500 shield -> 0 real HP lost)
             sim.Enqueue(enemy.Id, new PlayerCommand { Kind = CommandKind.Attack, TargetId = yasuo.Id });
-            for (int i = 0; i < 15; i++)
+            int halfSecTicks = (int)Math.Ceiling(0.5 * SimulationSettings.TicksPerSecond);
+            for (int i = 0; i < halfSecTicks; i++)
             {
                 sim.Step();
             }
@@ -128,7 +130,8 @@ namespace Moba.Simulation.Tests
 
             // Remove shield and let next attack touch real HP -> Recall MUST cancel immediately
             yasuo.Shield = 0f;
-            for (int i = 0; i < 45; i++)
+            int followUpTicks = (int)Math.Ceiling(1.5 * SimulationSettings.TicksPerSecond);
+            for (int i = 0; i < followUpTicks; i++)
             {
                 sim.Step();
             }

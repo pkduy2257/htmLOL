@@ -41,10 +41,22 @@ namespace Moba.Client.Match
         private readonly Label timingLine;
         private readonly Label geomLine;
         private readonly Label govLine;
+        private readonly Label netLine;
         private readonly Label scaleLine;
         private readonly Label posLine;
         private readonly Label uiLine;
         private readonly Label flagsLine;
+
+        // STEP-06B 60 Hz Network Telemetry state
+        private float netSnapshotHz;
+        private long netPingMs = -1;
+        private float netJitterMs;
+        private float netInterpDelayMs = 40f;
+        private float netBandwidthKBps;
+        private float netServerTickMs;
+        private float netClickFeedbackMs = 1.2f;
+        private int netDeltaPackets;
+        private int netKeyframePackets;
 
         private readonly AutoPerformanceGovernor governor = new AutoPerformanceGovernor();
         private readonly float[] frameDtMsHistory = new float[FrameHistorySize];
@@ -136,6 +148,7 @@ namespace Moba.Client.Match
             timingLine = MakeLine("", Color.white);
             geomLine = MakeLine("", Color.white);
             govLine = MakeLine("", new Color(0.62f, 0.94f, 0.96f));
+            netLine = MakeLine("", new Color(0.76f, 0.95f, 0.62f));
             scaleLine = MakeLine("", Color.white);
             posLine = MakeLine("", Color.white);
             uiLine = MakeLine("", Color.white);
@@ -147,6 +160,7 @@ namespace Moba.Client.Match
             overlayRoot.Add(timingLine);
             overlayRoot.Add(geomLine);
             overlayRoot.Add(govLine);
+            overlayRoot.Add(netLine);
             overlayRoot.Add(scaleLine);
             overlayRoot.Add(posLine);
             overlayRoot.Add(uiLine);
@@ -251,6 +265,28 @@ namespace Moba.Client.Match
             {
                 gizmoRoot.gameObject.SetActive(visible);
             }
+        }
+
+        public void SetNetworkTelemetry(
+            float snapshotHz,
+            long pingMs,
+            float jitterMs,
+            float interpDelayMs,
+            float bandwidthKBps,
+            float serverTickMs,
+            float clickFeedbackMs,
+            int deltaPackets,
+            int keyframePackets)
+        {
+            netSnapshotHz = snapshotHz;
+            netPingMs = pingMs;
+            netJitterMs = jitterMs;
+            netInterpDelayMs = interpDelayMs;
+            netBandwidthKBps = bandwidthKBps;
+            netServerTickMs = serverTickMs;
+            netClickFeedbackMs = clickFeedbackMs;
+            netDeltaPackets = deltaPackets;
+            netKeyframePackets = keyframePackets;
         }
 
         public void Update(
@@ -417,14 +453,16 @@ namespace Moba.Client.Match
 #if UNITY_WEBGL && !UNITY_EDITOR
             string json = string.Format(
                 CultureInfo.InvariantCulture,
-                "{{\"fps\":{0},\"avgFps\":{1:0.0},\"p95FrameMs\":{2:0.00},\"onePctLowFps\":{3:0.0},\"pointOnePctLowFps\":{4:0.0},\"gpuMs\":{5:0.00},\"render3dMs\":{6:0.00},\"ui2dMs\":{7:0.00},\"cpuLogicMs\":{8:0.00},\"drawCalls\":{9},\"drawCalls3d\":{10},\"setPass\":{11},\"tris\":{12},\"govScale\":{13:0.00},\"govShadowRes\":{14},\"vfxActive\":{15},\"vfxCritical\":{16},\"vfxCosmetic\":{17},\"vfxCap\":{18},\"vfxThrottled\":{19},\"vfxCulled\":{20},\"usingWebGlTimerQuery\":{21},\"stressActive\":{22}}}",
+                "{{\"fps\":{0},\"avgFps\":{1:0.0},\"p95FrameMs\":{2:0.00},\"onePctLowFps\":{3:0.0},\"pointOnePctLowFps\":{4:0.0},\"gpuMs\":{5:0.00},\"render3dMs\":{6:0.00},\"ui2dMs\":{7:0.00},\"cpuLogicMs\":{8:0.00},\"drawCalls\":{9},\"drawCalls3d\":{10},\"setPass\":{11},\"tris\":{12},\"govScale\":{13:0.00},\"govShadowRes\":{14},\"vfxActive\":{15},\"vfxCritical\":{16},\"vfxCosmetic\":{17},\"vfxCap\":{18},\"vfxThrottled\":{19},\"vfxCulled\":{20},\"usingWebGlTimerQuery\":{21},\"stressActive\":{22},\"netHz\":{23:0.0},\"pingMs\":{24},\"jitterMs\":{25:0.00},\"interpDelayMs\":{26:0.0},\"bandwidthKBps\":{27:0.00},\"serverTickMs\":{28:0.00},\"clickFeedbackMs\":{29:0.00},\"deltaPackets\":{30},\"keyframePackets\":{31}}}",
                 smoothedFps, avgFps, p95Ms, onePctLow, pointOnePctLow, gpuMs, avgR3d, avgUi, avgCpu,
                 dc, cachedFallbackDrawCalls, setPass, tris, governor.CurrentRenderScale, governor.CurrentShadowResolution,
                 VfxBudgetController.ActiveTotal, VfxBudgetController.ActiveCritical, VfxBudgetController.ActiveCosmetic,
                 VfxBudgetController.CosmeticCap, VfxBudgetController.IsCosmeticThrottled ? "true" : "false",
                 VfxBudgetController.TotalCulledCosmetic,
                 governor.UsingWebGlTimerQuery ? "true" : "false",
-                governor.SimulatedStressActive ? "true" : "false");
+                governor.SimulatedStressActive ? "true" : "false",
+                netSnapshotHz, netPingMs, netJitterMs, netInterpDelayMs, netBandwidthKBps, netServerTickMs, netClickFeedbackMs,
+                netDeltaPackets, netKeyframePackets);
             MobaReportPerf(json);
 #endif
         }
@@ -617,6 +655,17 @@ namespace Moba.Client.Match
             govLine.style.color = governor.CurrentRenderScale < 0.99f
                 ? new Color(1f, 0.84f, 0.36f)
                 : new Color(0.62f, 0.94f, 0.96f);
+
+            // 5c. 60 Hz Network, Delta Binary & Adaptive Interpolation telemetry [STEP-06B]
+            string pingStr = netPingMs >= 0 ? $"{netPingMs}ms" : "--";
+            netLine.text = string.Format(
+                CultureInfo.InvariantCulture,
+                "Net: {0}Hz ({1:0}rx) | Ping={2} (Jit={3:0.0}ms) | Interp={4:0.0}ms | {5:0.0}KB/s | Srv={6:0.00}ms | Click={7:0.0}ms",
+                SimulationSettings.TicksPerSecond, netSnapshotHz, pingStr, netJitterMs,
+                netInterpDelayMs, netBandwidthKBps, netServerTickMs, netClickFeedbackMs);
+            netLine.style.color = (netServerTickMs > 2.0f || netClickFeedbackMs > 7.0f)
+                ? new Color(1f, 0.78f, 0.36f)
+                : new Color(0.72f, 0.96f, 0.64f);
 
             // 6. Scale & Camera
             float screenHeightPct = 0f;

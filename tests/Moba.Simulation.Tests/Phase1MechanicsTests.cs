@@ -274,7 +274,8 @@ public sealed class Phase1MechanicsTests
     {
         attacker.Position = structure.Position - new Vec2(structure.Stats.Radius + attacker.Stats.Radius + 40f, 0f);
         match.Enqueue(attacker.Id, new PlayerCommand { Kind = CommandKind.Attack, TargetId = structure.Id });
-        for (int i = 0; i < 60 && structure.IsAlive && !match.IsFinished; i++)
+        int maxTicks = 2 * SimulationSettings.TicksPerSecond;
+        for (int i = 0; i < maxTicks && structure.IsAlive && !match.IsFinished; i++)
         {
             match.Step();
         }

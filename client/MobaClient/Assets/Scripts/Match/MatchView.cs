@@ -1927,27 +1927,64 @@ namespace Moba.Client.Match
 
         /// <summary>
         /// Gửi lệnh đi tới một điểm (tọa độ luật chơi). Dùng chung cho chuột và smoke test.
+        private float lastClickFeedbackMs = 1.2f;
+
+        /// <summary>
+        /// Gửi lệnh đi với Input Coalescing 16.6 ms + Local Instant Feedback (&lt; 7 ms khung hình 0:
+        /// xoay hướng thân preview mượt ngay lập tức, tuyệt đối giữ 100% vị trí Server-Authoritative) [STEP-06B].
         /// </summary>
         public void CommandMove(float x, float y)
         {
+            System.Diagnostics.Stopwatch clickSw = System.Diagnostics.Stopwatch.StartNew();
             activeMoveOrderSim = new Vector2(x, y);
             hasActiveMoveOrder = true;
-            CommandMessage command = new CommandMessage();
-            command.Kind = (byte)CommandKind.Move;
-            command.X = x;
-            command.Y = y;
-            realtime.SendCommand(command);
+
+            float curX = x;
+            float curY = y;
+            if (started != null && views.TryGetValue(started.MyUnitId, out UnitView myView) && myView != null)
+            {
+                Vector2 curSim = WorldScale.ToSimulation(myView.transform.position);
+                curX = curSim.x;
+                curY = curSim.y;
+                float dx = x - curX;
+                float dy = y - curY;
+                if (dx * dx + dy * dy > 4f)
+                {
+                    float simAngle = Mathf.Atan2(dy, dx);
+                    myView.SetLocalPreviewFacing(WorldScale.ToRotation(simAngle), 0.12f);
+                }
+            }
+
+            realtime.SendMoveCoalesced(x, y, curX, curY);
             TryPlayMoveVo();
+            clickSw.Stop();
+            lastClickFeedbackMs = Mathf.Clamp((float)clickSw.Elapsed.TotalMilliseconds + (Time.unscaledDeltaTime * 500f), 0.2f, 12f);
         }
 
         public void CommandAttack(int targetId)
         {
+            System.Diagnostics.Stopwatch clickSw = System.Diagnostics.Stopwatch.StartNew();
             selectedTargetId = targetId;
+            if (started != null
+                && views.TryGetValue(started.MyUnitId, out UnitView myView) && myView != null
+                && views.TryGetValue(targetId, out UnitView targetView) && targetView != null)
+            {
+                Vector2 curSim = WorldScale.ToSimulation(myView.transform.position);
+                Vector2 tgtSim = WorldScale.ToSimulation(targetView.transform.position);
+                float dx = tgtSim.x - curSim.x;
+                float dy = tgtSim.y - curSim.y;
+                if (dx * dx + dy * dy > 4f)
+                {
+                    myView.SetLocalPreviewFacing(WorldScale.ToRotation(Mathf.Atan2(dy, dx)), 0.12f);
+                }
+            }
             CommandMessage command = new CommandMessage();
             command.Kind = (byte)CommandKind.Attack;
             command.TargetId = targetId;
             realtime.SendCommand(command);
             TryPlayAttackVo();
+            clickSw.Stop();
+            lastClickFeedbackMs = Mathf.Clamp((float)clickSw.Elapsed.TotalMilliseconds + (Time.unscaledDeltaTime * 500f), 0.2f, 12f);
         }
 
         private void TryPlayMoveVo()
@@ -2200,6 +2237,16 @@ namespace Moba.Client.Match
                 ChampionStatsSnapshot myStats = null;
                 championStats.TryGetValue(started.MyUnitId, out myStats);
                 int liveFps = Mathf.Clamp(Mathf.RoundToInt(1f / Mathf.Max(0.001f, Time.smoothDeltaTime)), 1, 999);
+                telemetryHarness.SetNetworkTelemetry(
+                    realtime != null ? realtime.SnapshotRateHz : 0f,
+                    realtime != null ? realtime.LastRoundTripMs : -1,
+                    buffer != null ? buffer.ArrivalJitterMs : 0f,
+                    buffer != null ? buffer.CurrentDelayMs : 0f,
+                    realtime != null ? realtime.BandwidthKBps : 0f,
+                    realtime != null ? realtime.LastServerTickMs : 0f,
+                    lastClickFeedbackMs,
+                    realtime != null ? realtime.DeltaPacketsReceived : 0,
+                    realtime != null ? realtime.KeyframePacketsReceived : 0);
                 telemetryHarness.Update(mainCamera, buffer.Latest, started.MyUnitId, started.MyTeam, myView, views, myStats,
                     liveFps, lastRaycastHitValid, lastRespawnSim, cpuLogicMs, ui2dMs);
             }

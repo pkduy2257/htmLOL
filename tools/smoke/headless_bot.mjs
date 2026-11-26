@@ -10,6 +10,17 @@ const MSG_MATCH_STARTED = 7;
 const MSG_MATCH_SNAPSHOT = 8;
 const MSG_MATCH_ENDED = 9;
 const MSG_COMMAND = 10;
+const MSG_MATCH_DELTA_SNAPSHOT = 11;
+
+const COORD_CENTER_X = 7200;
+const INV_COORD_SCALE = 0.5;
+const MASK_POS = 1 << 0;
+const MASK_FACING = 1 << 1;
+const MASK_HEALTH = 1 << 2;
+const MASK_MAX_HEALTH = 1 << 3;
+const MASK_STATE_FLAGS = 1 << 4;
+const MASK_TIMER = 1 << 5;
+const MASK_SHIELD = 1 << 6;
 
 const CMD_MOVE = 1;
 const CMD_ATTACK = 2;
@@ -49,9 +60,14 @@ class BinaryReader {
   }
   readU8() { const v = this.view.getUint8(this.offset); this.offset += 1; return v; }
   readU16() { const v = this.view.getUint16(this.offset, true); this.offset += 2; return v; }
+  readI16() { const v = this.view.getInt16(this.offset, true); this.offset += 2; return v; }
   readI32() { const v = this.view.getInt32(this.offset, true); this.offset += 4; return v; }
   readI64() { const v = this.view.getBigInt64(this.offset, true); this.offset += 8; return v; }
   readF32() { const v = this.view.getFloat32(this.offset, true); this.offset += 4; return v; }
+  readCompactFloat() {
+    const raw = this.readU16();
+    return raw === 65535 ? this.readF32() : raw;
+  }
   readString() {
     const len = this.readU16();
     if (len === 0) return '';
@@ -76,7 +92,14 @@ export class HeadlessMobaBot {
     this.myUnitId = 0;
     this.myTeam = 0;
     this.units = [];
+    this.unitsById = new Map();
+    this.lastTick = -1n;
     this.snapshotsReceived = 0;
+    this.keyframePackets = 0;
+    this.deltaPackets = 0;
+    this.totalBytesReceived = 0;
+    this.firstSnapshotAt = 0;
+    this.lastServerTickMs = 0;
     this.commandsSent = 0;
     this.matchStarted = false;
     this.matchEnded = false;
@@ -162,6 +185,7 @@ export class HeadlessMobaBot {
 
   handleBinary(u8) {
     if (!u8 || u8.length < 1) return;
+    this.totalBytesReceived += u8.length;
     try {
       const r = new BinaryReader(u8);
       const type = r.readU8();
@@ -169,34 +193,89 @@ export class HeadlessMobaBot {
         r.readString(); // MatchId
         this.myUnitId = r.readI32();
         this.myTeam = r.readU8();
+        this.unitsById.clear();
+        this.lastTick = -1n;
         this.matchStarted = true;
         this.startCombatLoop();
       } else if (type === MSG_MATCH_SNAPSHOT) {
-        r.readI64(); // Tick
+        const tick = r.readI64();
         r.readI64(); // ServerTimeMs
         r.readF32(); // ElapsedSeconds
         const unitCount = r.readU16();
-        const parsed = new Array(unitCount);
+        this.unitsById.clear();
         for (let i = 0; i < unitCount; i++) {
-          const id = r.readI32();
-          const kind = r.readU8();
-          const team = r.readU8();
-          const variant = r.readU8();
-          r.readString(); // OwnerName
-          const x = r.readF32();
-          const y = r.readF32();
-          r.readF32(); // Facing
-          r.readF32(); // Radius
-          const health = r.readF32();
-          const maxHealth = r.readF32();
-          const state = r.readU8();
-          r.readF32(); // TimerRemaining
-          r.readU8();  // StatusFlags
-          r.readF32(); // Shield
-          parsed[i] = { id, kind, team, variant, x, y, health, maxHealth, state };
+          const u = this.readFullUnit(r);
+          this.unitsById.set(u.id, u);
         }
-        this.units = parsed;
+        this.lastTick = tick;
+        this.units = Array.from(this.unitsById.values());
+        this.keyframePackets++;
         this.snapshotsReceived++;
+        if (this.firstSnapshotAt === 0) this.firstSnapshotAt = Date.now();
+      } else if (type === MSG_MATCH_DELTA_SNAPSHOT) {
+        const tick = r.readI64();
+        const baseTick = r.readI64();
+        r.readI64(); // ServerTimeMs
+        r.readF32(); // ElapsedSeconds
+        this.lastServerTickMs = r.readU8() * 0.25;
+        if (baseTick !== this.lastTick) {
+          return; // Strict BaseTick guard: ignore stale delta until next keyframe
+        }
+        const removedCount = r.readU16();
+        for (let i = 0; i < removedCount; i++) {
+          this.unitsById.delete(r.readI32());
+        }
+        const spawnedCount = r.readU16();
+        for (let i = 0; i < spawnedCount; i++) {
+          const u = this.readFullUnit(r);
+          this.unitsById.set(u.id, u);
+        }
+        const updatedCount = r.readU16();
+        for (let i = 0; i < updatedCount; i++) {
+          const id = r.readI32();
+          const mask = r.readU8();
+          const existing = this.unitsById.get(id);
+          let x = existing ? existing.x : 0;
+          let y = existing ? existing.y : 0;
+          let health = existing ? existing.health : 0;
+          let maxHealth = existing ? existing.maxHealth : 0;
+          let state = existing ? existing.state : 0;
+          if (mask & MASK_POS) {
+            x = COORD_CENTER_X + r.readI16() * INV_COORD_SCALE;
+            y = r.readI16() * INV_COORD_SCALE;
+          }
+          if (mask & MASK_FACING) {
+            r.readI16();
+          }
+          if (mask & MASK_HEALTH) {
+            health = r.readCompactFloat();
+          }
+          if (mask & MASK_MAX_HEALTH) {
+            maxHealth = r.readCompactFloat();
+          }
+          if (mask & MASK_STATE_FLAGS) {
+            state = r.readU8();
+            r.readU8(); // StatusFlags
+          }
+          if (mask & MASK_TIMER) {
+            r.readU16();
+          }
+          if (mask & MASK_SHIELD) {
+            r.readCompactFloat();
+          }
+          if (existing) {
+            existing.x = x;
+            existing.y = y;
+            existing.health = health;
+            existing.maxHealth = maxHealth;
+            existing.state = state;
+          }
+        }
+        this.lastTick = tick;
+        this.units = Array.from(this.unitsById.values());
+        this.deltaPackets++;
+        this.snapshotsReceived++;
+        if (this.firstSnapshotAt === 0) this.firstSnapshotAt = Date.now();
       } else if (type === MSG_MATCH_ENDED) {
         this.matchEnded = true;
         this.stopLoops();
@@ -204,6 +283,25 @@ export class HeadlessMobaBot {
     } catch (err) {
       this.lastError = String(err?.message || err);
     }
+  }
+
+  readFullUnit(r) {
+    const id = r.readI32();
+    const kind = r.readU8();
+    const team = r.readU8();
+    const variant = r.readU8();
+    r.readString(); // OwnerName
+    const x = r.readF32();
+    const y = r.readF32();
+    r.readF32(); // Facing
+    r.readF32(); // Radius
+    const health = r.readF32();
+    const maxHealth = r.readF32();
+    const state = r.readU8();
+    r.readF32(); // TimerRemaining
+    r.readU8();  // StatusFlags
+    r.readF32(); // Shield
+    return { id, kind, team, variant, x, y, health, maxHealth, state };
   }
 
   sendCmd(kind, x = 0, y = 0, targetId = 0, slot = 0) {
@@ -319,6 +417,7 @@ export class HeadlessMobaBot {
   }
 
   stats() {
+    const elapsedSec = this.firstSnapshotAt > 0 ? Math.max(0.1, (Date.now() - this.firstSnapshotAt) / 1000) : 0.1;
     return {
       userName: this.userName,
       champion: this.champion,
@@ -326,6 +425,10 @@ export class HeadlessMobaBot {
       myTeam: this.myTeam,
       matchStarted: this.matchStarted,
       snapshotsReceived: this.snapshotsReceived,
+      keyframePackets: this.keyframePackets,
+      deltaPackets: this.deltaPackets,
+      bandwidthKBps: Number(((this.totalBytesReceived / 1024) / elapsedSec).toFixed(2)),
+      lastServerTickMs: this.lastServerTickMs,
       commandsSent: this.commandsSent,
       lastError: this.lastError
     };

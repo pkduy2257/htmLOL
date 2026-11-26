@@ -1,8 +1,15 @@
+using Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets;
 using Microsoft.AspNetCore.StaticFiles;
 using Moba.Server.Accounts;
 using Moba.Server.Config;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// STEP-06B: Disable TCP Nagle's algorithm explicitly so 60 Hz commands & delta snapshots dispatch immediately
+builder.Services.Configure<SocketTransportOptions>(options =>
+{
+    options.NoDelay = true;
+});
 
 builder.Services.AddServerServices(builder.Configuration);
 builder.Services.AddCorsConfig(builder.Configuration);

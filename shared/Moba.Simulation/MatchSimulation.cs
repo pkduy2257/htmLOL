@@ -406,8 +406,12 @@ namespace Moba.Simulation
             }
             if (unit.IsDisplaced && !CanCommandWhileDisplaced(unit, command))
             {
-                // Buffer early Ability or Flash input pressed within 180ms of CC/dash ending so combos never drop keys
-                if (command.Kind == CommandKind.Ability || command.Kind == CommandKind.Flash)
+                // STEP-06B Server Input Buffer (120ms = ~7 ticks @ 60Hz): store early Ability/Flash/Summoner/Attack inputs
+                if (command.Kind == CommandKind.Ability
+                    || command.Kind == CommandKind.Flash
+                    || command.Kind == CommandKind.Ignite
+                    || command.Kind == CommandKind.Heal
+                    || command.Kind == CommandKind.Attack)
                 {
                     BufferCommand(unit, command);
                 }
@@ -418,7 +422,7 @@ namespace Moba.Simulation
             {
                 int slotIdx = (int)command.Slot;
                 if (slotIdx >= 0 && slotIdx < 4 && unit.AbilityRanks[slotIdx] > 0
-                    && unit.AbilityCooldowns[slotIdx] > 0f && unit.AbilityCooldowns[slotIdx] <= 0.18f)
+                    && unit.AbilityCooldowns[slotIdx] > 0f && unit.AbilityCooldowns[slotIdx] <= SimulationSettings.InputBufferSeconds + 0.005f)
                 {
                     BufferCommand(unit, command);
                     return;
@@ -432,7 +436,7 @@ namespace Moba.Simulation
             {
                 if (HasSpell(unit, SummonerSpell.Flash))
                 {
-                    if (unit.FlashCooldown > 0f && unit.FlashCooldown <= 0.18f)
+                    if (unit.FlashCooldown > 0f && unit.FlashCooldown <= SimulationSettings.InputBufferSeconds + 0.005f)
                     {
                         BufferCommand(unit, command);
                         return;
@@ -447,6 +451,12 @@ namespace Moba.Simulation
             {
                 if (HasSpell(unit, SummonerSpell.Ignite))
                 {
+                    if (unit.IgniteCooldown > 0f && unit.IgniteCooldown <= SimulationSettings.InputBufferSeconds + 0.005f)
+                    {
+                        BufferCommand(unit, command);
+                        return;
+                    }
+                    unit.HasBufferedCommand = false;
                     CastIgnite(unit, command.TargetId);
                 }
                 return;
@@ -455,6 +465,12 @@ namespace Moba.Simulation
             {
                 if (HasSpell(unit, SummonerSpell.Heal))
                 {
+                    if (unit.HealCooldown > 0f && unit.HealCooldown <= SimulationSettings.InputBufferSeconds + 0.005f)
+                    {
+                        BufferCommand(unit, command);
+                        return;
+                    }
+                    unit.HasBufferedCommand = false;
                     CastHeal(unit);
                 }
                 return;
@@ -1393,7 +1409,7 @@ namespace Moba.Simulation
         {
             unit.HasBufferedCommand = true;
             unit.BufferedCommand = command;
-            unit.BufferedCommandUntilTick = Tick + TicksFor(0.18f);
+            unit.BufferedCommandUntilTick = Tick + TicksFor(SimulationSettings.InputBufferSeconds);
         }
 
         private void FlushBufferedCommand(Unit unit)
@@ -1428,6 +1444,31 @@ namespace Moba.Simulation
                 unit.HasBufferedCommand = false;
                 CancelRecall(unit);
                 CastFlash(unit, buffered.Point);
+            }
+            else if (buffered.Kind == CommandKind.Ignite)
+            {
+                if (unit.IgniteCooldown > 0f)
+                {
+                    return;
+                }
+                unit.HasBufferedCommand = false;
+                CastIgnite(unit, buffered.TargetId);
+            }
+            else if (buffered.Kind == CommandKind.Heal)
+            {
+                if (unit.HealCooldown > 0f)
+                {
+                    return;
+                }
+                unit.HasBufferedCommand = false;
+                CastHeal(unit);
+            }
+            else if (buffered.Kind == CommandKind.Attack)
+            {
+                unit.HasBufferedCommand = false;
+                CancelRecall(unit);
+                unit.OrderKind = CommandKind.Attack;
+                unit.OrderTargetId = buffered.TargetId;
             }
         }
 

@@ -61,7 +61,7 @@ public sealed class ConnectionHub(ILogger<ConnectionHub> logger) : IRoomNotifier
 
     public void SendTo(List<Guid> userIds, byte[] payload)
     {
-        List<PlayerConnection> targets = new List<PlayerConnection>();
+        List<PlayerConnection> targets = new List<PlayerConnection>(userIds.Count);
         lock (gate)
         {
             foreach (Guid userId in userIds)
@@ -73,6 +73,43 @@ public sealed class ConnectionHub(ILogger<ConnectionHub> logger) : IRoomNotifier
             }
         }
         SendInBackground(targets, payload);
+    }
+
+    /// <summary>
+    /// Zero-GC pooled broadcast [STEP-06B]: transfers ownership of caller's initial ref to ConnectionHub,
+    /// retaining one ref per target connection and releasing back to ArrayPool only after all sends complete.
+    /// </summary>
+    public void SendPooledTo(List<Guid> userIds, PooledPacketBuffer packet)
+    {
+        try
+        {
+            lock (gate)
+            {
+                for (int i = 0; i < userIds.Count; i++)
+                {
+                    if (connections.TryGetValue(userIds[i], out PlayerConnection? connection))
+                    {
+                        _ = SendPooledSafelyAsync(connection, packet);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            packet.Release();
+        }
+    }
+
+    private async Task SendPooledSafelyAsync(PlayerConnection target, PooledPacketBuffer packet)
+    {
+        try
+        {
+            await target.SendPooledAsync(packet, CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            logger.LogDebug("Không gửi được gói pooled tới {UserId}: {Reason}", target.UserId, exception.Message);
+        }
     }
 
     public void SendToAll(byte[] payload)

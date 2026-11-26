@@ -176,6 +176,8 @@ namespace Moba.Client.Match
             // Lướt nhanh (Q lần hai, W, bị đá bay) để lại ảnh dư tối màu, như bóng tối lệch pha trong hiệu ứng pixel art mẫu.
             if (speed > GhostSpeed)
             {
+                // Disable frame-0 preview facing while dashing so server dash orientation always takes precedence
+                localPreviewFacingUntil = 0f;
                 ghostTimer -= Time.deltaTime;
                 if (ghostTimer <= 0f && EffectsLayer.Current != null && body.gameObject.activeSelf)
                 {
@@ -742,19 +744,47 @@ namespace Moba.Client.Match
             }
         }
 
+        private float localPreviewFacingUntil;
+        private Quaternion localPreviewRotation;
+        private bool localPreviewBlocked;
+
+        /// <summary>
+        /// Frame-0 Local Instant Feedback [STEP-06B]: immediately starts rotating the champion's body toward the clicked
+        /// direction (&lt; 7 ms) while keeping world position 100% Server-Authoritative. Automatically disabled when dead,
+        /// CC'd (Airborne/Stunned), or dashing.
+        /// </summary>
+        public void SetLocalPreviewFacing(Quaternion rotation, float durationSeconds = 0.12f)
+        {
+            if (localPreviewBlocked || Kind != UnitKind.Champion)
+            {
+                return;
+            }
+            localPreviewRotation = rotation;
+            localPreviewFacingUntil = Time.unscaledTime + durationSeconds;
+            transform.rotation = Quaternion.Slerp(transform.rotation, rotation, 0.55f);
+        }
+
+        public void ClearLocalPreviewFacing()
+        {
+            localPreviewFacingUntil = 0f;
+        }
+
         public void SetPose(Vector3 position, Quaternion rotation)
         {
             position.y = MidLaneProps3D.SampleGroundY(position.x, position.z);
             transform.position = position;
-            // Smooth 0.09s turn interpolation for champions & minions so pivots look fluid without jerky snapping
+            Quaternion targetRot = (!localPreviewBlocked && Time.unscaledTime < localPreviewFacingUntil)
+                ? localPreviewRotation
+                : rotation;
+            // Smooth 0.075s turn interpolation for champions & minions so pivots feel snappy at 60 Hz / 144+ FPS
             if (hasLastPosition && (Kind == UnitKind.Champion || Kind == UnitKind.Minion))
             {
-                float t = Mathf.Clamp01(Time.deltaTime / 0.09f);
-                transform.rotation = Quaternion.Slerp(transform.rotation, rotation, t);
+                float t = Mathf.Clamp01(Time.deltaTime / 0.075f);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, t);
             }
             else
             {
-                transform.rotation = rotation;
+                transform.rotation = targetRot;
             }
         }
 
@@ -765,10 +795,16 @@ namespace Moba.Client.Match
         public void SetStatus(byte flags)
         {
             HasShield = (flags & 4) != 0;
-            airLift = 0f;
-            if ((flags & 1) != 0)
+            bool airborne = (flags & 1) != 0;
+            airLift = airborne ? 1.2f : 0f;
+            if (airborne)
             {
-                airLift = 1.2f;
+                localPreviewBlocked = true;
+                localPreviewFacingUntil = 0f;
+            }
+            else if (body != null && body.gameObject.activeSelf)
+            {
+                localPreviewBlocked = false;
             }
 
             Color ring = ringColor;
@@ -902,6 +938,11 @@ namespace Moba.Client.Match
 
         public void SetAlive(bool alive)
         {
+            if (!alive)
+            {
+                localPreviewBlocked = true;
+                localPreviewFacingUntil = 0f;
+            }
             body.gameObject.SetActive(alive);
             if (shadow != null)
             {

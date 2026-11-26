@@ -1,3 +1,4 @@
+using Moba.Protocol;
 using Moba.Simulation;
 
 namespace Moba.Server.Matches;
@@ -29,6 +30,16 @@ public sealed class MatchSession
     public Dictionary<Guid, MatchParticipant> ParticipantsByUser { get; } = new Dictionary<Guid, MatchParticipant>();
 
     public Dictionary<int, MatchParticipant> ParticipantsByUnit { get; } = new Dictionary<int, MatchParticipant>();
+
+    // STEP-06B: Per-team Delta Binary snapshot baselines + reusable broadcast lists (0-GC hot loop)
+    public MatchSnapshotMessage? BlueBaseline { get; set; }
+    public MatchSnapshotMessage? RedBaseline { get; set; }
+    public bool BlueForceKeyframe { get; set; } = true;
+    public bool RedForceKeyframe { get; set; } = true;
+    public int BlueTicksSinceKeyframe { get; set; }
+    public int RedTicksSinceKeyframe { get; set; }
+    public List<Guid> BlueUsersScratch { get; } = new List<Guid>(8);
+    public List<Guid> RedUsersScratch { get; } = new List<Guid>(8);
 
     public List<Guid> UserIds()
     {
