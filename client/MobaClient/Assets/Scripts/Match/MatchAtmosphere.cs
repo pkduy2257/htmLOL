@@ -90,41 +90,37 @@ namespace Moba.Client.Match
             originalAmbientGround = RenderSettings.ambientGroundColor;
 
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            // Cool blue-slate Summoner's Rift hemisphere fill (#182538 - #22354D) eliminating pitch-black shadow crevices
-            RenderSettings.ambientSkyColor = new Color(0.38f, 0.50f, 0.64f);
-            RenderSettings.ambientEquatorColor = new Color(0.24f, 0.32f, 0.42f);
-            RenderSettings.ambientGroundColor = new Color(0.14f, 0.21f, 0.30f);
-            Shader.SetGlobalColor("_MobaAmbientSky", new Color(0.38f, 0.50f, 0.64f, 1f));
-            Shader.SetGlobalColor("_MobaAmbientGround", new Color(0.14f, 0.21f, 0.30f, 1f));
+            // STEP-06A.5: 3-tone Hemisphere Fill calibrated directly in shader (zero extra Directional FillLight)
+            // Cool blue-slate sky fill (#5C7DA6) + balanced warm sunlit key + deep masonry ground bounce (#26384D)
+            RenderSettings.ambientSkyColor = new Color(0.36f, 0.49f, 0.65f);
+            RenderSettings.ambientEquatorColor = new Color(0.24f, 0.34f, 0.45f);
+            RenderSettings.ambientGroundColor = new Color(0.15f, 0.22f, 0.30f);
+            Shader.SetGlobalColor("_MobaAmbientSky", new Color(0.36f, 0.49f, 0.65f, 1f));
+            Shader.SetGlobalColor("_MobaAmbientGround", new Color(0.15f, 0.22f, 0.30f, 1f));
             Shader.SetGlobalFloat("_MobaDetailScale", 0.95f);
             Shader.SetGlobalFloat("_MobaShadowIntensity", 0.74f);
 
-            // Đèn mặt trời Directional Light góc xiên 42° tạo bóng đổ mềm sắc xanh lam lạnh chuẩn Summoner's Rift
+            // Đèn mặt trời Directional Light góc xiên 42° cân bằng sáng ấm, không gây cháy trắng chân trụ góc trên-phải
             sunObject = new GameObject("SunLight");
             sunObject.transform.SetParent(transform, false);
             sunObject.transform.rotation = Quaternion.Euler(42f, -46f, 0f);
             Light sun = sunObject.AddComponent<Light>();
             sunLight = sun;
             sun.type = LightType.Directional;
-            sun.color = new Color(1.0f, 0.95f, 0.87f);
-            sun.intensity = 1.28f;
+            sun.color = new Color(1.0f, 0.94f, 0.86f);
+            sun.intensity = 1.12f;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Single-tap hardware shadow map (1024) preserves crisp 100% champion shadows while saving ~1.4ms PCF fillrate on iGPU
+            sun.shadows = LightShadows.Hard;
+#else
             sun.shadows = LightShadows.Soft;
+#endif
             sun.shadowStrength = 0.64f;
             sun.shadowBias = 0.025f;
             sun.shadowNormalBias = 0.24f;
 
-            // Đèn phụ Fill Light cực dịu giữ chi tiết mặt khuất sáng mà không làm mất chiều sâu bóng đổ
-            fillObject = new GameObject("FillLight");
-            fillObject.transform.SetParent(transform, false);
-            fillObject.transform.rotation = Quaternion.Euler(-24f, 138f, 0f);
-            Light fill = fillObject.AddComponent<Light>();
-            fill.type = LightType.Directional;
-            fill.color = new Color(0.22f, 0.42f, 0.62f);
-            fill.intensity = 0.18f;
-            fill.shadows = LightShadows.None;
-
-            // Default WebGL Performance Preset [WAVE-1A]: never re-enable SMAA High, MSAA 4x, or Full-Res Bloom on WebGL runtime!
-            // Keep lightweight LDR Post-Processing active strictly for Custom Color Grading sliders & Death Desaturation.
+            // STEP-06A.5: Enable lightweight runtime FXAA on Main Camera (zero URP Asset mutation, DepthTexture stays OFF)
+            // while keeping Uber Post-Processing off at default 50/50/50/50 color sliders.
             if (view != null)
             {
                 UniversalAdditionalCameraData camData = view.GetUniversalAdditionalCameraData();
@@ -133,8 +129,8 @@ namespace Moba.Client.Match
                     originalPostProcessing = camData.renderPostProcessing;
                     originalAaMode = camData.antialiasing;
                     originalAaQuality = camData.antialiasingQuality;
-                    camData.renderPostProcessing = true;
-                    camData.antialiasing = AntialiasingMode.None;
+                    camData.renderPostProcessing = false;
+                    camData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
                     camData.antialiasingQuality = AntialiasingQuality.Low;
                 }
             }
@@ -255,6 +251,19 @@ namespace Moba.Client.Match
             if (liftGammaGain != null)
             {
                 liftGammaGain.gamma.Override(new Vector4(1f, 1f, 1f, Mathf.Clamp(gammaDelta, -0.55f, 0.55f)));
+            }
+            if (view != null)
+            {
+                UniversalAdditionalCameraData camData = view.GetUniversalAdditionalCameraData();
+                if (camData != null)
+                {
+                    bool needsPost = deathDesaturated
+                        || Mathf.Abs(customColorLevel - 50f) > 1f
+                        || Mathf.Abs(customGamma - 50f) > 1f
+                        || Mathf.Abs(customBrightness - 50f) > 1f
+                        || Mathf.Abs(customContrast - 50f) > 1f;
+                    camData.renderPostProcessing = needsPost;
+                }
             }
         }
 

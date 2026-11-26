@@ -32,6 +32,8 @@ namespace Moba.Client.Match
         private void Awake()
         {
             Current = this;
+            VfxBudgetController.ResetMatchCounters();
+            EffectSprite.PreWarmPool(transform, 64);
         }
 
         private void Update()
@@ -58,14 +60,12 @@ namespace Moba.Client.Match
             for (int i = flashLights.Count - 1; i >= 0; i--)
             {
                 DynamicFlashLight fl = flashLights[i];
+                if (fl.Light == null || !fl.Light.enabled) continue;
                 fl.Age += dt;
-                if (fl.Light == null || fl.Age >= fl.Duration)
+                if (fl.Age >= fl.Duration)
                 {
-                    if (fl.Light != null)
-                    {
-                        Destroy(fl.Light.gameObject);
-                    }
-                    flashLights.RemoveAt(i);
+                    fl.Light.enabled = false;
+                    fl.Light.intensity = 0f;
                 }
                 else
                 {
@@ -76,31 +76,46 @@ namespace Moba.Client.Match
             }
         }
 
-        /// <summary>Spawns a brief, shadowless 3D Point Light splash onto the Summoner's Rift floor for juicy combat illumination.</summary>
+        /// <summary>Spawns a pooled shadowless 3D Point Light splash (max 2 pooled lights, 0-GC, avoids URP AdditionalLight overdraw).</summary>
         public void FlashLight(Vector3 worldPos, Color color, float intensity = 2.6f, float range = 6.5f, float duration = 0.26f)
         {
-            if (flashLights.Count >= 6)
+            if (VfxBudgetController.IsCosmeticThrottled)
             {
-                DynamicFlashLight oldest = flashLights[0];
-                if (oldest.Light != null) Destroy(oldest.Light.gameObject);
-                flashLights.RemoveAt(0);
+                return;
             }
-            GameObject go = new GameObject("VfxFlashLight");
-            go.transform.SetParent(transform, false);
-            go.transform.position = worldPos + new Vector3(0f, 0.65f, 0f);
-            Light light = go.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = color;
-            light.intensity = intensity;
-            light.range = range;
-            light.shadows = LightShadows.None;
-            flashLights.Add(new DynamicFlashLight
+            DynamicFlashLight slot = null;
+            for (int i = 0; i < flashLights.Count; i++)
             {
-                Light = light,
-                Age = 0f,
-                Duration = Mathf.Max(0.08f, duration),
-                PeakIntensity = intensity
-            });
+                if (flashLights[i].Light != null && !flashLights[i].Light.enabled)
+                {
+                    slot = flashLights[i];
+                    break;
+                }
+            }
+            if (slot == null && flashLights.Count < 2)
+            {
+                GameObject go = new GameObject("VfxFlashLight_" + flashLights.Count);
+                go.transform.SetParent(transform, false);
+                Light light = go.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.shadows = LightShadows.None;
+                slot = new DynamicFlashLight { Light = light };
+                flashLights.Add(slot);
+            }
+            else if (slot == null && flashLights.Count > 0)
+            {
+                slot = flashLights[0];
+            }
+            if (slot == null || slot.Light == null) return;
+
+            slot.Light.transform.position = worldPos + new Vector3(0f, 0.65f, 0f);
+            slot.Light.color = color;
+            slot.Light.intensity = intensity;
+            slot.Light.range = range;
+            slot.Light.enabled = true;
+            slot.Age = 0f;
+            slot.Duration = Mathf.Max(0.08f, duration);
+            slot.PeakIntensity = intensity;
         }
 
         /// <summary>Schedules a release-frame VFX callback synced to the champion's cast windup animation.</summary>
@@ -121,15 +136,16 @@ namespace Moba.Client.Match
         private void OnDestroy()
         {
             scheduled.Clear();
+            EffectSprite.ClearPool();
             if (Current == this)
             {
                 Current = null;
             }
         }
 
-        private EffectSprite Spawn(Texture2D[] frames, Vector3 position, float life, bool loop, bool flat, bool centered)
+        private EffectSprite Spawn(Texture2D[] frames, Vector3 position, float life, bool loop, bool flat, bool centered, VfxPriority priority = VfxPriority.GameplayCritical)
         {
-            return EffectSprite.Spawn(transform, frames, position, PixelFxSheets.FramesPerSecond, life, loop, flat, centered);
+            return EffectSprite.Spawn(transform, frames, position, PixelFxSheets.FramesPerSecond, life, loop, flat, centered, priority);
         }
 
         /// <summary>Dấu chỉ chỗ click: vòng nhỏ xoáy rồi tắt (xanh lá khi đi, đỏ khi đánh).</summary>
@@ -186,14 +202,15 @@ namespace Moba.Client.Match
             }
         }
 
-        /// <summary>Chấm nhỏ để lại phía sau đạn bay, tan dần bằng rải điểm.</summary>
+        /// <summary>Chấm nhỏ để lại phía sau đạn bay, tan dần bằng rải điểm (Tầng 2 - CosmeticSecondary).</summary>
         public void Trail(Vector3 position, Color color, float size)
         {
             int pixels = Mathf.Max(2, Mathf.RoundToInt(size * 5f));
-            Spawn(PixelFxSheets.Dot(pixels, color), position, 0.25f, false, false, true).Dithered(new float[] { 0f, 0.35f, 0.65f, 0.9f });
+            EffectSprite dot = Spawn(PixelFxSheets.Dot(pixels, color), position, 0.25f, false, false, true, VfxPriority.CosmeticSecondary);
+            if (dot != null) dot.Dithered(new float[] { 0f, 0.35f, 0.65f, 0.9f });
         }
 
-        /// <summary>Tia năng lượng mềm mại văng ra khi va chạm (dùng Additive blend mượt, không còn mảng trắng đặc).</summary>
+        /// <summary>Tia năng lượng mềm mại văng ra khi va chạm (Tầng 2 - CosmeticSecondary).</summary>
         public void Shatter(Vector3 position, Color color, int count, float speed)
         {
             int sparks = Mathf.Clamp(count / 2, 2, 5);
@@ -205,9 +222,9 @@ namespace Moba.Client.Match
                 Color shown = Color.Lerp(color, Color.white, 0.25f + (float)random.NextDouble() * 0.25f);
                 float life = 0.24f + (float)random.NextDouble() * 0.16f;
                 Vector3 velocity = new Vector3(Mathf.Cos(angle) * force, lift * speed * 0.85f, Mathf.Sin(angle) * force);
-                EffectSprite spark = Spawn(PixelFxSheets.Dot(2, shown), position, life, false, false, true)
-                    .Additive()
-                    .Moving(velocity, -7.5f);
+                EffectSprite spark = Spawn(PixelFxSheets.Dot(2, shown), position, life, false, false, true, VfxPriority.CosmeticSecondary);
+                if (spark == null) continue;
+                spark.Additive().Moving(velocity, -7.5f);
                 spark.transform.localScale *= 0.28f;
             }
         }
@@ -329,15 +346,18 @@ namespace Moba.Client.Match
             }
         }
 
-        /// <summary>Một đốm lửa nhỏ bay lên chậm rồi tắt dần bằng rải điểm.</summary>
+        /// <summary>Một đốm lửa nhỏ bay lên chậm rồi tắt dần bằng rải điểm (Tầng 2 - CosmeticSecondary).</summary>
         public void Ember(Vector3 position, Color color)
         {
             Color shown = Color.Lerp(color, new Color(1f, 0.85f, 0.3f), 0.4f);
             float sideways = ((float)random.NextDouble() - 0.5f) * 0.6f;
             float rise = 1.2f + (float)random.NextDouble() * 0.9f;
-            Spawn(PixelFxSheets.Dot(2, shown), position, 0.7f, false, false, true)
-                .Moving(PixelView.Right * sideways + new Vector3(0f, rise, 0f), -1.4f)
-                .Dithered(new float[] { 0f, 0f, 0.4f, 0.8f });
+            EffectSprite ember = Spawn(PixelFxSheets.Dot(2, shown), position, 0.7f, false, false, true, VfxPriority.CosmeticSecondary);
+            if (ember != null)
+            {
+                ember.Moving(PixelView.Right * sideways + new Vector3(0f, rise, 0f), -1.4f)
+                    .Dithered(new float[] { 0f, 0f, 0.4f, 0.8f });
+            }
         }
 
         /// <summary>
@@ -381,9 +401,8 @@ namespace Moba.Client.Match
                 float across = ((float)random.NextDouble() - 0.5f) * 1.6f;
                 float rise = 0.7f + (float)random.NextDouble() * 0.6f;
                 Vector3 start = feet + PixelView.Right * across + new Vector3(0f, 0.2f + (float)random.NextDouble() * height * 0.7f, 0f);
-                Spawn(PixelFxSheets.Cross(HealGreen), start, 1.6f, false, false, true)
-                    .Moving(new Vector3(0f, rise, 0f), 0f)
-                    .Dithered(new float[] { 0f, 0f, 0f, 0f, 0.4f, 0.75f });
+                EffectSprite cross = Spawn(PixelFxSheets.Cross(HealGreen), start, 1.6f, false, false, true, VfxPriority.CosmeticSecondary);
+                if (cross != null) cross.Moving(new Vector3(0f, rise, 0f), 0f).Dithered(new float[] { 0f, 0f, 0f, 0f, 0.4f, 0.75f });
             }
             for (int index = 0; index < 14; index++)
             {
@@ -391,9 +410,8 @@ namespace Moba.Client.Match
                 float rise = 0.9f + (float)random.NextDouble() * 1.1f;
                 Color mote = Color.Lerp(HealGreen, Color.white, (float)random.NextDouble() * 0.7f);
                 Vector3 start = feet + PixelView.Right * across + new Vector3(0f, (float)random.NextDouble() * height * 0.5f, 0f);
-                Spawn(PixelFxSheets.Dot(2, mote), start, 1.3f, false, false, true)
-                    .Moving(new Vector3(0f, rise, 0f), 0f)
-                    .Dithered(new float[] { 0f, 0f, 0f, 0.4f, 0.8f });
+                EffectSprite dot = Spawn(PixelFxSheets.Dot(2, mote), start, 1.3f, false, false, true, VfxPriority.CosmeticSecondary);
+                if (dot != null) dot.Moving(new Vector3(0f, rise, 0f), 0f).Dithered(new float[] { 0f, 0f, 0f, 0.4f, 0.8f });
             }
         }
 
@@ -478,9 +496,9 @@ namespace Moba.Client.Match
             if (riotSword != null)
             {
                 EffectSprite blade = Spawn(riotSword, center, 0.34f, false, false, true)
-                    .Scaled(lengthMeters * 1.15f, 1.45f)
-                    .Additive()
-                    .Dithered(new float[] { 0f, 0f, 0.25f, 0.65f });
+                    .Scaled(lengthMeters * 1.12f, 1.35f)
+                    .Tinted(new Color(0.58f, 0.90f, 0.98f), 0.32f)
+                    .Dithered(new float[] { 0.16f, 0.24f, 0.50f, 0.82f });
                 blade.SetRoll(ScreenAngle(direction));
             }
             else
@@ -507,15 +525,16 @@ namespace Moba.Client.Match
             }
         }
 
-        /// <summary>Yasuo Q3 Tornado ground vortex burst using authentic Riot yasuo_q_tornado_blast texture.</summary>
+        /// <summary>Yasuo Q3 Tornado ground vortex burst using authentic Riot yasuo_q_tornado_blast texture (translucent Alpha Blend [STEP-06A.5]).</summary>
         public GameObject TornadoGroundSwirl(Transform follow)
         {
             Texture2D[] blast = PixelFxSheets.RiotYasuoTornadoBlast();
             if (blast == null) return null;
             EffectSprite swirl = Spawn(blast, follow.position + new Vector3(0f, 0.08f, 0f), -1f, true, true, true)
-                .Scaled(3.4f, 3.4f)
-                .Spinning(320f)
-                .Additive();
+                .Scaled(3.2f, 3.2f)
+                .Spinning(300f)
+                .Tinted(new Color(0.50f, 0.86f, 0.96f), 0.42f)
+                .Dithered(new float[] { 0.36f });
             swirl.Following(follow, new Vector3(0f, 0.08f, 0f));
             return swirl.gameObject;
         }
@@ -524,19 +543,26 @@ namespace Moba.Client.Match
         public void WindSweep(Vector3 feet, float radiusMeters)
         {
             Ring(feet, radiusMeters, WindColor);
-            Burst(feet + new Vector3(0f, 1f, 0f), radiusMeters * 1.1f, WindColor);
+            Burst(feet + new Vector3(0f, 1f, 0f), radiusMeters * 0.92f, new Color(0.56f, 0.88f, 0.96f));
         }
 
-        /// <summary>Đạn bị Tường Gió chặn: tia nổ trắng xanh và vài hạt gió văng ra tại chỗ chặn.</summary>
+        /// <summary>Đạn bị Tường Gió chặn: tia gió trong xanh dịu và vài hạt gió văng ra tại chỗ chặn.</summary>
         public void WindBlock(Vector3 position)
         {
-            Burst(position, 1.5f, WindColor);
-            Shatter(position, WindColor, 6, 2.6f);
+            Texture2D[] burstFrames = PixelFxSheets.Burst(24, new Color(0.52f, 0.88f, 0.98f));
+            if (burstFrames != null && burstFrames.Length > 0)
+            {
+                Spawn(burstFrames, position, 0.24f, false, false, true)
+                    .Scaled(1.25f, 1.25f)
+                    .Tinted(new Color(0.56f, 0.90f, 0.98f), 0.35f)
+                    .Dithered(new float[] { 0.22f, 0.48f, 0.80f });
+            }
+            Shatter(position, new Color(0.62f, 0.92f, 0.98f), 5, 2.4f);
         }
 
         /// <summary>
-        /// Yasuo's Wind Wall: authentic 3D arched translucent wind curtain mesh aligned strictly along the wall axis
-        /// with animated flowing cyan-silver wind ribbons and additive ground mist.
+        /// Yasuo's Wind Wall [STEP-06A.5]: translucent Alpha-Blended jade-cyan wind curtain so Yasuo, minions,
+        /// and overhead healthbars stay clearly visible behind the barrier, with a delicate bright crest highlight.
         /// </summary>
         public List<GameObject> WindWall(Transform follow, Vector3 axis, float halfWidthMeters)
         {
@@ -551,13 +577,13 @@ namespace Moba.Client.Match
             wallObj.transform.position = follow.position;
 
             float wallHalfW = Mathf.Max(halfWidthMeters * 1.35f, 2.8f);
-            Mesh wallMesh = BuildCurvedWindWallMesh(flatAxis, normal, wallHalfW, 2.85f, 0.72f);
+            Mesh wallMesh = BuildCurvedWindWallMesh(flatAxis, normal, wallHalfW, 2.75f, 0.72f);
 
             MeshFilter mf = wallObj.AddComponent<MeshFilter>();
             mf.sharedMesh = wallMesh;
 
             MeshRenderer mr = wallObj.AddComponent<MeshRenderer>();
-            Material mat = new Material(PixelQuads.AdditiveMaterial);
+            Material mat = new Material(PixelQuads.SpriteMaterial);
             Texture2D riotWall = PixelFxSheets.RiotYasuoWindWall();
             Texture2D[] frames = null;
             if (riotWall != null)
@@ -568,7 +594,7 @@ namespace Moba.Client.Match
             }
             else
             {
-                frames = PixelFxSheets.WindColumn(new Color(0.42f, 0.88f, 1.0f));
+                frames = PixelFxSheets.WindColumn(new Color(0.42f, 0.86f, 0.96f));
                 if (frames != null && frames.Length > 0)
                 {
                     Texture2D tex = frames[0];
@@ -577,24 +603,30 @@ namespace Moba.Client.Match
                     mat.SetTextureScale("_MainTex", new Vector2(3.2f, 1.0f));
                 }
             }
+            mat.SetColor("_Tint", new Color(0.48f, 0.85f, 0.95f, 1f));
+            mat.SetFloat("_TintAmount", 0.42f);
+            mat.SetFloat("_Dither", 0.42f);
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
 
-            // Second layered translucent wind curtain offset slightly forward for lush League volume
+            // Subtle crisp wind-crest rim ribbon (soft Alpha Blend, never white-wash opaque)
             GameObject backLayer = new GameObject("YasuoWindWall3D_Inner");
             backLayer.transform.SetParent(wallObj.transform, false);
             backLayer.transform.localPosition = normal * 0.14f;
             backLayer.AddComponent<MeshFilter>().sharedMesh = wallMesh;
             MeshRenderer mr2 = backLayer.AddComponent<MeshRenderer>();
-            Material mat2 = new Material(PixelQuads.AdditiveMaterial);
-            Texture2D[] fallbackCols = PixelFxSheets.WindColumn(new Color(0.32f, 0.82f, 1.0f));
+            Material mat2 = new Material(PixelQuads.SpriteMaterial);
+            Texture2D[] fallbackCols = PixelFxSheets.WindColumn(new Color(0.68f, 0.94f, 1.0f));
             if (fallbackCols != null && fallbackCols.Length > 0)
             {
                 fallbackCols[0].wrapMode = TextureWrapMode.Repeat;
                 mat2.SetTexture("_MainTex", fallbackCols[0]);
                 mat2.SetTextureScale("_MainTex", new Vector2(2.8f, 1.0f));
             }
+            mat2.SetColor("_Tint", new Color(0.76f, 0.96f, 1.0f, 1f));
+            mat2.SetFloat("_TintAmount", 0.50f);
+            mat2.SetFloat("_Dither", 0.68f);
             mr2.sharedMaterial = mat2;
             mr2.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr2.receiveShadows = false;
@@ -876,8 +908,16 @@ namespace Moba.Client.Match
             obj.transform.position = casterFeet + flatDir * forwardOffset + new Vector3(0f, 1.05f, 0f);
             obj.AddComponent<MeshFilter>().sharedMesh = GetSwingQuadMesh();
             MeshRenderer mr = obj.AddComponent<MeshRenderer>();
-            Material mat = new Material(PixelQuads.AdditiveMaterial);
+            Material mat = new Material(PixelQuads.SpriteMaterial);
             mat.SetTexture("_MainTex", tex);
+            Color swingTint = champion == Moba.Simulation.ChampionId.Yasuo
+                ? new Color(0.64f, 0.92f, 1.0f, 1f)
+                : (champion == Moba.Simulation.ChampionId.Zed
+                    ? new Color(0.95f, 0.28f, 0.34f, 1f)
+                    : new Color(1.0f, 0.86f, 0.44f, 1f));
+            mat.SetColor("_Tint", swingTint);
+            mat.SetFloat("_TintAmount", 0.28f);
+            mat.SetFloat("_Dither", 0.26f);
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = false;
@@ -928,7 +968,8 @@ namespace Moba.Client.Match
                 if (mat != null)
                 {
                     float alpha = t < 0.25f ? Mathf.Lerp(0.75f, 1f, t / 0.25f) : Mathf.Lerp(1f, 0f, (t - 0.25f) / 0.75f);
-                    mat.color = new Color(1f, 1f, 1f, alpha);
+                    // Moba/Sprite fades smoothly via _Dither (0 = opaque, 1 = transparent)
+                    mat.SetFloat("_Dither", Mathf.Clamp01(1f - alpha * 0.72f));
                 }
             }
 
@@ -1140,7 +1181,14 @@ namespace Moba.Client.Match
                     sharedRibbonTrailMat = new Material(sh);
                 }
             }
-            TrailRenderer tr = host.AddComponent<TrailRenderer>();
+            TrailRenderer tr = host.GetComponent<TrailRenderer>();
+            if (tr == null)
+            {
+                tr = host.AddComponent<TrailRenderer>();
+            }
+            tr.Clear();
+            tr.enabled = true;
+            tr.emitting = true;
             tr.time = trailTime;
             tr.startWidth = startWidth;
             tr.endWidth = endWidth;

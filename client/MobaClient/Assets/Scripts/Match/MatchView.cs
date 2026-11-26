@@ -658,8 +658,9 @@ namespace Moba.Client.Match
                     effects.Shatter(source.transform.position + new Vector3(0f, 0.3f, 0f), new Color(0.8f, 0.65f, 0.45f), 8, 3f);
                     if (mine && mainCamera != null)
                     {
-                        hud.ShowCombatText(source.transform.position + new Vector3(0f, source.HeadHeight + 0.7f, 0f), mainCamera,
-                            "HẤT TUNG!", MatchHud.FloatingTextKind.Status, new Color(0.96f, 0.96f, 1f));
+                        float statusY = source.Kind == UnitKind.Dummy ? (source.HeadHeight + 1.15f) : (source.HeadHeight + 0.72f);
+                        hud.ShowCombatText(source.transform.position + new Vector3(0f, statusY, 0f), mainCamera,
+                            "HẤT TUNG!", MatchHud.FloatingTextKind.Status, new Color(0.96f, 0.96f, 1f), source.UnitId);
                     }
                     if (simEvent.SourceId == started.MyUnitId)
                     {
@@ -2150,6 +2151,16 @@ namespace Moba.Client.Match
             buffer.Advance(Time.deltaTime, SimulationSettings.TicksPerSecond);
             FollowCamera();
             RenderUnits();
+            if (hud != null)
+            {
+                if (profiling) profUiSw.Restart();
+                hud.TickDynamicUi(Time.unscaledDeltaTime);
+                if (profiling)
+                {
+                    profUiSw.Stop();
+                    profUi2dMs += profUiSw.Elapsed.TotalMilliseconds;
+                }
+            }
             UpdateRangeIndicator();
             UpdateListener();
             RenderProjectiles();
@@ -2165,6 +2176,7 @@ namespace Moba.Client.Match
                     if (Keyboard.current.f3Key.wasPressedThisFrame) telemetryHarness.ToggleF3();
                     if (Keyboard.current.f4Key.wasPressedThisFrame) telemetryHarness.ToggleF4();
                     if (Keyboard.current.f5Key.wasPressedThisFrame) telemetryHarness.ToggleF5();
+                    if (Keyboard.current.f6Key.wasPressedThisFrame) telemetryHarness.ToggleGovernorStress();
                 }
             }
             else
@@ -2187,7 +2199,7 @@ namespace Moba.Client.Match
                 views.TryGetValue(started.MyUnitId, out myView);
                 ChampionStatsSnapshot myStats = null;
                 championStats.TryGetValue(started.MyUnitId, out myStats);
-                int liveFps = Mathf.Clamp(Mathf.RoundToInt(1f / Mathf.Max(0.001f, Time.smoothDeltaTime)), 1, 240);
+                int liveFps = Mathf.Clamp(Mathf.RoundToInt(1f / Mathf.Max(0.001f, Time.smoothDeltaTime)), 1, 999);
                 telemetryHarness.Update(mainCamera, buffer.Latest, started.MyUnitId, started.MyTeam, myView, views, myStats,
                     liveFps, lastRaycastHitValid, lastRespawnSim, cpuLogicMs, ui2dMs);
             }
@@ -2274,9 +2286,11 @@ namespace Moba.Client.Match
                 {
                     if (tornado)
                     {
-                        // Lốc xoáy đứng trên mặt đất, chân ở điểm bay, kèm đĩa gió gốc Yasuo xoay dưới chân.
+                        // STEP-06A.5: Translucent Alpha-Blended jade-cyan tornado core so targets & healthbars stay readable behind it.
                         shown = EffectSprite.Spawn(worldRoot, PixelFxSheets.Tornado(WindTrailColor), ground, PixelFxSheets.FramesPerSecond,
-                            -1f, true, false, false).Additive();
+                            -1f, true, false, false)
+                            .Tinted(new Color(0.58f, 0.90f, 0.98f), 0.34f)
+                            .Dithered(new float[] { 0.28f });
                         GameObject groundSwirl = effects.TornadoGroundSwirl(shown.transform);
                         if (groundSwirl != null)
                         {
@@ -2293,15 +2307,27 @@ namespace Moba.Client.Match
                         shown = EffectSprite.Spawn(worldRoot, PixelFxSheets.SonicWave(SonicWaveColor), position, PixelFxSheets.FramesPerSecond,
                             -1f, true, false, true).Tinted(SonicWaveColor, SonicWaveTint).Additive();
                     }
-                    // Attach real dynamic Point Light so flying abilities cast colored illumination across Summoner's Rift stones!
-                    Light spellLight = shown.gameObject.AddComponent<Light>();
-                    spellLight.type = LightType.Point;
-                    spellLight.color = shuriken ? new Color(1.0f, 0.20f, 0.25f) : (tornado ? new Color(0.55f, 0.92f, 1.0f) : new Color(0.28f, 0.88f, 1.0f));
-                    spellLight.range = 6.2f;
-                    spellLight.intensity = 3.0f;
-                    spellLight.shadows = LightShadows.None;
-                    projectileViews[projectile.Id] = shown;
-                    projectileLastPositions[projectile.Id] = position;
+                    // Attach/reuse dynamic Point Light safely on pooled EffectSprite so flying abilities never fail AddComponent<Light>()
+                    if (shown != null)
+                    {
+                        Light spellLight = shown.gameObject.GetComponent<Light>();
+                        if (spellLight == null)
+                        {
+                            spellLight = shown.gameObject.AddComponent<Light>();
+                        }
+                        spellLight.type = LightType.Point;
+                        spellLight.color = shuriken ? new Color(1.0f, 0.20f, 0.25f) : (tornado ? new Color(0.55f, 0.92f, 1.0f) : new Color(0.28f, 0.88f, 1.0f));
+                        spellLight.range = 6.2f;
+                        spellLight.intensity = 3.0f;
+                        spellLight.shadows = LightShadows.None;
+                        spellLight.enabled = true;
+                        projectileViews[projectile.Id] = shown;
+                        projectileLastPositions[projectile.Id] = position;
+                    }
+                    else
+                    {
+                        continue;
+                    }
                 }
 
                 // Hướng bay chiếu lên mặt phẳng màn hình rồi đổi thành góc xoay của sprite (đầu nhọn ở bên phải của sprite); lốc xoáy và phi tiêu tự xoay nên không xoay theo hướng bay.
@@ -2740,6 +2766,7 @@ namespace Moba.Client.Match
             rangeIndicator = RangeIndicator.Create(worldRoot);
             MatchAtmosphere.Apply(worldRoot.gameObject, mainCamera);
             PixelMap.Build(worldRoot, BlueTeam, RedTeam);
+            ShaderWarmupController.RunOnce(worldRoot, mainCamera);
         }
 
         private void RenderUnits()

@@ -45,7 +45,7 @@ namespace Moba.Client.Match
         private static Shader cachedBushShader;
 
         private const float InvSqrt2 = 0.70710678f;
-        private const float BatchCellSize = 48f;
+        private const float BatchCellSize = 32f;
 
         // Baked 2D Terrain Heightmap directly rasterized from authentic 3D Map11 ground triangles
         // (exactly mirrors League's 2D NavGrid + Heightmap fake-Z architecture so feet & decals hug every stair, slope & riverbank)
@@ -281,7 +281,7 @@ namespace Moba.Client.Match
                 ecoSources.Add(new RiftEcology3D.SourceChunk { Flags = chunk.Flags, Mesh = chunk.Mesh });
             }
 
-            if (sharedBushMaterial == null && cachedBushShader != null)
+            if (!useChunkyBrush && sharedBushMaterial == null && cachedBushShader != null)
             {
                 sharedBushMaterial = new Material(cachedBushShader);
                 Texture2D bushTex = LoadMaterialTexture("m115");
@@ -312,10 +312,11 @@ namespace Moba.Client.Match
                         continue;
                     }
 
-                    string poolKey = chunk.MatName + "|" + chunk.Flags;
+                    string poolKey = chunk.MatName + "|" + (chunk.Flags & 7);
                     Material mat;
                     Texture2D loadedTex = LoadMaterialTexture(chunk.MatName);
-                    bool hasAlpha = textureHasAlpha.TryGetValue(chunk.MatName, out bool alphaFlag) && alphaFlag;
+                    bool hasAlpha = (chunk.Flags & 4) != 0
+                        || (textureHasAlpha.TryGetValue(chunk.MatName, out bool alphaFlag) && alphaFlag);
                     if (!matPool.TryGetValue(poolKey, out mat))
                     {
                         if (isBush && cachedBushShader != null)
@@ -326,15 +327,22 @@ namespace Moba.Client.Match
                         else
                         {
                             // 1-Pass Moba/ToonEnv eliminates redundant InkingOutline & XRaySilhouette passes on static Map11 geometry.
+                            // Enable _ALPHATEST_ON strictly on alpha-cutout atlases and sort them into RenderQueue.AlphaTest (2450)
+                            // so URP draws all Early-Z Opaque geometry first in 1 SetPass, then AlphaTest in 1 SetPass (zero ping-pong).
                             mat = new Material(ToonMaterials.ToonEnv);
                             if (loadedTex != null) mat.SetTexture("_BaseMap", loadedTex);
+                            if (hasAlpha)
+                            {
+                                mat.EnableKeyword("_ALPHATEST_ON");
+                                mat.renderQueue = (int)RenderQueue.AlphaTest;
+                            }
                             mat.SetColor("_BaseColor", Color.white);
                             mat.SetColor("_ShadeColor", isGround ? riftGroundShade : riftPropShade);
                             mat.SetFloat("_Cutoff", hasAlpha ? 0.48f : (isGround ? 0.01f : 0.42f));
                             mat.SetFloat("_ShadowDepth", isGround ? 0.56f : 0.62f);
                             mat.SetFloat("_DetailBump", isGround ? 0.28f : 0.40f);
                             mat.SetFloat("_CavityStrength", isGround ? 0.24f : 0.32f);
-                            mat.SetFloat("_RimStrength", isGround ? 0.02f : 0.08f);
+                            mat.SetFloat("_RimStrength", isGround ? 0.0f : 0.08f);
                             mat.SetFloat("_SpecularStrength", isGround ? 0.12f : 0.20f);
                             mat.SetFloat("_MossStrength", isGround ? 0.48f : 0.74f);
                             mat.SetFloat("_RiverBedEnhance", isGround ? 1.0f : 0.0f);
@@ -449,7 +457,12 @@ namespace Moba.Client.Match
                 return true;
             }
 
-            TextAsset asset = Resources.Load<TextAsset>("Map3D/sr_full_map11");
+            bool wantAtlas = GameConfigService.Current.featureFlags.useMap11TextureAtlas;
+            TextAsset asset = wantAtlas ? Resources.Load<TextAsset>("Map3D/sr_full_map11_atlas") : null;
+            if (asset == null || asset.bytes == null || asset.bytes.Length < 12)
+            {
+                asset = Resources.Load<TextAsset>("Map3D/sr_full_map11");
+            }
             if (asset == null || asset.bytes == null || asset.bytes.Length < 12)
             {
                 Debug.LogWarning("MidLaneProps3D: Missing Resources/Map3D/sr_full_map11.bytes");
@@ -604,7 +617,8 @@ namespace Moba.Client.Match
                 return cached;
             }
 
-            TextAsset asset = Resources.Load<TextAsset>("Map3D/Tex/" + matName);
+            bool isAtlas = matName.StartsWith("atlas_", StringComparison.Ordinal);
+            TextAsset asset = Resources.Load<TextAsset>(isAtlas ? ("Map3D/Atlas/" + matName) : ("Map3D/Tex/" + matName));
             if (asset == null || asset.bytes == null || asset.bytes.Length == 0)
             {
                 textureCache[matName] = null;
@@ -619,24 +633,34 @@ namespace Moba.Client.Match
                 textureCache[matName] = null;
                 return null;
             }
-            // Detect whether this texture carries real transparency (alpha decals / foliage atlases) before uploading non-readable
-            Color32[] pixels = tex.GetPixels32();
-            bool foundTransparent = false;
-            int step = Mathf.Max(1, pixels.Length / 2048);
-            for (int p = 0; p < pixels.Length; p += step)
+            if (isAtlas)
             {
-                if (pixels[p].a < 180)
-                {
-                    foundTransparent = true;
-                    break;
-                }
+                // Atlas alpha mode is pre-baked into name/flags so we NEVER pull 64MB back to CPU with GetPixels32!
+                textureHasAlpha[matName] = matName.IndexOf("_alpha_", StringComparison.Ordinal) >= 0;
+                tex.wrapMode = TextureWrapMode.Clamp;
             }
-            textureHasAlpha[matName] = foundTransparent;
+            else
+            {
+                // Detect whether this texture carries real transparency (alpha decals / foliage atlases) before uploading non-readable
+                Color32[] pixels = tex.GetPixels32();
+                bool foundTransparent = false;
+                int step = Mathf.Max(1, pixels.Length / 2048);
+                for (int p = 0; p < pixels.Length; p += step)
+                {
+                    if (pixels[p].a < 180)
+                    {
+                        foundTransparent = true;
+                        break;
+                    }
+                }
+                textureHasAlpha[matName] = foundTransparent;
+                // Native Riot Map11 UVs tile seamlessly beyond [0, 1]
+                tex.wrapMode = TextureWrapMode.Repeat;
+            }
             tex.filterMode = FilterMode.Trilinear;
             tex.anisoLevel = 4;
             tex.mipMapBias = -0.10f;
-            // Native Riot Map11 UVs tile seamlessly beyond [0, 1]
-            tex.wrapMode = TextureWrapMode.Repeat;
+            // Free CPU-side pixel buffer immediately (makeNoLongerReadable: true) to save WASM Heap RAM!
             tex.Apply(true, true);
             textureCache[matName] = tex;
             return tex;

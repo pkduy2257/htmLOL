@@ -265,8 +265,11 @@ Shader "Moba/Toon"
                 half shadowFactor = lerp(1.0h - _ShadowDepth * 0.56h, 1.0h, castShadow);
                 half combinedLit = formShade * shadowFactor;
 
-                half3 shadowTint = max(_ShadeColor.rgb * lerp(0.84h, 1.04h, castShadow), half3(0.24h, 0.34h, 0.48h));
-                half3 direct = lerp(shadowTint, half3(1.12h, 1.06h, 0.98h), combinedLit) * light.color;
+                // STEP-06A.5: 3-Tone Hemisphere Fill + soft Highlight Roll-off matching MobaToonEnv (100% SRP Batcher compatible)
+                half3 shadowTint = max(_ShadeColor.rgb * lerp(0.82h, 1.02h, castShadow), half3(0.22h, 0.32h, 0.47h));
+                half3 direct = lerp(shadowTint, half3(1.06h, 1.01h, 0.94h), combinedLit) * light.color;
+                half backFill = saturate(dot(normal, half3(0.55h, 0.38h, -0.74h)) * 0.5h + 0.5h);
+                half3 coolBackTint = half3(0.08h, 0.14h, 0.22h) * (backFill * (1.0h - combinedLit * 0.60h));
 
                 // Camera-aligned stylized MatCap key + soft Hemisphere Ground Bounce for champions & minions
                 if (charMode > 0.5h)
@@ -277,9 +280,13 @@ Shader "Moba/Toon"
                     direct += half3(0.10h, 0.14h, 0.13h) * groundBounce;
                 }
 
-                half up = normal.y * 0.5h + 0.5h;
-                half3 ambient = lerp(_MobaAmbientGround.rgb, _MobaAmbientSky.rgb, up) * lerp(0.72h, 1.0h, castShadow);
-                half3 color = albedo * (direct + ambient);
+                half ny = normal.y;
+                half3 equatorAmbient = lerp(_MobaAmbientGround.rgb, _MobaAmbientSky.rgb, 0.46h) * half3(0.92h, 0.96h, 1.02h);
+                half3 ambient = ny >= 0.0h
+                    ? lerp(equatorAmbient, _MobaAmbientSky.rgb, ny)
+                    : lerp(equatorAmbient, _MobaAmbientGround.rgb, -ny);
+                ambient *= lerp(0.74h, 1.0h, castShadow);
+                half3 color = albedo * (direct + ambient + coolBackTint);
                 // Pitch-black shadow elimination floor: lift darkest rock/tree-base/pedestal crevices to deep slate blue (#182538)
                 half3 slateFloor = half3(0.094h, 0.145h, 0.220h) * (0.42h + 0.58h * albedo);
                 color = max(color, slateFloor);
@@ -319,6 +326,10 @@ Shader "Moba/Toon"
                     color += half3(1.0h, 0.965h, 0.878h) * flashAmt * (0.14h + 0.26h * flashRim);
                     color = min(color, half3(1.04h, 1.02h, 0.98h));
                 }
+                // STEP-06A.5: Soft Highlight Roll-off knee (> 0.86) preserves champion pop while preventing clipped glare
+                half3 overBright = max(color - 0.86h, 0.0h);
+                color = min(color, 0.86h) + overBright / (1.0h + overBright * 1.75h);
+
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1);
             }

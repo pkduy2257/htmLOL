@@ -247,6 +247,7 @@ namespace Moba.Client.Match
             if (model != null)
             {
                 AnimateModel(speed);
+                model.TickSteppedAnimation(Time.deltaTime);
                 float totalLift = airLift + extraLift;
                 body.localPosition = new Vector3(0f, totalLift, 0f);
                 // Authentic League fake-Z ground shadow anchoring: shadow remains flat on 2D ground and subtly shrinks with airborne lift
@@ -654,19 +655,20 @@ namespace Moba.Client.Match
                 return view;
             }
 
-            GameObject ring = new GameObject("Ring");
-            ring.transform.SetParent(root.transform, false);
-            ring.transform.localPosition = new Vector3(0f, 0.03f, 0f);
-            float ringRadius = kind == UnitKind.Ward ? 0.56f : Mathf.Max(radiusMeters * 1.02f, 0.40f);
-            ring.transform.localScale = new Vector3(ringRadius, 1f, ringRadius);
-            view.ringRenderer = AddMesh(ring, UnitModels.SelectionRing());
-            view.ringRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Color initRingColor = kind == UnitKind.Ward ? new Color(0.26f, 0.78f, 0.90f) : view.ringColor;
-            view.ringColor = initRingColor;
-            ToonMaterials.Paint(view.ringRenderer, initRingColor, kind == UnitKind.Ward ? 0.42f : RingEmission * 0.45f, true);
-            // Match authentic League of Legends look: no constant neon rings under champions/minions/dummies/turrets/shadows.
-            // Only show rings for Wards or temporary status auras (Shield/Ignite/Slow/Invulnerable).
-            view.ringRenderer.enabled = (kind == UnitKind.Ward);
+            if (kind != UnitKind.Minion)
+            {
+                GameObject ring = new GameObject("Ring");
+                ring.transform.SetParent(root.transform, false);
+                ring.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+                float ringRadius = kind == UnitKind.Ward ? 0.56f : Mathf.Max(radiusMeters * 1.02f, 0.40f);
+                ring.transform.localScale = new Vector3(ringRadius, 1f, ringRadius);
+                view.ringRenderer = AddMesh(ring, UnitModels.SelectionRing());
+                view.ringRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Color initRingColor = kind == UnitKind.Ward ? new Color(0.26f, 0.78f, 0.90f) : view.ringColor;
+                view.ringColor = initRingColor;
+                ToonMaterials.Paint(view.ringRenderer, initRingColor, kind == UnitKind.Ward ? 0.42f : RingEmission * 0.45f, true);
+                view.ringRenderer.enabled = (kind == UnitKind.Ward);
+            }
 
             // Authentic Summoner's Rift Ward vision illumination glow so warded brushes light up softly & cleanly
             if (kind == UnitKind.Ward)
@@ -682,27 +684,26 @@ namespace Moba.Client.Match
                 wardLight.shadows = LightShadows.None;
             }
 
-            // Dual-layer grounded contact shadow under champions, minions, dummies, and wards:
-            // Layer 1 (wide soft ambient occlusion) + Layer 2 (tight core contact shadow directly beneath soles)
-            // anchors every character visually onto the 3D stonework even under close-up foot zoom.
+            // STEP-06A.5: Unified soft Blob Contact Shadow under all Minions, Dummies, Champions & Wards.
+            // Strictly 1 SharedMaterial (ToonMaterials.ContactShadowMaterial, 0-MPB, 100% SRP Batcher, 0 extra ShadowCasters).
             if (!MatchSimulation.IsStructure(kind))
             {
-                int widePixels = Mathf.Max(10, Mathf.RoundToInt(radiusMeters * PixelView.PixelsPerMeter * 1.38f));
-                EffectSprite shadowSprite = EffectSprite.Spawn(root.transform, PixelFxSheets.Shadow(widePixels), root.transform.position,
-                    PixelFxSheets.FramesPerSecond, -1f, false, true, true);
-                shadowSprite.Following(root.transform, new Vector3(0f, 0.015f, 0f));
-                view.shadow = shadowSprite.gameObject;
-                view.shadowBaseScale = view.shadow.transform.localScale;
-
-                if (kind == UnitKind.Champion || kind == UnitKind.Minion || kind == UnitKind.Dummy)
-                {
-                    int corePixels = Mathf.Max(8, Mathf.RoundToInt(radiusMeters * PixelView.PixelsPerMeter * 0.86f));
-                    EffectSprite coreSprite = EffectSprite.Spawn(root.transform, PixelFxSheets.Shadow(corePixels), root.transform.position,
-                        PixelFxSheets.FramesPerSecond, -1f, false, true, true);
-                    coreSprite.Following(root.transform, new Vector3(0f, 0.022f, 0f));
-                    view.contactShadow = coreSprite.gameObject;
-                    view.contactShadowBaseScale = view.contactShadow.transform.localScale;
-                }
+                GameObject blobObj = new GameObject("BlobContactShadow");
+                blobObj.transform.SetParent(root.transform, false);
+                blobObj.transform.localPosition = new Vector3(0f, 0.018f, 0f);
+                float blobDiameter = kind == UnitKind.Minion
+                    ? Mathf.Max(0.95f, radiusMeters * 2.55f)
+                    : (kind == UnitKind.Dummy
+                        ? Mathf.Max(1.65f, radiusMeters * 2.50f)
+                        : (kind == UnitKind.Ward ? 0.82f : Mathf.Max(1.45f, radiusMeters * 2.35f)));
+                blobObj.transform.localScale = new Vector3(blobDiameter, 1f, blobDiameter);
+                blobObj.AddComponent<MeshFilter>().sharedMesh = ToonMaterials.ContactShadowMesh;
+                MeshRenderer blobMr = blobObj.AddComponent<MeshRenderer>();
+                blobMr.sharedMaterial = ToonMaterials.ContactShadowMaterial;
+                blobMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                blobMr.receiveShadows = false;
+                view.shadow = blobObj;
+                view.shadowBaseScale = blobObj.transform.localScale;
             }
 
             return view;
@@ -943,6 +944,7 @@ namespace Moba.Client.Match
             if (model != null)
             {
                 model.SetFlash(amount);
+                return;
             }
             foreach (Renderer renderer in bodyRenderers)
             {
@@ -1494,16 +1496,8 @@ namespace Moba.Client.Match
 
         private static Light AddStructureCrystalLight(Transform parent, Team team, float height, float range, float intensity)
         {
-            GameObject lightObj = new GameObject("CrystalLight");
-            lightObj.transform.SetParent(parent, false);
-            lightObj.transform.localPosition = new Vector3(0f, height, 0f);
-            Light light = lightObj.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = team == Team.Blue ? new Color(0.24f, 0.78f, 1.0f) : new Color(1.0f, 0.24f, 0.18f);
-            light.range = range;
-            light.intensity = intensity;
-            light.shadows = LightShadows.None;
-            return light;
+            // STEP-06A: Eliminates 14 static per-structure URP Point Lights (cuts _ADDITIONAL_LIGHTS GPU fragment cost on iGPU).
+            return null;
         }
 
         private static MeshRenderer AddMesh(GameObject target, Mesh mesh)

@@ -66,8 +66,8 @@ Shader "Moba/ToonEnv"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma shader_feature_local _MOBA_MICRO_RELIEF
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
@@ -125,7 +125,9 @@ Shader "Moba/ToonEnv"
             half4 Frag(Varyings input) : SV_Target
             {
                 half4 texColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                #if defined(_ALPHATEST_ON)
                 clip(texColor.a - _Cutoff);
+                #endif
                 half3 albedo = _BaseColor.rgb * texColor.rgb * lerp(half3(1, 1, 1), input.color.rgb, _VertexColorWeight);
 
                 float3 geomNormal = normalize(input.normalWS);
@@ -201,6 +203,7 @@ Shader "Moba/ToonEnv"
                     }
                 }
 
+                // STEP-06A.5: Per-fragment shadowCoord keeps champion & turret ground shadow edges crisp across large terrain triangles.
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
                 Light light = GetMainLight(shadowCoord);
 
@@ -214,11 +217,15 @@ Shader "Moba/ToonEnv"
 
                 float3 viewDirection = GetWorldSpaceNormalizeViewDir(input.positionWS);
                 half formShade = smoothstep(0.04h, 0.92h, rawNdl * 0.74h + 0.26h);
-                half shadowFactor = lerp(1.0h - _ShadowDepth * 0.56h, 1.0h, castShadow);
+                half shadowFactor = lerp(1.0h - _ShadowDepth * 0.58h, 1.0h, castShadow);
                 half combinedLit = formShade * shadowFactor;
 
-                half3 shadowTint = max(_ShadeColor.rgb * lerp(0.84h, 1.04h, castShadow), half3(0.24h, 0.34h, 0.48h));
-                half3 direct = lerp(shadowTint, half3(1.12h, 1.06h, 0.98h), combinedLit) * light.color;
+                // STEP-06A.5: 3-Tone Hemisphere Fill (cool sky fill on shadow faces + balanced warm sunlit key + opposite rock relief bounce)
+                half3 shadowTint = max(_ShadeColor.rgb * lerp(0.80h, 1.02h, castShadow), half3(0.22h, 0.32h, 0.47h));
+                half3 direct = lerp(shadowTint, half3(1.04h, 0.99h, 0.92h), combinedLit) * light.color;
+
+                half backFill = saturate(dot(normal, half3(0.55h, 0.38h, -0.74h)) * 0.5h + 0.5h);
+                half3 coolBackTint = half3(0.08h, 0.14h, 0.22h) * (backFill * (1.0h - combinedLit * 0.65h));
 
                 if (charMode > 0.5h)
                 {
@@ -228,9 +235,15 @@ Shader "Moba/ToonEnv"
                     direct += half3(0.10h, 0.14h, 0.13h) * groundBounce;
                 }
 
-                half up = normal.y * 0.5h + 0.5h;
-                half3 ambient = lerp(_MobaAmbientGround.rgb, _MobaAmbientSky.rgb, up) * lerp(0.72h, 1.0h, castShadow);
-                half3 color = albedo * (direct + ambient);
+                // Smooth 3-tier trilight hemisphere ambient (ground -> equator -> sky) for sculptural cliff & masonry volume
+                half ny = normal.y;
+                half3 equatorAmbient = lerp(_MobaAmbientGround.rgb, _MobaAmbientSky.rgb, 0.46h) * half3(0.92h, 0.96h, 1.02h);
+                half3 ambient = ny >= 0.0h
+                    ? lerp(equatorAmbient, _MobaAmbientSky.rgb, ny)
+                    : lerp(equatorAmbient, _MobaAmbientGround.rgb, -ny);
+                ambient *= lerp(0.74h, 1.0h, castShadow);
+
+                half3 color = albedo * (direct + ambient + coolBackTint);
                 half3 slateFloor = half3(0.094h, 0.145h, 0.220h) * (0.42h + 0.58h * albedo);
                 color = max(color, slateFloor);
 
@@ -238,28 +251,18 @@ Shader "Moba/ToonEnv"
                 {
                     float3 halfVec = normalize(light.direction + viewDirection);
                     half specPower = lerp(20.0h, 34.0h, saturate(localSpec * 1.4h));
-                    half spec = min(0.72h, pow(saturate(dot(normal, halfVec)), specPower) * localSpec * rawNdl * castShadow);
-                    color += light.color * spec * (0.45h + albedo * 0.55h);
+                    half spec = min(0.54h, pow(saturate(dot(normal, halfVec)), specPower) * localSpec * rawNdl * castShadow);
+                    color += light.color * spec * (0.42h + albedo * 0.52h);
                 }
 
                 half fresnel = 1.0h - saturate(dot(geomNormal, viewDirection));
                 if (_RimStrength > 0.005h)
                 {
                     half rimPow = pow(fresnel, lerp(3.0h, 3.5h, charMode));
-                    half3 rimTint = lerp(lerp(light.color, _MobaAmbientSky.rgb * 1.65h, 0.42h), half3(0.486h, 0.784h, 1.0h), charMode);
-                    half rim = rimPow * _RimStrength * lerp(0.28h + 0.64h * combinedLit, 1.15h, charMode);
+                    half3 rimTint = lerp(lerp(light.color, _MobaAmbientSky.rgb * 1.55h, 0.42h), half3(0.486h, 0.784h, 1.0h), charMode);
+                    half rim = rimPow * _RimStrength * lerp(0.28h + 0.60h * combinedLit, 1.15h, charMode);
                     color += rim * rimTint;
                 }
-
-                #if defined(_ADDITIONAL_LIGHTS)
-                uint lightCount = GetAdditionalLightsCount();
-                for (uint li = 0u; li < lightCount; ++li)
-                {
-                    Light addLight = GetAdditionalLight(li, input.positionWS);
-                    half addNdl = saturate(dot(normal, addLight.direction) * 0.72h + 0.28h);
-                    color += albedo * addLight.color * (addLight.distanceAttenuation * addNdl * 0.72h);
-                }
-                #endif
 
                 if (_OutlineGlow > 0.005h)
                 {
@@ -276,6 +279,10 @@ Shader "Moba/ToonEnv"
                     color += half3(1.0h, 0.965h, 0.878h) * flashAmt * (0.14h + 0.26h * flashRim);
                     color = min(color, half3(1.04h, 1.02h, 0.98h));
                 }
+
+                // STEP-06A.5: Soft Highlight Roll-off knee (> 0.82) prevents blown-out white glare on sunlit turret pedestals & bright stones
+                half3 overBright = max(color - 0.82h, 0.0h);
+                color = min(color, 0.82h) + overBright / (1.0h + overBright * 2.15h);
 
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1);
@@ -295,6 +302,7 @@ Shader "Moba/ToonEnv"
             HLSLPROGRAM
             #pragma vertex VertShadow
             #pragma fragment FragShadow
+            #pragma shader_feature_local_fragment _ALPHATEST_ON
             #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
@@ -338,8 +346,10 @@ Shader "Moba/ToonEnv"
 
             half4 FragShadow(ShadowVaryings input) : SV_Target
             {
+                #if defined(_ALPHATEST_ON)
                 half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a;
                 clip(alpha - _Cutoff);
+                #endif
                 return 0;
             }
             ENDHLSL

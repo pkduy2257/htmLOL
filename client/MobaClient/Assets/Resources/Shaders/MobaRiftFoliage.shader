@@ -23,7 +23,6 @@ Shader "Moba/RiftFoliage"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
 
@@ -111,16 +110,6 @@ Shader "Moba/RiftFoliage"
                 half3 ambient = lerp(_MobaAmbientGround.rgb, _MobaAmbientSky.rgb, 0.48h) * lerp(0.78h, 1.0h, mainLight.shadowAttenuation);
 
                 half3 color = albedo * (direct + ambient + backlit);
-
-                #if defined(_ADDITIONAL_LIGHTS)
-                uint lightCount = GetAdditionalLightsCount();
-                for (uint li = 0u; li < lightCount; ++li)
-                {
-                    Light addLight = GetAdditionalLight(li, input.positionWS);
-                    color += albedo * addLight.color * (addLight.distanceAttenuation * 0.42h);
-                }
-                #endif
-
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1.0h);
             }

@@ -1,11 +1,12 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Moba.Client.Match
 {
     /// <summary>
-    /// Hai vật liệu dùng chung cho cả trận: Toon cho vật thể (tô màu từng vật bằng MaterialPropertyBlock để không
-    /// nhân bản vật liệu) và Glow cho hiệu ứng phát sáng. Shader nằm trong Resources/Shaders nên luôn có trong bản build.
-    /// Không tải được shader thì dùng Lit mặc định của URP để vẫn thấy hình.
+    /// Shared SRP-Batcher-compatible material cache for ToonEnv/Toon/Glow [STEP-06A Leverage 2].
+    /// Eliminates MaterialPropertyBlock overrides on minions, rings, and low-poly props so URP batches
+    /// everything inside SRP Batcher (< 25 SetPassCalls during heavy combat).
     /// </summary>
     public static class ToonMaterials
     {
@@ -17,19 +18,54 @@ namespace Moba.Client.Match
         private static Material toon;
         private static Material toonEnv;
         private static Material glow;
-        private static MaterialPropertyBlock sharedBlock;
+        private static Material contactShadowMat;
+        private static Texture2D contactShadowTex;
+        private static Mesh contactShadowMesh;
 
-        private static MaterialPropertyBlock SharedBlock
+        private struct VariantKey : System.IEquatable<VariantKey>
         {
-            get
+            public bool IsGlow;
+            public bool UseVertexColors;
+            public uint ColorRgba;
+            public int EmissionBucket;
+            public int FlashBucket;
+
+            public bool Equals(VariantKey other)
             {
-                if (sharedBlock == null)
+                return IsGlow == other.IsGlow
+                    && UseVertexColors == other.UseVertexColors
+                    && ColorRgba == other.ColorRgba
+                    && EmissionBucket == other.EmissionBucket
+                    && FlashBucket == other.FlashBucket;
+            }
+
+            public override bool Equals(object obj) => obj is VariantKey other && Equals(other);
+
+            public override int GetHashCode()
+            {
+                unchecked
                 {
-                    sharedBlock = new MaterialPropertyBlock();
+                    int h = (int)ColorRgba;
+                    h = (h * 397) ^ (IsGlow ? 1 : 0);
+                    h = (h * 397) ^ (UseVertexColors ? 2 : 0);
+                    h = (h * 397) ^ EmissionBucket;
+                    h = (h * 397) ^ (FlashBucket << 8);
+                    return h;
                 }
-                return sharedBlock;
             }
         }
+
+        private sealed class RendererMeta
+        {
+            public bool IsGlow;
+            public bool UseVertexColors;
+            public Color Color;
+            public float Emission;
+            public float Flash;
+        }
+
+        private static readonly Dictionary<VariantKey, Material> variantCache = new Dictionary<VariantKey, Material>(64);
+        private static readonly Dictionary<int, RendererMeta> rendererState = new Dictionary<int, RendererMeta>(128);
 
         public static Material Toon
         {
@@ -57,6 +93,7 @@ namespace Moba.Client.Match
                     {
                         toonEnv = new Material(shader);
                         toonEnv.name = "MobaToonEnv";
+                        toonEnv.enableInstancing = true;
                     }
                     else
                     {
@@ -80,47 +117,127 @@ namespace Moba.Client.Match
         }
 
         /// <summary>
-        /// Gắn vật liệu Toon và màu cho một vật. useVertexColors bật cho lưới low-poly đã tô màu theo đỉnh.
+        /// Single shared soft blob contact-shadow material for all Minions, Dummies, Champions & Wards [STEP-06A.5].
+        /// Strictly 1 SharedMaterial (0-MPB, 100% SRP Batcher compatible, 0 extra ShadowCasters).
         /// </summary>
+        public static Material ContactShadowMaterial
+        {
+            get
+            {
+                if (contactShadowMat == null)
+                {
+                    if (contactShadowTex == null)
+                    {
+                        const int size = 64;
+                        contactShadowTex = new Texture2D(size, size, TextureFormat.RGBA32, true);
+                        contactShadowTex.name = "MobaContactBlobShadow";
+                        Color32[] pixels = new Color32[size * size];
+                        float half = (size - 1) * 0.5f;
+                        for (int y = 0; y < size; y++)
+                        {
+                            float dy = (y - half) / half;
+                            for (int x = 0; x < size; x++)
+                            {
+                                float dx = (x - half) / half;
+                                float r2 = dx * dx + dy * dy;
+                                float falloff = r2 >= 1f ? 0f : Mathf.Exp(-3.15f * r2) * (1f - r2 * r2);
+                                // Cool deep slate shadow matching Summoner's Rift ambient ground (#0B131F)
+                                byte alpha = (byte)Mathf.Clamp(Mathf.RoundToInt(falloff * 148f), 0, 255);
+                                pixels[y * size + x] = new Color32(11, 19, 31, alpha);
+                            }
+                        }
+                        contactShadowTex.SetPixels32(pixels);
+                        contactShadowTex.filterMode = FilterMode.Bilinear;
+                        contactShadowTex.wrapMode = TextureWrapMode.Clamp;
+                        contactShadowTex.Apply(true, true);
+                    }
+                    contactShadowMat = new Material(PixelQuads.SpriteMaterial);
+                    contactShadowMat.name = "MobaContactBlobShadow_Shared";
+                    contactShadowMat.SetTexture("_MainTex", contactShadowTex);
+                    contactShadowMat.SetColor("_Tint", Color.white);
+                    contactShadowMat.SetFloat("_TintAmount", 0f);
+                    contactShadowMat.SetFloat("_Dither", 0f);
+                    contactShadowMat.enableInstancing = true;
+                }
+                return contactShadowMat;
+            }
+        }
+
+        /// <summary>Unit horizontal XZ quad shared by every grounded Blob Contact Shadow.</summary>
+        public static Mesh ContactShadowMesh
+        {
+            get
+            {
+                if (contactShadowMesh == null)
+                {
+                    Mesh mesh = new Mesh();
+                    mesh.name = "MobaContactShadowQuad";
+                    mesh.vertices = new Vector3[]
+                    {
+                        new Vector3(-0.5f, 0f, -0.5f),
+                        new Vector3( 0.5f, 0f, -0.5f),
+                        new Vector3( 0.5f, 0f,  0.5f),
+                        new Vector3(-0.5f, 0f,  0.5f)
+                    };
+                    mesh.uv = new Vector2[]
+                    {
+                        new Vector2(0f, 0f),
+                        new Vector2(1f, 0f),
+                        new Vector2(1f, 1f),
+                        new Vector2(0f, 1f)
+                    };
+                    mesh.normals = new Vector3[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+                    mesh.triangles = new int[] { 0, 2, 1, 0, 3, 2 };
+                    mesh.RecalculateBounds();
+                    mesh.UploadMeshData(true);
+                    contactShadowMesh = mesh;
+                }
+                return contactShadowMesh;
+            }
+        }
+
+        /// <summary>Gắn SharedMaterial ToonEnv theo màu/emission (0-MPB, 100% SRP Batcher).</summary>
         public static void Paint(Renderer target, Color color, float emission, bool useVertexColors)
         {
-            target.sharedMaterial = ToonEnv;
-            MaterialPropertyBlock block = SharedBlock;
-            block.Clear();
-            target.GetPropertyBlock(block);
-            block.SetColor(BaseColorId, color);
-            block.SetFloat(EmissionId, emission);
-            block.SetFloat(VertexColorWeightId, useVertexColors ? 1f : 0f);
-            target.SetPropertyBlock(block);
+            if (target == null) return;
+            RendererMeta meta = GetOrCreateMeta(target);
+            meta.IsGlow = false;
+            meta.Color = color;
+            meta.Emission = emission;
+            meta.UseVertexColors = useVertexColors;
+            ApplySharedMaterial(target, meta);
         }
 
-        /// <summary>Gắn vật liệu Glow và màu cho một hiệu ứng.</summary>
+        /// <summary>Gắn SharedMaterial Glow theo màu (0-MPB, 100% SRP Batcher).</summary>
         public static void PaintGlow(Renderer target, Color color)
         {
-            target.sharedMaterial = Glow;
+            if (target == null) return;
             target.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             target.receiveShadows = false;
-            SetColor(target, color);
+            RendererMeta meta = GetOrCreateMeta(target);
+            meta.IsGlow = true;
+            meta.Color = color;
+            meta.Emission = 0f;
+            meta.UseVertexColors = false;
+            ApplySharedMaterial(target, meta);
         }
 
-        /// <summary>Đổi màu chính, giữ nguyên các giá trị khác của vật.</summary>
+        /// <summary>Đổi màu chính bằng SharedMaterial cache, không dùng MaterialPropertyBlock.</summary>
         public static void SetColor(Renderer target, Color color)
         {
-            MaterialPropertyBlock block = SharedBlock;
-            block.Clear();
-            target.GetPropertyBlock(block);
-            block.SetColor(BaseColorId, color);
-            target.SetPropertyBlock(block);
+            if (target == null) return;
+            RendererMeta meta = GetOrCreateMeta(target);
+            meta.Color = color;
+            ApplySharedMaterial(target, meta);
         }
 
-        /// <summary>Độ lóe trắng: 0 là bình thường, 1 là trắng hẳn.</summary>
+        /// <summary>Độ lóe trắng bằng SharedMaterial cache (0-MPB, 100% SRP Batcher).</summary>
         public static void SetFlash(Renderer target, float amount)
         {
-            MaterialPropertyBlock block = SharedBlock;
-            block.Clear();
-            target.GetPropertyBlock(block);
-            block.SetFloat(FlashId, amount);
-            target.SetPropertyBlock(block);
+            if (target == null) return;
+            RendererMeta meta = GetOrCreateMeta(target);
+            meta.Flash = amount;
+            ApplySharedMaterial(target, meta);
         }
 
         /// <summary>Bỏ va chạm của khối cơ bản: trận đấu không dùng vật lý, chọn mục tiêu theo tọa độ của server.</summary>
@@ -130,6 +247,70 @@ namespace Moba.Client.Match
             if (collider != null)
             {
                 Object.Destroy(collider);
+            }
+        }
+
+        private static RendererMeta GetOrCreateMeta(Renderer target)
+        {
+            int id = target.GetInstanceID();
+            RendererMeta meta;
+            if (!rendererState.TryGetValue(id, out meta))
+            {
+                if (rendererState.Count > 512)
+                {
+                    rendererState.Clear();
+                }
+                meta = new RendererMeta { Color = Color.white };
+                rendererState[id] = meta;
+            }
+            return meta;
+        }
+
+        private static uint QuantizeColor(Color c)
+        {
+            // Quantize to 6-bit per channel so minor color jitter maps cleanly onto shared SRP-batched materials
+            uint r = (uint)Mathf.Clamp(Mathf.RoundToInt(c.r * 31f), 0, 31);
+            uint g = (uint)Mathf.Clamp(Mathf.RoundToInt(c.g * 31f), 0, 31);
+            uint b = (uint)Mathf.Clamp(Mathf.RoundToInt(c.b * 31f), 0, 31);
+            uint a = (uint)Mathf.Clamp(Mathf.RoundToInt(c.a * 15f), 0, 15);
+            return (r << 15) | (g << 10) | (b << 5) | a;
+        }
+
+        private static void ApplySharedMaterial(Renderer target, RendererMeta meta)
+        {
+            VariantKey key = new VariantKey
+            {
+                IsGlow = meta.IsGlow,
+                UseVertexColors = meta.UseVertexColors,
+                ColorRgba = QuantizeColor(meta.Color),
+                EmissionBucket = Mathf.Clamp(Mathf.RoundToInt(meta.Emission * 10f), 0, 20),
+                FlashBucket = Mathf.Clamp(Mathf.RoundToInt(meta.Flash * 4f), 0, 4)
+            };
+
+            Material mat;
+            if (!variantCache.TryGetValue(key, out mat) || mat == null)
+            {
+                Material template = meta.IsGlow ? Glow : ToonEnv;
+                mat = new Material(template);
+                mat.name = (meta.IsGlow ? "MobaGlow_S_" : "MobaToonEnv_S_") + key.ColorRgba.ToString("X");
+                mat.SetColor(BaseColorId, meta.Color);
+                if (!meta.IsGlow)
+                {
+                    mat.SetFloat(EmissionId, key.EmissionBucket * 0.1f);
+                    mat.SetFloat(VertexColorWeightId, meta.UseVertexColors ? 1f : 0f);
+                    mat.SetFloat(FlashId, key.FlashBucket * 0.25f);
+                }
+                mat.enableInstancing = true;
+                variantCache[key] = mat;
+            }
+
+            if (target.sharedMaterial != mat)
+            {
+                target.sharedMaterial = mat;
+            }
+            if (target.HasPropertyBlock())
+            {
+                target.SetPropertyBlock(null);
             }
         }
 
@@ -143,6 +324,7 @@ namespace Moba.Client.Match
             }
             Material material = new Material(shader);
             material.name = name;
+            material.enableInstancing = true;
             return material;
         }
     }

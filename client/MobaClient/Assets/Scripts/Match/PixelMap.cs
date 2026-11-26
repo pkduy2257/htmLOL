@@ -101,12 +101,13 @@ namespace Moba.Client.Match
             skirt.transform.SetParent(transform, false);
             skirt.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = skirt.AddComponent<MeshRenderer>();
-            Material material = new Material(ToonMaterials.Toon);
+            Material material = new Material(ToonMaterials.ToonEnv);
             material.SetColor("_BaseColor", new Color(13f / 255f, 22f / 255f, 26f / 255f, 1f));
+            material.enableInstancing = true;
             created.Add(material);
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = true;
+            renderer.receiveShadows = false;
         }
 
         /// <summary>Trải tranh mặt đất lên tấm phẳng: góc trái dưới của tranh ở gốc thế giới, cạnh trên của tranh hướng về phía xa (Z dương).</summary>
@@ -241,15 +242,7 @@ namespace Moba.Client.Match
 
         private static void AddCrystalGlow(Transform parent, bool isRed, float height, float range, float intensity)
         {
-            GameObject lightObj = new GameObject("CrystalLight");
-            lightObj.transform.SetParent(parent, false);
-            lightObj.transform.localPosition = new Vector3(0f, height, 0f);
-            Light light = lightObj.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = isRed ? new Color(1.0f, 0.24f, 0.18f) : new Color(0.24f, 0.78f, 1.0f);
-            light.range = range;
-            light.intensity = intensity;
-            light.shadows = LightShadows.None;
+            // STEP-06A: Skip 16 offscreen decorative side-lane point lights to eliminate URP _ADDITIONAL_LIGHTS per-pixel overhead.
         }
 
         /// <summary>
@@ -512,20 +505,9 @@ namespace Moba.Client.Match
                 brazier.transform.SetParent(transform, false);
                 brazier.transform.position = bowls[i];
 
-                // Centered soft warm hearth fire nestled inside the stone bowl rim (matching Image #3)
+                // Centered soft warm hearth fire nestled inside the stone bowl rim (additive flame sprite without extra URP point light cost)
                 EffectSprite flame = EffectSprite.Spawn(brazier.transform, flameFrames, bowls[i], 10f + (i % 5), -1f, true, false, true).Additive();
-                flame.transform.localScale *= 0.86f;
-
-                // Attach real-time point lights on key focal braziers (staying well within URP per-object light budget)
-                if (i == 0 || i == 1 || i == 3 || i == 4 || i == 5 || i == 7 || i == 13 || i == 15 || i == 16 || i == 18)
-                {
-                    Light torchLight = brazier.AddComponent<Light>();
-                    torchLight.type = LightType.Point;
-                    torchLight.color = new Color(1.0f, 0.54f, 0.16f);
-                    torchLight.range = 7.4f;
-                    torchLight.intensity = 2.4f;
-                    torchLight.shadows = LightShadows.None;
-                }
+                if (flame != null) flame.transform.localScale *= 0.86f;
             }
         }
 
@@ -644,19 +626,7 @@ namespace Moba.Client.Match
         /// </summary>
         private void AddFountainEffects(Vec2 center, Color team)
         {
-            // Subtle warm/arcane fountain floor glow matching official Summoner's Rift base platform (Image #2 & #3)
-            // without an intrusive floating neon ring covering the carved stone fountain tiles.
-            Vector3 middle = WorldScale.ToWorld(center.X, center.Y);
-            middle.y = MidLaneProps3D.SampleGroundY(middle.x, middle.z);
-            GameObject glowObj = new GameObject("FountainLight");
-            glowObj.transform.SetParent(transform, false);
-            glowObj.transform.position = middle + new Vector3(0f, 2.4f, 0f);
-            Light fountainLight = glowObj.AddComponent<Light>();
-            fountainLight.type = LightType.Point;
-            fountainLight.color = Color.Lerp(team, new Color(0.88f, 0.96f, 0.82f), 0.55f);
-            fountainLight.range = 9.5f;
-            fountainLight.intensity = 2.2f;
-            fountainLight.shadows = LightShadows.None;
+            // STEP-06A: Fountain lighting is driven by directional/hemisphere shading without extra URP point lights.
         }
     }
 }
