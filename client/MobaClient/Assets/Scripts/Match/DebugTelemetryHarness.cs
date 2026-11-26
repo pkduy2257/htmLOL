@@ -482,7 +482,7 @@ namespace Moba.Client.Match
                 screenHeightPct = MeasureScreenHeightPercent(cam, myView);
             }
             var cfgScale = GameConfigService.Current.worldScaleAndCamera;
-            scaleLine.text = $"Hero ScaleY: {worldScaleY:0.00} | ScreenH: {screenHeightPct:0.0}% (Target 8.0-9.5%) | Cam: Pitch {PixelView.PitchDegrees:0}° FOV {camFov:0}° Dist {PixelView.PerspectiveDistance:0.0}m";
+            scaleLine.text = $"Hero ScaleY: {worldScaleY:0.00} | ScreenH: {screenHeightPct:0.0}% (Target 8.0-9.5%) | Cam: Pitch {PixelView.PitchDegrees:0}° FOV {camFov:0}° Dist {PixelView.ActivePerspectiveDistance:0.0}m";
             bool scaleOk = screenHeightPct >= cfgScale.yasuoScreenHeightMin * 100f && screenHeightPct <= cfgScale.yasuoScreenHeightMax * 100f;
             scaleLine.style.color = scaleOk ? new Color(0.45f, 0.96f, 0.58f) : new Color(1f, 0.84f, 0.36f);
 
