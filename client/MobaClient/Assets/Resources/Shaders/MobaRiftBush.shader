@@ -9,6 +9,9 @@ Shader "Moba/RiftBush"
         [MainTexture] _BaseMap("Bush Texture", 2D) = "white" {}
         [MainColor] _BaseColor("Tint", Color) = (0.50, 0.60, 0.43, 1)
         _ShadeColor("Shadow Tint", Color) = (0.22, 0.32, 0.34, 1)
+        _RootColor("Brush Root Moss", Color) = (0.110, 0.192, 0.129, 1)
+        _MidColor("Brush Mid Moss", Color) = (0.196, 0.306, 0.169, 1)
+        _TipColor("Brush Tip Moss", Color) = (0.306, 0.420, 0.220, 1)
         _Cutoff("Alpha Cutoff", Range(0.0, 1.0)) = 0.22
         _OpaqueMode("Hand-Painted Chunky Mode", Float) = 0
     }
@@ -42,6 +45,9 @@ Shader "Moba/RiftBush"
                 float4 _BaseMap_ST;
                 half4 _BaseColor;
                 half4 _ShadeColor;
+                half4 _RootColor;
+                half4 _MidColor;
+                half4 _TipColor;
                 half _Cutoff;
                 half _OpaqueMode;
             CBUFFER_END
@@ -130,7 +136,9 @@ Shader "Moba/RiftBush"
 
                 posWS.x += swayX + pushXZ.x * bendMask;
                 posWS.z += swayZ + pushXZ.y * bendMask;
-                posWS.y -= (maxPush * 0.45 + visionMask * 0.10) * bendMask;
+                // Gentle arc droop under wind sway + actor parting keeps silhouettes organic at 56 deg camera pitch
+                float windArcDroop = (abs(swayX) + abs(swayZ)) * 0.16;
+                posWS.y -= (maxPush * 0.45 + visionMask * 0.10 + windArcDroop) * bendMask;
 
                 output.positionWS = posWS;
                 output.positionCS = TransformWorldToHClip(posWS);
@@ -146,14 +154,14 @@ Shader "Moba/RiftBush"
                 half3 albedo;
                 if (_OpaqueMode > 0.5h)
                 {
-                    // Hand-Painted Chunky Stylized Brush [ENV-02]: deep muted Summoner's Rift emerald-moss palette
-                    // (calibrated for URP linear/ACES lighting so tips never wash out bright cream/white!)
-                    half3 baseCol = half3(0.042h, 0.098h, 0.064h);
-                    half3 midCol = half3(0.095h, 0.195h, 0.102h);
-                    half3 tipCol = half3(0.195h, 0.315h, 0.138h);
-                    half edgeSoft = 0.88h + 0.12h * sin(saturate(input.uv.x) * 3.14159h);
-                    half3 grad = v < 0.54h ? lerp(baseCol, midCol, v / 0.54h) : lerp(midCol, tipCol, (v - 0.54h) / 0.46h);
-                    albedo = grad * edgeSoft;
+                    // Hand-Painted Chunky Stylized Brush [STEP-05]: muted Summoner's Rift moss palette driven by UnityPerMaterial CBUFFER
+                    half3 baseCol = _RootColor.rgb;
+                    half3 midCol = _MidColor.rgb;
+                    half3 tipCol = _TipColor.rgb;
+                    half edgeSoft = 0.84h + 0.16h * sin(saturate(input.uv.x) * 3.14159h);
+                    half rootAo = lerp(0.74h, 1.0h, smoothstep(0.0h, 0.36h, v));
+                    half3 grad = v < 0.52h ? lerp(baseCol, midCol, v / 0.52h) : lerp(midCol, tipCol, (v - 0.52h) / 0.48h);
+                    albedo = grad * edgeSoft * rootAo;
                 }
                 else
                 {
@@ -176,7 +184,7 @@ Shader "Moba/RiftBush"
                 half bendAmount = input.interactData.x;
                 half visionReveal = input.interactData.y;
                 half wardReveal = input.interactData.z;
-                half3 backlit = half3(0.08h, 0.13h, 0.04h) * (v * shadowAtten + bendAmount * 0.22h);
+                half3 backlit = half3(0.025h, 0.048h, 0.018h) * (v * shadowAtten + bendAmount * 0.20h);
 
                 half3 ambient = lerp(_MobaAmbientGround.rgb, _MobaAmbientSky.rgb, 0.52h) * lerp(0.80h, 1.0h, shadowAtten);
                 half3 color = albedo * (direct + ambient + backlit);

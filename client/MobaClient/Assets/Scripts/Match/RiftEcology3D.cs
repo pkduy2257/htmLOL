@@ -94,9 +94,14 @@ namespace Moba.Client.Match
                 }
             }
 
-            // 2. Hand-Painted Chunky Stylized River & Jungle Brushes [ENV-02] (broad-blade opaque clumps + #1B3322 base decal)
+            // 2. Hand-Painted Chunky Stylized River & Jungle Brushes [ENV-02] + [STEP-05] muted moss palette
             if (GameConfigService.Current.featureFlags.useChunkyStylizedBrush)
             {
+                var bCfg = GameConfigService.Current.stylizedBrush;
+                Color rootCol = GameConfigService.ParseHex(bCfg.baseColorHex, new Color(0.110f, 0.192f, 0.129f, 1f));
+                Color midCol = GameConfigService.ParseHex(bCfg.midColorHex, new Color(0.196f, 0.306f, 0.169f, 1f));
+                Color tipCol = GameConfigService.ParseHex(bCfg.tipColorHex, new Color(0.306f, 0.420f, 0.220f, 1f));
+
                 if (cachedBrushBaseMesh != null && cachedBrushBaseMesh.vertexCount > 0)
                 {
                     GameObject baseObj = new GameObject("StylizedBrushBaseDecals");
@@ -105,7 +110,7 @@ namespace Moba.Client.Match
                     baseObj.AddComponent<MeshFilter>().sharedMesh = cachedBrushBaseMesh;
                     MeshRenderer bmr = baseObj.AddComponent<MeshRenderer>();
                     Material baseMat = new Material(ToonMaterials.ToonEnv);
-                    Color baseCol = new Color(0.055f, 0.118f, 0.072f, 1f);
+                    Color baseCol = new Color(rootCol.r * 0.68f, rootCol.g * 0.68f, rootCol.b * 0.68f, 1f);
                     baseMat.SetColor("_BaseColor", baseCol);
                     baseMat.SetColor("_ShadeColor", baseCol * 0.85f);
                     baseMat.SetFloat("_ShadowDepth", 0.35f);
@@ -134,6 +139,9 @@ namespace Moba.Client.Match
                         MeshRenderer mr = brushObj.AddComponent<MeshRenderer>();
                         Material brushMat = new Material(cachedBushShader);
                         brushMat.SetFloat("_OpaqueMode", 1.0f);
+                        brushMat.SetColor("_RootColor", rootCol);
+                        brushMat.SetColor("_MidColor", midCol);
+                        brushMat.SetColor("_TipColor", tipCol);
                         brushMat.enableInstancing = true;
                         mr.sharedMaterial = brushMat;
                         mr.shadowCastingMode = ShadowCastingMode.Off;
@@ -268,6 +276,8 @@ namespace Moba.Client.Match
                 }
             }
 
+            ApplyRiverOpenEdgeFeathering(verts, cols, tris, maxDepth);
+
             Mesh mesh = new Mesh();
             mesh.name = "SR_FullMapShallowRiverWater";
             mesh.indexFormat = verts.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
@@ -278,6 +288,136 @@ namespace Moba.Client.Match
             mesh.RecalculateBounds();
             mesh.UploadMeshData(true);
             return mesh;
+        }
+
+        private readonly struct RiverEdgeKey : IEquatable<RiverEdgeKey>
+        {
+            public readonly long A;
+            public readonly long B;
+
+            public RiverEdgeKey(long k0, long k1)
+            {
+                if (k0 <= k1) { A = k0; B = k1; }
+                else { A = k1; B = k0; }
+            }
+
+            public bool Equals(RiverEdgeKey other) => A == other.A && B == other.B;
+            public override bool Equals(object obj) => obj is RiverEdgeKey other && Equals(other);
+            public override int GetHashCode() => unchecked((A.GetHashCode() * 397) ^ B.GetHashCode());
+        }
+
+        private static long QuantizeRiverPos(float x, float z)
+        {
+            int ix = Mathf.RoundToInt(x * 50f); // 0.02m quantization welds shared clipped triangle seams
+            int iz = Mathf.RoundToInt(z * 50f);
+            return ((long)ix << 32) | (uint)iz;
+        }
+
+        private static float SmoothStep01(float edge0, float edge1, float value)
+        {
+            if (Mathf.Abs(edge1 - edge0) < 1e-5f) return value >= edge1 ? 1f : 0f;
+            float t = Mathf.Clamp01((value - edge0) / (edge1 - edge0));
+            return t * t * (3f - 2f * t);
+        }
+
+        private static float EvaluateRiverEnvelopeFade(float wx, float wz)
+        {
+            float riverBandOffset = Mathf.Abs(((wx - 80.45f) + (wz - 71.43f)) * InvSqrt2);
+            float bandFade = SmoothStep01(23.5f, 18.5f, riverBandOffset);
+            float xFade = SmoothStep01(25f, 29f, wx) * SmoothStep01(135f, 131f, wx);
+            float zFade = SmoothStep01(13f, 17f, wz) * SmoothStep01(125f, 121f, wz);
+            return bandFade * xFade * zFade;
+        }
+
+        /// <summary>
+        /// Zero-DepthTexture Topological Open-Edge Feathering [STEP-05]:
+        /// Detects all open polygon boundary edges (cliff rejections, channel envelope cuts, shallow shores)
+        /// and encodes smooth boundary softness in vertex color.g. Preserves a 0.15f safety floor for deep
+        /// narrow channel vertices (depth >= 0.25m) inside the envelope so narrow necks never tear open.
+        /// </summary>
+        private static void ApplyRiverOpenEdgeFeathering(List<Vector3> verts, List<Color> cols, List<int> tris, float maxDepth)
+        {
+            int triCount = tris.Count;
+            if (triCount < 3 || verts.Count == 0)
+            {
+                return;
+            }
+
+            long[] posKeys = new long[verts.Count];
+            for (int i = 0; i < verts.Count; i++)
+            {
+                Vector3 v = verts[i];
+                posKeys[i] = QuantizeRiverPos(v.x, v.z);
+            }
+
+            Dictionary<RiverEdgeKey, int> edgeCounts = new Dictionary<RiverEdgeKey, int>(triCount);
+            for (int t = 0; t + 2 < triCount; t += 3)
+            {
+                long k0 = posKeys[tris[t]];
+                long k1 = posKeys[tris[t + 1]];
+                long k2 = posKeys[tris[t + 2]];
+
+                IncrementEdge(edgeCounts, new RiverEdgeKey(k0, k1));
+                IncrementEdge(edgeCounts, new RiverEdgeKey(k1, k2));
+                IncrementEdge(edgeCounts, new RiverEdgeKey(k2, k0));
+            }
+
+            HashSet<long> boundaryKeys = new HashSet<long>();
+            foreach (var kvp in edgeCounts)
+            {
+                if (kvp.Value == 1)
+                {
+                    boundaryKeys.Add(kvp.Key.A);
+                    boundaryKeys.Add(kvp.Key.B);
+                }
+            }
+
+            HashSet<long> nearBoundaryKeys = new HashSet<long>();
+            for (int t = 0; t + 2 < triCount; t += 3)
+            {
+                long k0 = posKeys[tris[t]];
+                long k1 = posKeys[tris[t + 1]];
+                long k2 = posKeys[tris[t + 2]];
+                if (boundaryKeys.Contains(k0) || boundaryKeys.Contains(k1) || boundaryKeys.Contains(k2))
+                {
+                    if (!boundaryKeys.Contains(k0)) nearBoundaryKeys.Add(k0);
+                    if (!boundaryKeys.Contains(k1)) nearBoundaryKeys.Add(k1);
+                    if (!boundaryKeys.Contains(k2)) nearBoundaryKeys.Add(k2);
+                }
+            }
+
+            for (int i = 0; i < verts.Count; i++)
+            {
+                Vector3 v = verts[i];
+                Color col = cols[i];
+                float envFade = EvaluateRiverEnvelopeFade(v.x, v.z);
+                long key = posKeys[i];
+
+                float topoSoft;
+                if (boundaryKeys.Contains(key))
+                {
+                    float depthMeters = col.r * maxDepth;
+                    // Safety floor for deep narrow channel necks (depth >= 0.25m) while fading banks & mouth edges cleanly to 0
+                    topoSoft = (depthMeters >= 0.25f && envFade >= 0.35f) ? (0.15f * envFade) : 0.0f;
+                }
+                else if (nearBoundaryKeys.Contains(key))
+                {
+                    topoSoft = 0.55f * envFade;
+                }
+                else
+                {
+                    topoSoft = envFade;
+                }
+
+                cols[i] = new Color(col.r, Mathf.Clamp01(topoSoft), 0f, 1f);
+            }
+        }
+
+        private static void IncrementEdge(Dictionary<RiverEdgeKey, int> counts, RiverEdgeKey key)
+        {
+            if (key.A == key.B) return;
+            counts.TryGetValue(key, out int count);
+            counts[key] = count + 1;
         }
 
         private static void ClipAndEmitWaterTriangle(
@@ -347,9 +487,9 @@ namespace Moba.Client.Match
             float da = Mathf.Clamp01((waterY - a.y) / maxDepth);
             float db = Mathf.Clamp01((waterY - b.y) / maxDepth);
             float dc = Mathf.Clamp01((waterY - c.y) / maxDepth);
-            cols.Add(new Color(da, 0f, 0f, 1f));
-            cols.Add(new Color(db, 0f, 0f, 1f));
-            cols.Add(new Color(dc, 0f, 0f, 1f));
+            cols.Add(new Color(da, 1f, 0f, 1f));
+            cols.Add(new Color(db, 1f, 0f, 1f));
+            cols.Add(new Color(dc, 1f, 0f, 1f));
 
             if (cross.y >= 0f)
             {
@@ -427,24 +567,51 @@ namespace Moba.Client.Match
                 }
 
                 Vector3 p = candidateCells[i];
-                float groundY = MidLaneProps3D.SampleGroundY(p.x, p.z);
+
+                // Detect outer brush rim clumps via 8-neighbor occupancy so edges taper & splay organically
+                // without altering simulation VisionBrushPolygon boundaries or increasing vertex count.
+                int cellIx = Mathf.FloorToInt(p.x / cellSpacing);
+                int cellIz = Mathf.FloorToInt(p.z / cellSpacing);
+                int neighborCount = 0;
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        if (dx == 0 && dz == 0) continue;
+                        long nKey = ((long)(cellIx + dx) << 32) | (uint)(cellIz + dz);
+                        if (occupiedCells.Contains(nKey)) neighborCount++;
+                    }
+                }
+                float edgeFactor = Mathf.Clamp01((6f - neighborCount) / 4f);
+
+                // Organic edge jitter breaks rigid CellKey grid alignment at 56 deg camera pitch
+                float jitterX = ((float)rng.NextDouble() - 0.5f) * 0.40f;
+                float jitterZ = ((float)rng.NextDouble() - 0.5f) * 0.40f;
+                float px = p.x + jitterX;
+                float pz = p.z + jitterZ;
+
+                float groundY = MidLaneProps3D.SampleGroundY(px, pz);
                 if (groundY < -2.2f) groundY = p.y;
-                Vector3 root = new Vector3(p.x, groundY - 0.03f, p.z);
+                Vector3 root = new Vector3(px, groundY - 0.03f, pz);
 
-                // 1. Grounded #1B3322 dark base cushion sealing 100% of gaps beneath the bush canopy
-                AddBrushBaseDisc(baseVerts, baseNorms, baseUvs, baseTris, new Vector3(p.x, groundY + 0.025f, p.z), cellSpacing * 0.90f);
+                // 1. Grounded dark moss base cushion sealing 100% of gaps beneath the bush canopy
+                float baseRadius = cellSpacing * Mathf.Lerp(0.92f, 0.78f, edgeFactor);
+                AddBrushBaseDisc(baseVerts, baseNorms, baseUvs, baseTris, new Vector3(px, groundY + 0.025f, pz), baseRadius);
 
-                // 2. Lush 4-blade broad-leaf opaque hand-painted clump (5 verts/blade -> 20 verts/clump, extra wide for smooth coverage)
+                // 2. Lush 4-blade broad-leaf curved clump (strictly 5 verts/blade -> 20 verts/clump, <= 20,000 total)
                 float baseYaw = (float)(rng.NextDouble() * Math.PI * 2.0);
+                float heightScale = Mathf.Lerp(1.00f, 0.80f, edgeFactor);
+                float leanScale = Mathf.Lerp(1.00f, 1.24f, edgeFactor);
                 for (int b = 0; b < BladesPerClump; b++)
                 {
-                    float yaw = baseYaw + b * (Mathf.PI * 2f / BladesPerClump) + ((float)rng.NextDouble() - 0.5f) * 0.46f;
-                    float rad = (float)rng.NextDouble() * (cellSpacing * 0.34f);
+                    float yaw = baseYaw + b * (Mathf.PI * 2f / BladesPerClump) + ((float)rng.NextDouble() - 0.5f) * 0.58f;
+                    float rad = (float)rng.NextDouble() * (cellSpacing * 0.36f);
                     Vector3 bPos = root + new Vector3(Mathf.Cos(yaw) * rad, 0f, Mathf.Sin(yaw) * rad);
-                    float h = Mathf.Lerp(bCfg.brushHeightMinMeters, bCfg.brushHeightMaxMeters, (float)rng.NextDouble());
-                    float halfW = Mathf.Lerp(bCfg.bladeWidthMinMeters, bCfg.bladeWidthMaxMeters, (float)rng.NextDouble()) * 0.64f;
-                    float lean = 0.22f + (float)rng.NextDouble() * 0.24f;
-                    AddStylizedBroadBlade(verts, norms, uvs, tris, bPos, yaw, h, halfW, lean);
+                    float h = Mathf.Lerp(bCfg.brushHeightMinMeters, bCfg.brushHeightMaxMeters, (float)rng.NextDouble()) * heightScale;
+                    float halfW = Mathf.Lerp(bCfg.bladeWidthMinMeters, bCfg.bladeWidthMaxMeters, (float)rng.NextDouble()) * 0.66f;
+                    float lean = (0.36f + (float)rng.NextDouble() * 0.28f) * leanScale;
+                    float tipTwist = ((float)rng.NextDouble() - 0.5f) * 0.10f;
+                    AddStylizedBroadBlade(verts, norms, uvs, tris, bPos, yaw, h, halfW, lean, tipTwist);
                 }
             }
 
@@ -497,32 +664,33 @@ namespace Moba.Client.Match
 
         private static void AddStylizedBroadBlade(
             List<Vector3> verts, List<Vector3> norms, List<Vector2> uvs, List<int> tris,
-            Vector3 basePos, float yaw, float height, float halfWidth, float lean)
+            Vector3 basePos, float yaw, float height, float halfWidth, float lean, float tipTwist)
         {
             Vector3 leanDir = new Vector3(Mathf.Cos(yaw), 0f, Mathf.Sin(yaw));
             Vector3 side = new Vector3(-leanDir.z, 0f, leanDir.x);
 
-            // Compact 5-vertex curved hand-painted leaf (broad base -> plump curved mid -> tapered leaf tip = 3 tris/blade)
+            // Compact 5-vertex curved hand-painted leaf with soft tip droop (3 tris/blade, strictly <= 20,000 verts total)
             int idx = verts.Count;
+            float tipDroop = Mathf.Clamp(lean * 0.22f, 0.08f, 0.16f);
             Vector3 p0L = basePos - side * (halfWidth * 0.90f);
             Vector3 p0R = basePos + side * (halfWidth * 0.90f);
-            Vector3 p1L = basePos - side * halfWidth + Vector3.up * (height * 0.52f) + leanDir * (lean * 0.36f);
-            Vector3 p1R = basePos + side * halfWidth + Vector3.up * (height * 0.52f) + leanDir * (lean * 0.36f);
-            Vector3 pTip = basePos + Vector3.up * height + leanDir * lean;
+            Vector3 p1L = basePos - side * (halfWidth * 1.04f) + Vector3.up * (height * 0.54f) + leanDir * (lean * 0.50f);
+            Vector3 p1R = basePos + side * (halfWidth * 1.04f) + Vector3.up * (height * 0.54f) + leanDir * (lean * 0.50f);
+            Vector3 pTip = basePos + Vector3.up * (height - tipDroop) + leanDir * lean + side * tipTwist;
 
             verts.Add(p0L); verts.Add(p0R);
             verts.Add(p1L); verts.Add(p1R);
             verts.Add(pTip);
 
             Vector3 nBase = (Vector3.up * 0.72f + leanDir * 0.28f).normalized;
-            Vector3 nMid = (Vector3.up * 0.88f + leanDir * 0.18f).normalized;
-            Vector3 nTip = Vector3.up;
+            Vector3 nMid = (Vector3.up * 0.86f + leanDir * 0.22f).normalized;
+            Vector3 nTip = (Vector3.up * 0.92f + leanDir * 0.14f).normalized;
             norms.Add(nBase); norms.Add(nBase);
             norms.Add(nMid); norms.Add(nMid);
             norms.Add(nTip);
 
             uvs.Add(new Vector2(0f, 0.00f)); uvs.Add(new Vector2(1f, 0.00f));
-            uvs.Add(new Vector2(0f, 0.52f)); uvs.Add(new Vector2(1f, 0.52f));
+            uvs.Add(new Vector2(0f, 0.54f)); uvs.Add(new Vector2(1f, 0.54f));
             uvs.Add(new Vector2(0.5f, 1.00f));
 
             tris.Add(idx + 0); tris.Add(idx + 2); tris.Add(idx + 1);

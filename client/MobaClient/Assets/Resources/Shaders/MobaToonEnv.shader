@@ -188,14 +188,14 @@ Shader "Moba/ToonEnv"
                     }
                     if (input.positionWS.y < -0.10)
                     {
-                        half slopeAo = (half)(smoothstep(-0.10, -0.44, input.positionWS.y) * (1.0 - smoothstep(-0.46, -0.70, input.positionWS.y)));
+                        half slopeAo = (half)(smoothstep(-0.10, -0.40, input.positionWS.y) * (1.0 - smoothstep(-0.44, -0.74, input.positionWS.y)));
                         albedo *= (1.0h - slopeAo * 0.14h);
 
-                        half wetBand = (half)(smoothstep(-0.44, -0.68, input.positionWS.y) * (1.0 - smoothstep(-0.74, -0.92, input.positionWS.y)));
-                        albedo *= (1.0h - wetBand * 0.26h);
-                        localSpec = lerp(localSpec, 0.34h, wetBand);
+                        half wetBand = (half)(smoothstep(-0.34, -0.66, input.positionWS.y) * (1.0 - smoothstep(-0.74, -0.96, input.positionWS.y)));
+                        albedo *= (1.0h - wetBand * 0.24h);
+                        localSpec = lerp(localSpec, 0.30h, wetBand);
 
-                        half submerged = (half)smoothstep(-0.70, -0.98, input.positionWS.y);
+                        half submerged = (half)smoothstep(-0.68, -0.98, input.positionWS.y);
                         riverSubmergedMask = submerged;
                         albedo = lerp(albedo, albedo * half3(0.92h, 1.05h, 1.07h) + half3(0.03h, 0.06h, 0.07h), submerged * 0.52h);
                     }
