@@ -866,13 +866,16 @@ namespace Moba.Simulation
                 CheckKickCollisions(unit, move);
             }
 
+            // Hard Turret Collision during every active dash tick [STEP-02]: prevents champions/units from clipping inside turret geometry mid-dash.
+            unit.Position = ResolveStructureCollision(unit, unit.Position);
+
             if (!arrived)
             {
                 return;
             }
 
             unit.Displacement = null;
-            unit.Position = ResolveStructureCollision(unit, ClampToMap(unit.Position, unit.Stats.Radius));
+            unit.Position = ResolveStructureCollision(unit, ClampToMap(unit.Position, GetPathingRadius(unit)));
             unit.State = UnitState.Idle;
             FinishDisplacement(unit, move);
         }

@@ -13,6 +13,9 @@ namespace Moba.Simulation
         /// <summary>Lính tự tìm mục tiêu trong bán kính này; trụ dùng AttackRange riêng.</summary>
         public const float AcquisitionRange = 700f;
 
+        /// <summary>Extended structure acquisition range so lane minions always lock onto offset lane turrets (Y = +/-352u) before entering turret fire range.</summary>
+        public const float StructureAcquisitionRange = 1050f;
+
         /// <summary>Lính bỏ mục tiêu khi mục tiêu chạy xa hơn khoảng này.</summary>
         public const float LeashRange = 900f;
 
@@ -83,6 +86,7 @@ namespace Moba.Simulation
             int slotIndex = CountTeamChampions(team);
             Vec2 spawnPos = ChampionSpawnPosition(team, slotIndex);
             Unit unit = CreateUnit(UnitKind.Champion, team, StatsCatalog.ForChampion(champion, 1), spawnPos);
+            unit.SpawnSlotIndex = slotIndex;
             unit.Champion = champion;
             unit.Gold = LaneEconomy.StartingGold;
             if (champion != ChampionId.Yasuo)
@@ -239,6 +243,10 @@ namespace Moba.Simulation
 
             // RVO-style Minion Separation Steering: smoothly separates overlapping minions using PathingRadius so meshes never clip
             ResolveUnitSeparation();
+
+            // Hard Turret/Structure Collision Invariant [STEP-02]: enforce Circle-vs-StaticCircle push-out on all living moving units
+            // (including active dashes) at the end of every 30Hz simulation tick so no unit ever penetrates a turret body.
+            EnforceHardStructureCollisions();
 
             foreach (Unit removed in removedThisTick)
             {
@@ -614,29 +622,29 @@ namespace Moba.Simulation
             }
 
             // Bậc 4: Trụ địch đang tấn công lính đồng minh
-            Unit towerHittingAllyMinion = ClosestEnemyAttackingKind(minion, UnitKind.Tower, UnitKind.Minion, AcquisitionRange);
+            Unit towerHittingAllyMinion = ClosestEnemyAttackingKind(minion, UnitKind.Tower, UnitKind.Minion, StructureAcquisitionRange);
             if (towerHittingAllyMinion != null)
             {
                 return towerHittingAllyMinion;
             }
 
-            // Bậc 5: Lính địch gần nhất, rồi công trình đối phương
+            // Bậc 5: Lính địch gần nhất, rồi công trình đối phương (dùng StructureAcquisitionRange để luôn nhận diện Trụ lệch trục Y = +/-352u)
             Unit closestMinion = ClosestEnemy(minion, UnitKind.Minion, AcquisitionRange);
             if (closestMinion != null)
             {
                 return closestMinion;
             }
-            Unit tower = ClosestEnemy(minion, UnitKind.Tower, AcquisitionRange);
+            Unit tower = ClosestEnemy(minion, UnitKind.Tower, StructureAcquisitionRange);
             if (tower != null)
             {
                 return tower;
             }
-            Unit inhibitor = ClosestEnemy(minion, UnitKind.Inhibitor, AcquisitionRange);
+            Unit inhibitor = ClosestEnemy(minion, UnitKind.Inhibitor, StructureAcquisitionRange);
             if (inhibitor != null)
             {
                 return inhibitor;
             }
-            Unit nexus = ClosestEnemy(minion, UnitKind.Nexus, AcquisitionRange);
+            Unit nexus = ClosestEnemy(minion, UnitKind.Nexus, StructureAcquisitionRange);
             if (nexus != null)
             {
                 return nexus;
@@ -754,7 +762,13 @@ namespace Moba.Simulation
                 return;
             }
 
-            if (!IsInAttackRange(unit, target))
+            // Minion vs Turret [STEP-02]: minions never stop at turret outer range; they march inside turret range until
+            // ||P_minion - P_turret|| <= R_attack_minion + R_gameplay_turret.
+            bool inRange = (unit.Kind == UnitKind.Minion && target.Kind == UnitKind.Tower)
+                ? Vec2.Distance(unit.Position, target.Position) <= unit.Stats.AttackRange + target.Stats.Radius
+                : IsInAttackRange(unit, target);
+
+            if (!inRange)
             {
                 if (canMove)
                 {
@@ -1307,7 +1321,7 @@ namespace Moba.Simulation
 
         private void TeleportChampionToFountain(Unit unit)
         {
-            unit.Position = ChampionSpawnPosition(unit.Team, unit.Id);
+            unit.Position = ChampionSpawnPosition(unit.Team, unit.SpawnSlotIndex);
             unit.Facing = FacingTowardsEnemy(unit.Team);
             unit.Displacement = null;
             unit.HasBufferedCommand = false;
@@ -1426,9 +1440,9 @@ namespace Moba.Simulation
         }
 
         /// <summary>
-        /// Radial Fan-Out AI: distributes attacking minions evenly across a semicircle arc facing the lane
-        /// around an enemy turret (melee ~175u, cannon ~310u, caster ~460u from turret edge) so minions fan out
-        /// naturally around the turret instead of queuing in a single rigid line.
+        /// Radial Fan-Out AI [STEP-02]: distributes attacking minions across a lane-facing fan arc toward open corridor space
+        /// (preventing wall-clamping near offset Y = +/-352u turrets) with tight inner ring for melee/super minions and outer
+        /// ring well inside turret range for cannons/casters so 100% of minions march in and attack the turret simultaneously.
         /// </summary>
         private Vec2 MinionTowerFanPosition(Unit minion, Unit tower)
         {
@@ -1439,20 +1453,46 @@ namespace Moba.Simulation
                 toLane = minion.Team == Team.Blue ? new Vec2(-1f, 0f) : new Vec2(1f, 0f);
             }
             float baseAngle = toLane.Angle();
-            // Deterministic fan slot across [-68 deg, +68 deg] per minion ID & class
-            int slotIndex = (minion.Id * 3 + (int)minion.MinionType) % 7; // 0..6
-            float normalizedSlot = (slotIndex - 3) / 3f; // -1..+1
-            float spreadRad = normalizedSlot * (68f * (float)(Math.PI / 180.0));
-            float angle = baseAngle + spreadRad;
 
-            float desiredEdgeGap = minion.MinionType == MinionType.Caster
-                ? Math.Min(450f, minion.Stats.AttackRange * 0.82f)
-                : (minion.MinionType == MinionType.Cannon
-                    ? Math.Min(260f, minion.Stats.AttackRange * 0.85f)
-                    : Math.Min(95f, minion.Stats.AttackRange * 0.85f));
-            float distFromCenter = tower.Stats.Radius + minion.Stats.Radius + desiredEdgeGap;
-            Vec2 slotPos = tower.Position + new Vec2((float)Math.Cos(angle) * distFromCenter, (float)Math.Sin(angle) * distFromCenter);
-            return ResolveStructureCollision(minion, ClampToMap(slotPos, minion.Stats.PathingRadius > 0f ? minion.Stats.PathingRadius : minion.Stats.Radius));
+            // Deterministic fan slot across 7 evenly spaced angles biased toward open mid-lane center (never into +/-500 side wall)
+            int slotIndex = (minion.Id * 3 + (int)minion.MinionType) % 7; // 0..6
+            float slotT = slotIndex / 6f; // 0..1
+            float spreadDeg;
+            if (Math.Abs(tower.Position.Y) > 10f)
+            {
+                // Offset lane turret (Red T1 at Y=-352 -> baseAngle~180 deg; Blue T1 at Y=+352 -> baseAngle~0 deg):
+                // subtracting angle in [-10 deg, +74 deg] swings cleanly into the wide lane interior!
+                spreadDeg = -(-10f + slotT * 84f);
+            }
+            else
+            {
+                spreadDeg = -56f + slotT * 112f;
+            }
+            float angle = baseAngle + spreadDeg * (float)(Math.PI / 180.0);
+
+            float towerBodyR = GetStructureCollisionRadius(tower);
+            float minionBodyR = GetStructureCollisionRadius(minion);
+            float minionPathR = GetPathingRadius(minion);
+            float maxAttackDist = minion.Stats.AttackRange + tower.Stats.Radius - 12f;
+            float minSafeDist = towerBodyR + minionBodyR + 8f;
+
+            float targetDistFromCenter;
+            if (minion.MinionType == MinionType.Caster)
+            {
+                targetDistFromCenter = Math.Min(maxAttackDist, tower.Stats.Radius + 420f);
+            }
+            else if (minion.MinionType == MinionType.Cannon)
+            {
+                targetDistFromCenter = Math.Min(maxAttackDist, tower.Stats.Radius + 220f);
+            }
+            else
+            {
+                targetDistFromCenter = Math.Min(maxAttackDist, minSafeDist + 32f);
+            }
+            targetDistFromCenter = Math.Max(minSafeDist, targetDistFromCenter);
+
+            Vec2 slotPos = tower.Position + new Vec2((float)Math.Cos(angle) * targetDistFromCenter, (float)Math.Sin(angle) * targetDistFromCenter);
+            return ResolveStructureCollision(minion, ClampToMap(slotPos, minionPathR));
         }
 
         // Reusable 200x200 Spatial Hash Grid for O(N) 2.5D Soft Separation (zero per-tick Dictionary realloc)

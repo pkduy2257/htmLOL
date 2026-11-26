@@ -162,9 +162,36 @@ namespace Moba.Simulation
 
         // ----- Structure Collision -----
 
+        public const float StructureCollisionEpsilon = 0.5f;
+
+        private static float GetPathingRadius(Unit unit)
+        {
+            return unit.Stats.PathingRadius > 0f ? unit.Stats.PathingRadius : unit.Stats.Radius;
+        }
+
+        private Vec2 DefaultFallbackOutDir(Unit mover, Unit structure)
+        {
+            Vec2 fountain = rules.SpawnBaseStructures
+                ? MapLayout.BaseFountainOf(mover.Team)
+                : MapLayout.FountainOf(mover.Team);
+            Vec2 towardFountain = fountain - structure.Position;
+            float len = towardFountain.Length();
+            if (len > 1e-4f)
+            {
+                return towardFountain * (1f / len);
+            }
+            return mover.Team == Team.Blue ? new Vec2(-1f, 0f) : new Vec2(1f, 0f);
+        }
+
+        private static float GetStructureCollisionRadius(Unit unit)
+        {
+            return Math.Max(unit.Stats.Radius, GetPathingRadius(unit));
+        }
+
         /// <summary>
-        /// Pushes a moving unit outside the circular body of any living structure (Tower, Inhibitor, Nexus)
-        /// so champions and minions smoothly slide around buildings instead of walking through them.
+        /// Hard Circle-vs-StaticCircle collision resolution [STEP-02]: pushes a moving unit cleanly outside
+        /// rMin + epsilon (max(Gameplay, Pathing) unit + structure + 0.5u, strictly >= R_path_unit + R_path_structure + 0.5u)
+        /// of any living structure (Tower, Inhibitor, Nexus) with NaN-safe degenerate fallback toward the unit's own Fountain.
         /// </summary>
         private Vec2 ResolveStructureCollision(Unit mover, Vec2 candidate)
         {
@@ -173,36 +200,67 @@ namespace Moba.Simulation
                 return candidate;
             }
 
+            float moverBodyR = GetStructureCollisionRadius(mover);
+            float moverPathR = GetPathingRadius(mover);
             Vec2 resolved = candidate;
-            for (int pass = 0; pass < 2; pass++)
+            for (int pass = 0; pass < 3; pass++)
             {
+                bool adjusted = false;
                 foreach (Unit other in units)
                 {
                     if (!other.IsAlive || !IsStructure(other.Kind))
                     {
                         continue;
                     }
-                    float minDistance = mover.Stats.Radius + other.Stats.Radius;
+                    float minDistance = moverBodyR + GetStructureCollisionRadius(other);
                     Vec2 offset = resolved - other.Position;
-                    float dist = offset.Length();
-                    if (dist < minDistance)
+                    float distSq = offset.X * offset.X + offset.Y * offset.Y;
+                    if (distSq < minDistance * minDistance)
                     {
                         Vec2 dir;
-                        if (dist > 0.001f)
+                        if (distSq > 1e-8f)
                         {
-                            dir = offset * (1f / dist);
+                            float dist = (float)Math.Sqrt(distSq);
+                            dir = new Vec2(offset.X / dist, offset.Y / dist);
                         }
                         else
                         {
                             Vec2 fromPrev = mover.Position - other.Position;
                             float prevLen = fromPrev.Length();
-                            dir = prevLen > 0.001f ? fromPrev * (1f / prevLen) : new Vec2(0f, 1f);
+                            dir = prevLen > 1e-4f ? fromPrev * (1f / prevLen) : DefaultFallbackOutDir(mover, other);
                         }
-                        resolved = other.Position + dir * minDistance;
+                        resolved = other.Position + dir * (minDistance + StructureCollisionEpsilon);
+                        adjusted = true;
                     }
                 }
+                if (!adjusted)
+                {
+                    break;
+                }
             }
-            return ClampToMap(resolved, mover.Stats.Radius);
+            return ClampToMap(resolved, moverPathR);
+        }
+
+        /// <summary>
+        /// End-of-tick hard structure collision sweep [STEP-02]: guarantees that every living Champion and Minion
+        /// (including units mid-dash or right after dash/separation) satisfies ||P_unit - P_turret|| >= R_path_unit + R_path_turret.
+        /// </summary>
+        private void EnforceHardStructureCollisions()
+        {
+            for (int i = 0; i < units.Count; i++)
+            {
+                Unit u = units[i];
+                if (!u.IsAlive)
+                {
+                    continue;
+                }
+                if (u.Kind != UnitKind.Champion && u.Kind != UnitKind.Minion)
+                {
+                    continue;
+                }
+                Vec2 resolved = ResolveStructureCollision(u, u.Position);
+                u.Position = resolved;
+            }
         }
 
         // ----- Brush Stealth & Team Vision (Fog of War) -----
