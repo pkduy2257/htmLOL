@@ -28,7 +28,7 @@ namespace Moba.Client.Match
         public sealed class WorldScaleAndCameraData
         {
             public float yasuoVisualHeightUnits = 270.0f;
-            public float yasuoVisualScaleMultiplier = 1.35f;
+            public float yasuoVisualScaleMultiplier = 1.20f;
             public float yasuoScreenHeightMin = 0.08f;
             public float yasuoScreenHeightMax = 0.095f;
             public float minionVisualHeightUnits = 150.0f;
@@ -37,11 +37,11 @@ namespace Moba.Client.Match
             public float minionToChampionHeightRatio = 0.62f;
             public float turretTotalHeightUnits = 490.0f;
             public float turretBaseDiameterUnits = 200.0f;
-            public float healthbarHeadOffsetRatio = 1.14f;
+            public float healthbarHeadOffsetRatio = 0.16f;
             public bool showIdleYellowFootRing = false;
             public float cameraPitchDeg = 56.0f;
             public float cameraFovDeg = 42.0f;
-            public float cameraDistanceMeters = 20.4f;
+            public float cameraDistanceMeters = 22.5f;
             public float cameraGroundSpanXUnits = 2480.0f;
             public float cameraGroundSpanZUnits = 1400.0f;
         }

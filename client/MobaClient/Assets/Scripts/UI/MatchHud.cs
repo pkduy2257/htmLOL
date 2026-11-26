@@ -784,7 +784,7 @@ namespace Moba.Client.UI
             Shop.Toggle();
         }
 
-        // ----- Authentic League Floating Combat Text (Physical / Crit / Magic / True / Heal / Gold / Status) -----
+        // ----- Authentic League Floating Combat Text (Physical / Crit / Magic / True / Heal / Gold / Status / LevelUp) -----
 
         public enum FloatingTextKind
         {
@@ -794,12 +794,18 @@ namespace Moba.Client.UI
             True,
             Heal,
             Gold,
-            Status
+            Status,
+            LevelUp
         }
 
         private sealed class FloatingText
         {
             public VisualElement Container;
+            public VisualElement Icon;
+            public Label TextLabel;
+            public FloatingTextKind Kind;
+            public string ActiveStyleClass;
+            public bool InUse;
             public float Age;
             public float Duration;
             public float StartLeft;
@@ -811,24 +817,142 @@ namespace Moba.Client.UI
             public float EndScale;
         }
 
+        private struct TargetBurstState
+        {
+            public float LastSpawnTime;
+            public int QueueIndex;
+            public int LastSide;
+        }
+
+        private const int FloatingPoolCapacity = 32;
+        private const float TargetBurstWindowSec = 0.20f;
+        private const float TargetVerticalStaggerPx = 18f;
+        private const float MaxHorizontalSpreadPx = 35f;
+        private static readonly Color LevelUpCreamColor = new Color(0.941f, 0.902f, 0.824f, 1f); // #F0E6D2
+
         private readonly VisualElement floatingLayer;
-        private readonly List<FloatingText> floating = new List<FloatingText>();
+        private readonly List<FloatingText> floatingPool = new List<FloatingText>(FloatingPoolCapacity);
+        private readonly List<FloatingText> floating = new List<FloatingText>(FloatingPoolCapacity);
+        private readonly Dictionary<int, TargetBurstState> targetBurstStates = new Dictionary<int, TargetBurstState>(16);
+        private FloatingText activeLevelUpEntry;
         private int floatingSeed;
-        private float lastFloatingSpawnTime;
-        private int floatingBurstSlot;
+        private float lastFloatingTickTime;
         private float announceUntil;
 
         /// <summary>Legacy overload mapped to authentic League Status floating text.</summary>
         public void ShowFloatingText(Vector3 worldPosition, Camera camera, string text, Color color)
         {
-            ShowCombatText(worldPosition, camera, text, FloatingTextKind.Status, color);
+            ShowCombatText(worldPosition, camera, text, FloatingTextKind.Status, color, 0);
+        }
+
+        private void EnsureFloatingPoolInitialized()
+        {
+            if (floatingPool.Count > 0 || floatingLayer == null)
+            {
+                return;
+            }
+            for (int i = 0; i < FloatingPoolCapacity; i++)
+            {
+                VisualElement row = new VisualElement();
+                row.pickingMode = PickingMode.Ignore;
+                row.style.position = Position.Absolute;
+                row.style.flexDirection = FlexDirection.Row;
+                row.style.alignItems = Align.Center;
+                row.style.justifyContent = Justify.Center;
+                row.style.display = DisplayStyle.None;
+
+                VisualElement icon = new VisualElement();
+                icon.pickingMode = PickingMode.Ignore;
+                icon.style.marginRight = 3;
+                icon.style.display = DisplayStyle.None;
+                row.Add(icon);
+
+                Label label = new Label(string.Empty);
+                label.pickingMode = PickingMode.Ignore;
+                label.AddToClassList("floating-text");
+                row.Add(label);
+
+                floatingLayer.Add(row);
+
+                FloatingText slot = new FloatingText
+                {
+                    Container = row,
+                    Icon = icon,
+                    TextLabel = label,
+                    InUse = false
+                };
+                floatingPool.Add(slot);
+            }
+        }
+
+        private FloatingText AcquireFloatingSlot()
+        {
+            EnsureFloatingPoolInitialized();
+            for (int i = 0; i < floatingPool.Count; i++)
+            {
+                if (!floatingPool[i].InUse)
+                {
+                    floatingPool[i].InUse = true;
+                    floating.Add(floatingPool[i]);
+                    return floatingPool[i];
+                }
+            }
+            // Pool saturated: recycle oldest non-LevelUp active entry so zero heap allocation occurs
+            for (int i = 0; i < floating.Count; i++)
+            {
+                if (floating[i] != activeLevelUpEntry)
+                {
+                    FloatingText recycled = floating[i];
+                    floating.RemoveAt(i);
+                    floating.Add(recycled);
+                    return recycled;
+                }
+            }
+            return floating.Count > 0 ? floating[0] : null;
+        }
+
+        private void ReleaseFloatingSlot(FloatingText entry)
+        {
+            if (entry == null)
+            {
+                return;
+            }
+            entry.InUse = false;
+            entry.Container.style.display = DisplayStyle.None;
+            if (activeLevelUpEntry == entry)
+            {
+                activeLevelUpEntry = null;
+            }
+        }
+
+        private static string KindStyleClass(FloatingTextKind kind)
+        {
+            switch (kind)
+            {
+                case FloatingTextKind.Physical: return "floating-physical";
+                case FloatingTextKind.Critical: return "floating-crit";
+                case FloatingTextKind.Magic: return "floating-magic";
+                case FloatingTextKind.True: return "floating-true";
+                case FloatingTextKind.Heal: return "floating-heal";
+                case FloatingTextKind.Gold: return "floating-gold";
+                case FloatingTextKind.LevelUp: return "floating-levelup";
+                default: return "floating-status";
+            }
+        }
+
+        private static float NextUnitHash(int seed)
+        {
+            uint x = (uint)(seed * 747796405 + 2891336453u);
+            x = ((x >> ((int)((x >> 28) + 4))) ^ x) * 277803737u;
+            x = (x >> 22) ^ x;
+            return (x & 0x00FFFFFFu) / 16777215f;
         }
 
         /// <summary>
-        /// Spawns authentic League of Legends Floating Combat Text with official BeaufortforLOL typography,
-        /// crisp Crit Starburst / Gold Coin icons, pop-scale bounce, and parabolic combat physics.
+        /// Spawns zero-GC pooled Floating Combat Text with BeaufortforLOL typography, per-target vertical queue
+        /// staggering (+18px within 0.20s), random horizontal fan ([-35px, +35px]), and single-layer Level-Up text.
         /// </summary>
-        public void ShowCombatText(Vector3 worldPosition, Camera camera, string text, FloatingTextKind kind, Color? colorOverride = null)
+        public void ShowCombatText(Vector3 worldPosition, Camera camera, string text, FloatingTextKind kind, Color? colorOverride = null, int targetUnitId = 0)
         {
             if (Root.panel == null || string.IsNullOrEmpty(text))
             {
@@ -837,135 +961,181 @@ namespace Moba.Client.UI
             Vector2 panelPosition = RuntimePanelUtils.CameraTransformWorldToPanel(Root.panel, worldPosition, camera);
             floatingSeed++;
 
-            VisualElement row = new VisualElement();
-            row.pickingMode = PickingMode.Ignore;
-            row.style.position = Position.Absolute;
-            row.style.flexDirection = FlexDirection.Row;
-            row.style.alignItems = Align.Center;
-            row.style.justifyContent = Justify.Center;
-
-            // Attach authentic League icons beside Crit numbers and +Xg Gold popups
-            if (kind == FloatingTextKind.Critical)
+            bool isLevelUp = kind == FloatingTextKind.LevelUp || text == "LÊN CẤP!";
+            if (isLevelUp)
             {
-                VisualElement icon = new VisualElement();
-                icon.pickingMode = PickingMode.Ignore;
-                icon.style.width = 22;
-                icon.style.height = 22;
-                icon.style.marginRight = 3;
-                RiotHudArt.Apply(icon, "fct_crit_icon", ScaleMode.ScaleToFit);
-                row.Add(icon);
-            }
-            else if (kind == FloatingTextKind.Gold)
-            {
-                VisualElement icon = new VisualElement();
-                icon.pickingMode = PickingMode.Ignore;
-                icon.style.width = 16;
-                icon.style.height = 16;
-                icon.style.marginRight = 3;
-                RiotHudArt.Apply(icon, "fct_gold_icon", ScaleMode.ScaleToFit);
-                row.Add(icon);
+                kind = FloatingTextKind.LevelUp;
             }
 
-            Label label = new Label(text);
-            label.pickingMode = PickingMode.Ignore;
-            label.AddToClassList("floating-text");
-            switch (kind)
+            // Guarantee strictly ONE crisp layer for "LÊN CẤP!" even on rapid consecutive level-ups
+            FloatingText entry;
+            if (isLevelUp && activeLevelUpEntry != null && activeLevelUpEntry.InUse)
             {
-                case FloatingTextKind.Physical:
-                    label.AddToClassList("floating-physical");
-                    break;
-                case FloatingTextKind.Critical:
-                    label.AddToClassList("floating-crit");
-                    break;
-                case FloatingTextKind.Magic:
-                    label.AddToClassList("floating-magic");
-                    break;
-                case FloatingTextKind.True:
-                    label.AddToClassList("floating-true");
-                    break;
-                case FloatingTextKind.Heal:
-                    label.AddToClassList("floating-heal");
-                    break;
-                case FloatingTextKind.Gold:
-                    label.AddToClassList("floating-gold");
-                    break;
-                default:
-                    label.AddToClassList("floating-status");
-                    break;
-            }
-            if (colorOverride.HasValue)
-            {
-                label.style.color = colorOverride.Value;
-            }
-            row.Add(label);
-
-            // Anti-overlap burst staggering: spread simultaneous/rapid hits horizontally (+-28px) & vertically in clean slots
-            float nowFct = Time.unscaledTime;
-            if (nowFct - lastFloatingSpawnTime < 0.32f)
-            {
-                floatingBurstSlot = (floatingBurstSlot + 1) % 6;
+                entry = activeLevelUpEntry;
             }
             else
             {
-                floatingBurstSlot = 0;
+                entry = AcquireFloatingSlot();
+                if (entry == null)
+                {
+                    return;
+                }
+                if (isLevelUp)
+                {
+                    activeLevelUpEntry = entry;
+                }
             }
-            lastFloatingSpawnTime = nowFct;
 
-            // Deterministic horizontal fan pattern across 6 lanes: -28, +28, -14, +14, -36, +36 px
-            float[] laneOffsets = new float[] { -26f, 26f, -12f, 14f, -38f, 38f };
-            float laneX = laneOffsets[floatingBurstSlot];
-            float spreadDir = laneX >= 0f ? 1f : -1f;
-            float startLeft = panelPosition.x - (kind == FloatingTextKind.Critical ? 42f : 22f) + laneX;
-            float startTop = panelPosition.y - (kind == FloatingTextKind.Critical ? 56f : 36f) - (floatingBurstSlot % 3) * 18f;
+            entry.Kind = kind;
+            entry.Age = 0f;
 
-            row.style.left = startLeft;
-            row.style.top = startTop;
-            floatingLayer.Add(row);
-
-            FloatingText entry = new FloatingText();
-            entry.Container = row;
-            entry.StartLeft = startLeft;
-            entry.StartTop = startTop;
-
+            // Configure optional Crit / Gold icon without creating new VisualElements
             if (kind == FloatingTextKind.Critical)
             {
+                entry.Icon.style.width = 22;
+                entry.Icon.style.height = 22;
+                RiotHudArt.Apply(entry.Icon, "fct_crit_icon", ScaleMode.ScaleToFit);
+                entry.Icon.style.display = DisplayStyle.Flex;
+            }
+            else if (kind == FloatingTextKind.Gold)
+            {
+                entry.Icon.style.width = 16;
+                entry.Icon.style.height = 16;
+                RiotHudArt.Apply(entry.Icon, "fct_gold_icon", ScaleMode.ScaleToFit);
+                entry.Icon.style.display = DisplayStyle.Flex;
+            }
+            else
+            {
+                entry.Icon.style.display = DisplayStyle.None;
+            }
+
+            string targetClass = KindStyleClass(kind);
+            if (entry.ActiveStyleClass != targetClass)
+            {
+                if (!string.IsNullOrEmpty(entry.ActiveStyleClass))
+                {
+                    entry.TextLabel.RemoveFromClassList(entry.ActiveStyleClass);
+                }
+                entry.TextLabel.AddToClassList(targetClass);
+                entry.ActiveStyleClass = targetClass;
+            }
+
+            entry.TextLabel.text = text;
+            if (isLevelUp)
+            {
+                entry.TextLabel.style.color = colorOverride.HasValue ? colorOverride.Value : LevelUpCreamColor;
+            }
+            else if (colorOverride.HasValue)
+            {
+                entry.TextLabel.style.color = colorOverride.Value;
+            }
+            else
+            {
+                entry.TextLabel.style.color = StyleKeyword.Null;
+            }
+
+            float nowFct = Time.unscaledTime;
+            float spreadX = 0f;
+            float spreadDir = 1f;
+            int queueIdx = 0;
+
+            if (!isLevelUp)
+            {
+                // Per-target burst queue (0.20s window): vertical stagger +18px upward + random horizontal spread [-35, +35] px
+                int targetKey = targetUnitId > 0
+                    ? targetUnitId
+                    : (((Mathf.RoundToInt(panelPosition.x / 64f) & 0xFFFF) << 16) | (Mathf.RoundToInt(panelPosition.y / 64f) & 0xFFFF));
+
+                TargetBurstState burst;
+                if (targetBurstStates.TryGetValue(targetKey, out burst) && (nowFct - burst.LastSpawnTime) <= TargetBurstWindowSec)
+                {
+                    burst.QueueIndex = Mathf.Min(burst.QueueIndex + 1, 5);
+                    burst.LastSide = burst.LastSide >= 0 ? -1 : 1;
+                }
+                else
+                {
+                    burst.QueueIndex = 0;
+                    burst.LastSide = (floatingSeed & 1) == 0 ? 1 : -1;
+                }
+                burst.LastSpawnTime = nowFct;
+                targetBurstStates[targetKey] = burst;
+
+                queueIdx = burst.QueueIndex;
+                spreadDir = burst.LastSide;
+                float rnd = NextUnitHash(floatingSeed);
+                // Spread into [-35, -12] or [+12, +35] so consecutive numbers on the same target never clump
+                float magnitude = 12f + rnd * (MaxHorizontalSpreadPx - 12f);
+                spreadX = spreadDir * magnitude;
+            }
+
+            float startLeft;
+            float startTop;
+            if (isLevelUp)
+            {
+                startLeft = panelPosition.x - 42f;
+                startTop = panelPosition.y - 34f;
+            }
+            else
+            {
+                startLeft = panelPosition.x - (kind == FloatingTextKind.Critical ? 42f : 22f) + spreadX;
+                startTop = panelPosition.y - (kind == FloatingTextKind.Critical ? 52f : 34f) - queueIdx * TargetVerticalStaggerPx;
+            }
+
+            entry.StartLeft = startLeft;
+            entry.StartTop = startTop;
+            entry.Container.style.left = startLeft;
+            entry.Container.style.top = startTop;
+            entry.Container.style.opacity = 1f;
+            entry.Container.style.scale = new StyleScale(new Scale(Vector3.one));
+            entry.Container.style.display = DisplayStyle.Flex;
+
+            if (isLevelUp)
+            {
+                // Single crisp cream layer rising smoothly straight upward and fading over 1.2s
+                entry.Duration = 1.20f;
+                entry.VelX = 0f;
+                entry.VelY = -44f;
+                entry.Gravity = 0f;
+                entry.PeakScale = 1.12f;
+                entry.EndScale = 1.0f;
+            }
+            else if (kind == FloatingTextKind.Critical)
+            {
                 entry.Duration = 1.15f;
-                entry.VelX = spreadDir * 42f;
-                entry.VelY = -114f;
+                entry.VelX = spreadDir * 44f;
+                entry.VelY = -112f;
                 entry.Gravity = 155f;
-                entry.PeakScale = 1.50f;
+                entry.PeakScale = 1.48f;
                 entry.EndScale = 1.05f;
             }
             else if (kind == FloatingTextKind.Gold || kind == FloatingTextKind.Heal)
             {
-                // Gold and Heal drift cleanly straight upward like authentic League
                 entry.Duration = 1.10f;
-                entry.VelX = spreadDir * 8f;
+                entry.VelX = spreadDir * 10f;
                 entry.VelY = -46f;
                 entry.Gravity = 0f;
-                entry.PeakScale = 1.18f;
+                entry.PeakScale = 1.16f;
                 entry.EndScale = 1.0f;
             }
             else if (kind == FloatingTextKind.Status)
             {
                 entry.Duration = 1.05f;
                 entry.VelX = 0f;
-                entry.VelY = -52f;
-                entry.Gravity = 12f;
-                entry.PeakScale = 1.24f;
+                entry.VelY = -48f;
+                entry.Gravity = 0f;
+                entry.PeakScale = 1.16f;
                 entry.EndScale = 1.0f;
             }
             else
             {
-                // Physical / Magic / True damage: crisp parabolic hop fanning outward left/right to never overlap
+                // Physical / Magic / True damage: crisp outward parabolic fan
                 entry.Duration = 0.88f;
-                entry.VelX = spreadDir * (32f + (floatingBurstSlot % 3) * 12f);
-                entry.VelY = -88f - (floatingBurstSlot % 2) * 14f;
+                entry.VelX = spreadDir * (34f + (queueIdx % 3) * 12f);
+                entry.VelY = -88f - (queueIdx % 2) * 14f;
                 entry.Gravity = 165f;
-                entry.PeakScale = kind == FloatingTextKind.True ? 1.32f : 1.22f;
+                entry.PeakScale = kind == FloatingTextKind.True ? 1.30f : 1.20f;
                 entry.EndScale = 0.96f;
             }
-            floating.Add(entry);
         }
 
         /// <summary>
@@ -979,10 +1149,14 @@ namespace Moba.Client.UI
 
         private void UpdateFloatingTexts()
         {
-            List<FloatingText> finished = new List<FloatingText>();
-            foreach (FloatingText entry in floating)
+            float now = Time.unscaledTime;
+            float dt = lastFloatingTickTime > 0f ? Mathf.Clamp(now - lastFloatingTickTime, 0.004f, 0.05f) : 0.016f;
+            lastFloatingTickTime = now;
+
+            for (int i = floating.Count - 1; i >= 0; i--)
             {
-                entry.Age += 0.016f;
+                FloatingText entry = floating[i];
+                entry.Age += dt;
                 float t = Mathf.Clamp01(entry.Age / entry.Duration);
                 float age = entry.Age;
                 float x = entry.StartLeft + entry.VelX * age;
@@ -990,11 +1164,11 @@ namespace Moba.Client.UI
                 entry.Container.style.left = x;
                 entry.Container.style.top = y;
 
-                // League pop-in punch (0 -> 0.12s) then settle cleanly, fade only during final 32%
+                // League pop-in punch (0 -> 0.12s) then settle cleanly, fade during final 32%
                 float scale;
                 if (t < 0.12f)
                 {
-                    scale = Mathf.Lerp(0.75f, entry.PeakScale, t / 0.12f);
+                    scale = Mathf.Lerp(0.82f, entry.PeakScale, t / 0.12f);
                 }
                 else if (t < 0.28f)
                 {
@@ -1008,22 +1182,17 @@ namespace Moba.Client.UI
                 entry.Container.style.opacity = t < 0.68f ? 1f : Mathf.Clamp01(1f - (t - 0.68f) / 0.32f);
                 if (t >= 1f)
                 {
-                    finished.Add(entry);
+                    ReleaseFloatingSlot(entry);
+                    floating.RemoveAt(i);
                 }
             }
-            foreach (FloatingText entry in finished)
-            {
-                entry.Container.RemoveFromHierarchy();
-                floating.Remove(entry);
-            }
 
-            if (announceUntil > 0f && Time.unscaledTime > announceUntil)
+            if (announceUntil > 0f && now > announceUntil)
             {
                 announceUntil = 0f;
                 banner.text = string.Empty;
             }
 
-            float now = Time.unscaledTime;
             if (eventBannerUntil > 0f)
             {
                 float remain = eventBannerUntil - now;

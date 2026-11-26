@@ -26,7 +26,7 @@
   },
   "worldScaleAndCamera": {
     "yasuoVisualHeightUnits": 270.0,
-    "yasuoVisualScaleMultiplier": 1.35,
+    "yasuoVisualScaleMultiplier": 1.20,
     "yasuoScreenHeightMin": 0.08,
     "yasuoScreenHeightMax": 0.095,
     "minionVisualHeightUnits": 150.0,
@@ -35,11 +35,11 @@
     "minionToChampionHeightRatio": 0.62,
     "turretTotalHeightUnits": 490.0,
     "turretBaseDiameterUnits": 200.0,
-    "healthbarHeadOffsetRatio": 1.14,
+    "healthbarHeadOffsetRatio": 0.16,
     "showIdleYellowFootRing": false,
     "cameraPitchDeg": 56.0,
     "cameraFovDeg": 42.0,
-    "cameraDistanceMeters": 20.4,
+    "cameraDistanceMeters": 22.5,
     "cameraGroundSpanXUnits": 2480.0,
     "cameraGroundSpanZUnits": 1400.0
   },

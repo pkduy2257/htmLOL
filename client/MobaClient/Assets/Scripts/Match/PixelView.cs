@@ -21,9 +21,19 @@ namespace Moba.Client.Match
         /// <summary>Camera đặt lùi xa tiêu điểm chừng này mét (trực giao nên chỉ cần đủ xa để không cắt cảnh).</summary>
         public const float CameraDistance = 60f;
 
-        /// <summary>Authentic League of Legends standard zoom distance (FOV 42 deg, pitch 56 deg, distance 20.4m).</summary>
+        /// <summary>Authentic League of Legends calibrated zoom distance (FOV 42 deg, pitch 56 deg, distance 22.5m).</summary>
         public const float PerspectiveFov = 42f;
-        public const float PerspectiveDistance = 20.4f;
+        public const float PerspectiveDistance = 22.5f;
+
+        /// <summary>Active camera distance driven by GameVisualConfig.json (fallback 22.5m).</summary>
+        public static float ActivePerspectiveDistance
+        {
+            get
+            {
+                float cfgDist = GameConfigService.Current.worldScaleAndCamera.cameraDistanceMeters;
+                return cfgDist > 4f ? Mathf.Clamp(cfgDist, 12f, 35f) : PerspectiveDistance;
+            }
+        }
 
         private static Quaternion cameraRotation = Quaternion.identity;
         private static Quaternion flatRotation = Quaternion.identity;

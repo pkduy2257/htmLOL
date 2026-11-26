@@ -505,7 +505,7 @@ namespace Moba.Client.Match
                     if (mine && mainCamera != null && !suppressedBySpecialFct && Mathf.RoundToInt(simEvent.Amount) > 0)
                     {
                         hud.ShowCombatText(target.transform.position + new Vector3(0f, target.HeadHeight + 0.15f, 0f), mainCamera,
-                            Mathf.RoundToInt(simEvent.Amount).ToString(), MatchHud.FloatingTextKind.Physical);
+                            Mathf.RoundToInt(simEvent.Amount).ToString(), MatchHud.FloatingTextKind.Physical, null, target.UnitId);
                     }
                     if (target.Kind == UnitKind.Dummy && !suppressedBySpecialFct && simEvent.Amount > 0.1f)
                     {
@@ -524,7 +524,7 @@ namespace Moba.Client.Match
                     if (mine && mainCamera != null && Mathf.RoundToInt(simEvent.Amount) > 0)
                     {
                         hud.ShowCombatText(target.transform.position + new Vector3(0f, target.HeadHeight + 0.22f, 0f), mainCamera,
-                            Mathf.RoundToInt(simEvent.Amount).ToString(), MatchHud.FloatingTextKind.Magic);
+                            Mathf.RoundToInt(simEvent.Amount).ToString(), MatchHud.FloatingTextKind.Magic, null, target.UnitId);
                     }
                 }
             }
@@ -539,7 +539,7 @@ namespace Moba.Client.Match
                     if (mine && mainCamera != null && Mathf.RoundToInt(simEvent.Amount) > 0)
                     {
                         hud.ShowCombatText(target.transform.position + new Vector3(0f, target.HeadHeight + 0.28f, 0f), mainCamera,
-                            Mathf.RoundToInt(simEvent.Amount).ToString(), MatchHud.FloatingTextKind.True);
+                            Mathf.RoundToInt(simEvent.Amount).ToString(), MatchHud.FloatingTextKind.True, null, target.UnitId);
                     }
                 }
             }
@@ -810,7 +810,7 @@ namespace Moba.Client.Match
                     if (mainCamera != null)
                     {
                         hud.ShowCombatText(source.transform.position + new Vector3(0f, source.HeadHeight + 0.85f, 0f), mainCamera,
-                            "LÊN CẤP!", MatchHud.FloatingTextKind.Status, new Color(1f, 0.88f, 0.36f));
+                            "LÊN CẤP!", MatchHud.FloatingTextKind.LevelUp, new Color(0.941f, 0.902f, 0.824f), source.UnitId);
                     }
                 }
             }
@@ -845,7 +845,7 @@ namespace Moba.Client.Match
                     if (mine && mainCamera != null && Mathf.RoundToInt(simEvent.Amount) > 0)
                     {
                         hud.ShowCombatText(source.transform.position + new Vector3(0f, source.HeadHeight + 0.65f, 0f), mainCamera,
-                            Mathf.RoundToInt(simEvent.Amount) + "!", MatchHud.FloatingTextKind.Critical);
+                            Mathf.RoundToInt(simEvent.Amount) + "!", MatchHud.FloatingTextKind.Critical, null, source.UnitId);
                     }
                     if (source.UnitId == started.MyUnitId)
                     {
@@ -899,7 +899,7 @@ namespace Moba.Client.Match
                         if (mainCamera != null && Mathf.RoundToInt(simEvent.Amount) > 0)
                         {
                             hud.ShowCombatText(target.transform.position + new Vector3(0.15f, target.HeadHeight + 0.55f, 0f), mainCamera,
-                                Mathf.RoundToInt(simEvent.Amount) + "!", MatchHud.FloatingTextKind.Critical);
+                                Mathf.RoundToInt(simEvent.Amount) + "!", MatchHud.FloatingTextKind.Critical, null, target.UnitId);
                         }
                     }
                 }
@@ -917,7 +917,7 @@ namespace Moba.Client.Match
                     if (mine && mainCamera != null && Mathf.RoundToInt(simEvent.Amount) > 0)
                     {
                         hud.ShowCombatText(target.transform.position + new Vector3(-0.35f, target.HeadHeight + 0.65f, 0f), mainCamera,
-                            Mathf.RoundToInt(simEvent.Amount).ToString(), MatchHud.FloatingTextKind.Magic);
+                            Mathf.RoundToInt(simEvent.Amount).ToString(), MatchHud.FloatingTextKind.Magic, null, target.UnitId);
                     }
                 }
             }
@@ -2899,12 +2899,13 @@ namespace Moba.Client.Match
                     barColor = new Color(0.184f, 0.502f, 0.929f);
                 }
 
-                // Anchor health bar tightly above each unit's head [SCALE-01] (14%-18% crown clearance — zero floating gap):
+                // Anchor health bar tightly above each unit's head [SCALE-02] (supports both 0.16 offset and 1.16 multiplier conventions):
                 float headRatio = GameConfigService.Current.worldScaleAndCamera.healthbarHeadOffsetRatio;
+                float headMult = headRatio < 0.5f ? (1f + headRatio) : headRatio;
                 float barHeight;
                 if (view.Kind == UnitKind.Champion)
                 {
-                    barHeight = Mathf.Clamp(view.HeadHeight * headRatio, 2.20f, 3.25f);
+                    barHeight = Mathf.Clamp(view.HeadHeight * headMult, 2.05f, 3.25f);
                 }
                 else if (view.Kind == UnitKind.Tower)
                 {
@@ -3461,7 +3462,7 @@ namespace Moba.Client.Match
             cameraOverrideDistance = distanceOverride;
             if (enabled)
             {
-                float dist = distanceOverride > 4f ? distanceOverride : PixelView.PerspectiveDistance;
+                float dist = distanceOverride > 4f ? distanceOverride : PixelView.ActivePerspectiveDistance;
                 cameraBase = worldFocus - PixelView.Forward * dist;
                 hasCameraBase = true;
             }
@@ -3475,7 +3476,7 @@ namespace Moba.Client.Match
             }
             if (hasCameraOverride)
             {
-                float dist = cameraOverrideDistance > 4f ? cameraOverrideDistance : PixelView.PerspectiveDistance;
+                float dist = cameraOverrideDistance > 4f ? cameraOverrideDistance : PixelView.ActivePerspectiveDistance;
                 cameraBase = cameraOverrideFocus - PixelView.Forward * dist;
                 mainCamera.orthographic = false;
                 mainCamera.fieldOfView = PixelView.PerspectiveFov;
@@ -3491,19 +3492,21 @@ namespace Moba.Client.Match
                 return;
             }
 
-            // Spacebar centers camera smoothly onto champion and lights up League's golden vertical beacon + downward arrow
+            // Spacebar centers camera smoothly onto champion and lights up League's golden vertical beacon + downward arrow.
+            // Idle yellow foot ring remains OFF by default unless explicitly enabled in config or Space is held.
             bool spaceHeld = spaceHighlightForced
                 || (Keyboard.current != null && !hud.Chat.IsTyping && Keyboard.current.spaceKey.isPressed);
             if (spaceHeld)
             {
                 hasMinimapPan = false;
             }
-            mine.SetSpaceHighlight(spaceHeld);
+            bool showFootRing = spaceHeld || GameConfigService.Current.worldScaleAndCamera.showIdleYellowFootRing;
+            mine.SetSpaceHighlight(showFootRing);
 
             // Nhìn lùi về phía dưới màn hình một chút để tướng nằm cao hơn thanh kỹ năng ở đáy màn hình.
             Vector3 targetWorld = hasMinimapPan ? minimapPanFocus : mine.transform.position;
             Vector3 focus = targetWorld + new Vector3(0f, 0f, -1.5f);
-            Vector3 desired = focus - PixelView.Forward * PixelView.PerspectiveDistance;
+            Vector3 desired = focus - PixelView.Forward * PixelView.ActivePerspectiveDistance;
             if (!hasCameraBase)
             {
                 cameraBase = desired;
