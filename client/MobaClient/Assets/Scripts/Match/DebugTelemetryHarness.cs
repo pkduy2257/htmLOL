@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using Moba.Protocol;
 using Moba.Simulation;
 using Unity.Profiling;
@@ -63,6 +64,13 @@ namespace Moba.Client.Match
         private ProfilerRecorder trianglesRecorder;
         private ProfilerRecorder setPassRecorder;
         private bool recordersActive;
+
+        // Authoritative respawn/recall position tracker read directly from latest MatchSnapshotMessage (zero interpolation lag)
+        private bool prevStateTracked;
+        private bool prevAlive;
+        private bool prevRecalling;
+        private bool hasAuthoritativeRespawn;
+        private Vector3 lastAuthRespawnWorld;
 
         // 1Hz Fallback scene scanner (strictly zero-GC: reuses collections and uses Mesh.GetIndexCount(subMesh) / 3)
         private float nextSceneScan;
@@ -193,6 +201,8 @@ namespace Moba.Client.Match
             {
                 return;
             }
+
+            TrackAuthoritativeRespawn(latest, myUnitId, myTeam);
 
             if (f3Visible)
             {
@@ -476,12 +486,33 @@ namespace Moba.Client.Match
             bool scaleOk = screenHeightPct >= cfgScale.yasuoScreenHeightMin * 100f && screenHeightPct <= cfgScale.yasuoScreenHeightMax * 100f;
             scaleLine.style.color = scaleOk ? new Color(0.45f, 0.96f, 0.58f) : new Color(1f, 0.84f, 0.36f);
 
-            // 7. Position, Fountain & Raycast
+            // 7. Position, Fountain & Raycast (authoritative snapshot position with InvariantCulture decimal formatting)
             Vector3 wp = myView != null ? myView.transform.position : Vector3.zero;
             Vector2 simP = WorldScale.ToSimulation(wp);
+            if (latest != null)
+            {
+                for (int i = 0; i < latest.Units.Count; i++)
+                {
+                    UnitSnapshot u = latest.Units[i];
+                    if (u.Id == myUnitId)
+                    {
+                        simP = new Vector2(u.X, u.Y);
+                        Vector3 authW = WorldScale.ToWorld(u.X, u.Y);
+                        authW.y = MidLaneProps3D.SampleGroundY(authW.x, authW.z);
+                        wp = authW;
+                        break;
+                    }
+                }
+            }
             bool inFountain = MapLayout.IsInOwnBaseFountain((Team)myTeam, new Vec2(simP.x, simP.y))
                 || MapLayout.IsInOwnFountain((Team)myTeam, new Vec2(simP.x, simP.y));
-            posLine.text = $"Pos: ({wp.x:0.1}, {wp.y:0.2}, {wp.z:0.1}) | InFountain: {inFountain} | RaycastHitValid: {raycastHitValid} | LastRespawn: ({lastRespawnSim.x:0},{lastRespawnSim.y:0})";
+            Vector3 respawnW = hasAuthoritativeRespawn
+                ? lastAuthRespawnWorld
+                : (lastRespawnSim != Vector2.zero ? WorldScale.ToWorld(lastRespawnSim.x, lastRespawnSim.y) : Vector3.zero);
+            posLine.text = string.Format(
+                CultureInfo.InvariantCulture,
+                "Pos: ({0:F1}, {1:F2}, {2:F1}) | InFountain: {3} | RaycastHitValid: {4} | LastRespawn: ({5:F1}, {6:F1})",
+                wp.x, wp.y, wp.z, inFountain, raycastHitValid, respawnW.x, respawnW.z);
             posLine.style.color = raycastHitValid ? Color.white : new Color(1f, 0.32f, 0.28f);
 
             // 8. UI Integrity & Flags
@@ -496,6 +527,43 @@ namespace Moba.Client.Match
 
             var f = GameConfigService.Current.featureFlags;
             flagsLine.text = $"Flags: Shadows={B(f.useHybridBlobShadows)} Fntn={B(f.useFountainSpawnOverride)} Scale={B(f.useSafeVisualContainerScale)} River={B(f.useShallowRiverShader)} Brush={B(f.useChunkyStylizedBrush)} Plates={B(f.useStrictTurretTierPlates)}";
+        }
+
+        private void TrackAuthoritativeRespawn(MatchSnapshotMessage latest, int myUnitId, byte myTeam)
+        {
+            if (latest == null || myUnitId <= 0)
+            {
+                return;
+            }
+            for (int i = 0; i < latest.Units.Count; i++)
+            {
+                UnitSnapshot u = latest.Units[i];
+                if (u.Id != myUnitId) continue;
+
+                bool aliveNow = u.State != (byte)UnitState.Dead;
+                bool recallingNow = u.State == (byte)UnitState.Recalling;
+                if (prevStateTracked)
+                {
+                    if (!prevAlive && aliveNow)
+                    {
+                        lastAuthRespawnWorld = WorldScale.ToWorld(u.X, u.Y);
+                        hasAuthoritativeRespawn = true;
+                    }
+                    else if (prevRecalling && !recallingNow && aliveNow)
+                    {
+                        Vec2 pos = new Vec2(u.X, u.Y);
+                        if (MapLayout.IsInOwnBaseFountain((Team)myTeam, pos) || MapLayout.IsInOwnFountain((Team)myTeam, pos))
+                        {
+                            lastAuthRespawnWorld = WorldScale.ToWorld(u.X, u.Y);
+                            hasAuthoritativeRespawn = true;
+                        }
+                    }
+                }
+                prevStateTracked = true;
+                prevAlive = aliveNow;
+                prevRecalling = recallingNow;
+                break;
+            }
         }
 
         private static string B(bool v) => v ? "ON" : "OFF";
@@ -529,7 +597,15 @@ namespace Moba.Client.Match
                 float selR = kind == UnitKind.Champion ? 0.78f : (kind == UnitKind.Tower ? 1.05f : 0.58f);
 
                 DrawCircle(pos, gpR, new Color(0.20f, 0.95f, 0.35f, 0.85f), 24);
-                DrawCircle(pos, pathR, new Color(1.0f, 0.85f, 0.20f, 0.85f), 20);
+                if (kind == UnitKind.Tower)
+                {
+                    // Hard Turret PathingRadius collision ring [STEP-02] in vivid orange-red so penetration checks are immediately visible
+                    DrawCircle(pos, pathR, new Color(1.0f, 0.32f, 0.08f, 0.96f), 32);
+                }
+                else
+                {
+                    DrawCircle(pos, pathR, new Color(1.0f, 0.85f, 0.20f, 0.85f), 20);
+                }
                 DrawCircle(pos, selR, new Color(0.25f, 0.72f, 1.0f, 0.75f), 24);
             }
 

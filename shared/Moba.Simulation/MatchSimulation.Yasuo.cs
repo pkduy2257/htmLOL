@@ -441,7 +441,7 @@ namespace Moba.Simulation
 
             Displacement dash = new Displacement();
             dash.From = unit.Position;
-            dash.To = ClampToMap(unit.Position + direction * YasuoKit.EDashDistance, unit.Stats.Radius);
+            dash.To = ResolveStructureCollision(unit, ClampToMap(unit.Position + direction * YasuoKit.EDashDistance, GetPathingRadius(unit)));
             dash.Duration = YasuoKit.EDashSeconds;
             dash.Purpose = DisplacementPurpose.SweepingBlade;
             dash.SourceId = unit.Id;

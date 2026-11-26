@@ -110,6 +110,9 @@ namespace Moba.Simulation
 
         // ----- Chết, hồi sinh, về nhà -----
 
+        /// <summary>Fixed team spawn slot index (0..4) assigned at match start so MatchStart, Respawn & RecallComplete always share one exact Fountain position.</summary>
+        public int SpawnSlotIndex { get; set; }
+
         public float RespawnRemaining { get; set; }
 
         public float RecallRemaining { get; set; }
