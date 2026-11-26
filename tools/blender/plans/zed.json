@@ -1,0 +1,5 @@
+{"name": "zed", "glb": ["D:/game model/zed.glb"], "height": 4.0, "yaw": 0, "canvas": [132, 132, 36],
+ "anims": {"idle": {"action": "Zed_idle1.anm", "frames": 4, "loop": true},
+           "walk": {"action": "Zed_run.anm", "frames": 8, "loop": true},
+           "attack": {"action": "Zed_attack1.anm", "frames": 5, "loop": false},
+           "cast": {"action": "Zed_spell1.anm", "frames": 4, "loop": false}}}

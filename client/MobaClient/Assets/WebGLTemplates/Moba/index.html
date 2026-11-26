@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #010a13; }
+    #unity-canvas { width: 100%; height: 100%; display: block; background: #010a13; outline: none; }
+    #loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+               color: #c8aa6e; font: 16px sans-serif; letter-spacing: 1px; }
+    #loading.error { color: #e65a50; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="loading">Đang tải trò chơi... <span id="progress">0%</span></div>
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    // Pre-flight WebGL2 GPU check & DPR cap [WAVE-1A]: detects CPU software fallback early and caps HiDPI pixel count.
+    function detectWebGLRenderer() {
+      try {
+        var probe = document.createElement("canvas");
+        var gl = probe.getContext("webgl2", { powerPreference: "high-performance" });
+        if (!gl) return { ok: false, renderer: "NO_WEBGL2", isSoftware: true };
+        var ext = gl.getExtension("WEBGL_debug_renderer_info");
+        var renderer = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "UNKNOWN";
+        var isSoftware = /swiftshader|llvmpipe|basic render|software/i.test(renderer);
+        var loseExt = gl.getExtension("WEBGL_lose_context");
+        if (loseExt) loseExt.loseContext();
+        return { ok: true, renderer: renderer, isSoftware: isSoftware };
+      } catch (e) {
+        return { ok: false, renderer: "PROBE_ERROR", isSoftware: false };
+      }
+    }
+
+    var gpuCheck = detectWebGLRenderer();
+    window.__MOBA_GPU_INFO__ = gpuCheck;
+    if (gpuCheck.isSoftware) {
+      console.warn("[GPU-PREFLIGHT] Software renderer detected:", gpuCheck.renderer);
+    }
+
+    var canvas = document.getElementById("unity-canvas");
+    var loading = document.getElementById("loading");
+    var progressText = document.getElementById("progress");
+
+    // Chuột phải dùng để ra lệnh trong trận, nên tắt menu chuột phải của trình duyệt trên vùng game.
+    canvas.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+
+    var config = {
+      dataUrl: "Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl: "Build/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "{{{ COMPANY_NAME }}}",
+      productName: "{{{ PRODUCT_NAME }}}",
+      productVersion: "{{{ PRODUCT_VERSION }}}",
+      devicePixelRatio: gpuCheck.isSoftware ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.25),
+      webglContextAttributes: {
+        powerPreference: "high-performance",
+        antialias: false,
+        preserveDrawingBuffer: false
+      }
+    };
+
+    function onProgress(value) {
+      progressText.textContent = Math.round(value * 100) + "%";
+    }
+
+    createUnityInstance(canvas, config, onProgress).then(function (instance) {
+      window.unityInstance = instance;
+      loading.style.display = "none";
+    }).catch(function (message) {
+      window.__mobaLoadError = String(message);
+      loading.className = "error";
+      loading.textContent = "Không tải được trò chơi: " + message;
+    });
+
+    window.__mobaTest = {
+      send: function (method, value) {
+        window.unityInstance.SendMessage("MobaApp", method, value === undefined ? "" : value);
+      }
+    };
+  </script>
+</body>
+</html>

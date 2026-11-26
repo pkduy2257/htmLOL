@@ -1,0 +1,18 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,props,csproj,asmdef}]
+indent_size = 2
+
+[server/**.cs]
+csharp_style_namespace_declarations = file_scoped:suggestion
+
+# Thư viện dùng chung phải biên dịch được bằng C# 9 của Unity: namespace dạng khối.
+[shared/**.cs]
+csharp_style_namespace_declarations = block_scoped:suggestion

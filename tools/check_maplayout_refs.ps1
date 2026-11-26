@@ -1,0 +1,1 @@
+Select-String -Path "d:\github-code\game test\shared\**\*.cs","d:\github-code\game test\server\**\*.cs","d:\github-code\game test\client\MobaClient\Assets\Scripts\**\*.cs" -Pattern "MapLayout\.TowerOf|TowerOffset|FountainOf|MapLayout\.Length" | Select-Object Path, LineNumber, Line | Format-Table -AutoSize

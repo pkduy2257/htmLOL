@@ -1,0 +1,12 @@
+{
+  "name": "moba-smoke",
+  "private": true,
+  "description": "Mở bản web trong trình duyệt không giao diện và kiểm tra client nói chuyện được với server.",
+  "type": "module",
+  "scripts": {
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.64.1"
+  }
+}

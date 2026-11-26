@@ -1,0 +1,2223 @@
+/* Giao diện: nền xanh đen có quầng sáng, khung bo nhẹ viền đồng có gờ vàng phía trên, chữ kem và vàng ánh kim. */
+
+/* Font Be Vietnam Pro (giấy phép OFL, có đủ dấu tiếng Việt) cho toàn bộ giao diện. Chữ đậm dùng tệp Bold thật thay vì làm đậm giả. */
+:root {
+    -unity-font-definition: url("/Assets/Fonts/Riot/Spiegel-Regular.otf");
+    --unity-cursor-color: rgb(200, 170, 110);
+    --unity-selection-color: rgba(200, 170, 110, 0.35);
+}
+
+.screen {
+    flex-grow: 1;
+    background-color: rgb(1, 10, 19);
+    -unity-background-scale-mode: scale-and-crop;
+    padding: 24px;
+    color: rgb(240, 230, 210);
+    font-size: 16px;
+}
+
+.title {
+    font-size: 30px;
+    color: rgb(200, 170, 110);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+}
+
+.subtitle {
+    font-size: 20px;
+    color: rgb(200, 170, 110);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin-top: 4px;
+    margin-bottom: 8px;
+}
+
+.panel {
+    background-color: rgba(8, 18, 34, 0.92);
+    border-color: rgb(78, 62, 34);
+    border-top-color: rgb(170, 140, 80);
+    border-width: 1px;
+    border-top-width: 2px;
+    border-radius: 4px;
+    padding: 14px;
+    margin-bottom: 12px;
+    /* Không cho khung bị ép dẹp khi màn thấp; phần co giãn là khung chat. */
+    flex-shrink: 0;
+}
+
+.row {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.column {
+    flex-direction: column;
+}
+
+.grow {
+    flex-grow: 1;
+}
+
+/* Nút thường: nền tối viền vàng, sáng lên khi rê chuột, nhún nhẹ khi bấm. */
+.gold-button {
+    background-color: rgb(22, 28, 36);
+    border-color: rgb(150, 125, 75);
+    border-width: 1px;
+    border-radius: 3px;
+    color: rgb(240, 230, 210);
+    padding: 7px 16px;
+    margin: 0 8px 0 0;
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    transition-property: background-color, border-color, translate;
+    transition-duration: 0.12s;
+}
+
+.gold-button:hover {
+    background-color: rgb(52, 44, 28);
+    border-color: rgb(225, 195, 130);
+}
+
+.gold-button:active {
+    translate: 0 1px;
+    background-color: rgb(70, 58, 34);
+}
+
+.gold-button:disabled {
+    opacity: 0.4;
+}
+
+/* Nút hành động chính: nền vàng, chữ tối. */
+.primary-button {
+    background-color: rgb(196, 162, 96);
+    border-color: rgb(240, 214, 150);
+    color: rgb(24, 18, 8);
+}
+
+.primary-button:hover {
+    background-color: rgb(222, 190, 122);
+    border-color: rgb(255, 236, 180);
+}
+
+.primary-button:active {
+    background-color: rgb(176, 142, 80);
+}
+
+.field {
+    min-width: 220px;
+    margin-right: 8px;
+    margin-bottom: 6px;
+}
+
+.field > .unity-base-field__label {
+    color: rgb(160, 155, 140);
+    min-width: 110px;
+    -unity-text-align: middle-left;
+}
+
+/* Ô nhập tối màu cùng tông với khung, viền vàng khi đang gõ. */
+.field .unity-base-text-field__input {
+    background-color: rgb(4, 11, 22);
+    border-color: rgb(70, 60, 40);
+    border-width: 1px;
+    border-radius: 3px;
+    color: rgb(240, 230, 210);
+    padding: 6px 8px;
+    min-height: 34px;
+}
+
+.field:focus .unity-base-text-field__input {
+    border-color: rgb(210, 180, 115);
+}
+
+.unity-toggle {
+    margin-bottom: 4px;
+}
+
+.unity-toggle__checkmark {
+    background-color: rgb(4, 11, 22);
+    border-color: rgb(150, 125, 75);
+    border-width: 1px;
+    border-radius: 2px;
+    -unity-background-image-tint-color: rgb(225, 195, 130);
+}
+
+.error-text {
+    color: rgb(230, 90, 80);
+    white-space: normal;
+}
+
+.muted {
+    color: rgb(160, 155, 140);
+}
+
+.list {
+    min-height: 120px;
+    max-height: 260px;
+}
+
+.room-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px;
+    border-bottom-width: 1px;
+    border-color: rgb(40, 50, 60);
+    border-radius: 3px;
+    transition-property: background-color;
+    transition-duration: 0.12s;
+}
+
+.room-row:hover {
+    background-color: rgba(200, 170, 110, 0.08);
+}
+
+/* Khung chat chiếm phần còn lại của màn hình, nhỏ nhất vẫn thấy vài dòng. */
+.chat-panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 150px;
+}
+
+.chat-log {
+    flex-grow: 1;
+    min-height: 60px;
+    background-color: rgb(4, 11, 22);
+    border-radius: 3px;
+    padding: 6px;
+    margin-bottom: 6px;
+}
+
+.chat-line {
+    white-space: normal;
+}
+
+.status-bar {
+    position: absolute;
+    right: 12px;
+    bottom: 8px;
+    color: rgb(120, 115, 100);
+    font-size: 12px;
+}
+
+.ready-badge {
+    color: rgb(10, 200, 185);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+}
+
+.countdown {
+    font-size: 40px;
+    color: rgb(200, 170, 110);
+    -unity-text-align: middle-center;
+}
+
+.floating-text {
+    font-size: 16px;
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgba(6, 8, 12, 0.88);
+    text-shadow: 1px 1.5px 0 rgba(0, 0, 0, 0.82);
+    letter-spacing: 0.3px;
+    margin: 0;
+    padding: 0;
+}
+
+.floating-physical {
+    font-size: 17px;
+    color: rgb(255, 107, 53);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+}
+
+.floating-crit {
+    font-size: 23px;
+    color: rgb(255, 68, 28);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Heavy.otf");
+    -unity-text-outline-width: 1.4px;
+    -unity-text-outline-color: rgba(18, 4, 2, 0.92);
+    text-shadow: 1.5px 2px 0 rgba(0, 0, 0, 0.88);
+    letter-spacing: 0.6px;
+}
+
+.floating-magic {
+    font-size: 17px;
+    color: rgb(155, 114, 255);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgba(8, 8, 28, 0.88);
+}
+
+.floating-true {
+    font-size: 20px;
+    color: rgb(255, 255, 255);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Heavy.otf");
+    -unity-text-outline-width: 1.9px;
+    -unity-text-outline-color: rgba(4, 6, 10, 0.98);
+}
+
+.floating-heal {
+    font-size: 17px;
+    color: rgb(56, 234, 98);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    -unity-text-outline-width: 1.5px;
+    -unity-text-outline-color: rgba(4, 22, 8, 0.96);
+}
+
+.floating-gold {
+    font-size: 17px;
+    color: rgb(255, 218, 56);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    -unity-text-outline-width: 1.5px;
+    -unity-text-outline-color: rgba(24, 16, 2, 0.98);
+}
+
+.floating-status {
+    font-size: 15px;
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Heavy.otf");
+    -unity-text-outline-width: 1.6px;
+    -unity-text-outline-color: rgba(6, 8, 12, 0.98);
+    letter-spacing: 1px;
+}
+
+/* Sảnh: danh sách phòng chiếm phần cao còn lại; hàng dưới kéo hai cột cao bằng nhau. */
+.fill-panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 120px;
+}
+
+.stretch-row {
+    align-items: stretch;
+}
+
+.side-column {
+    margin-left: 12px;
+}
+
+/* Màn đăng nhập: thẻ căn giữa màn hình, tên game lớn, dòng giới thiệu và gạch vàng. */
+.centered-screen {
+    justify-content: center;
+    align-items: center;
+}
+
+.login-card {
+    width: 520px;
+    max-width: 100%;
+}
+
+.brand {
+    font-size: 46px;
+    color: rgb(222, 192, 128);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    letter-spacing: 4px;
+    -unity-text-align: middle-center;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+
+.brand-tagline {
+    color: rgb(160, 155, 140);
+    -unity-text-align: middle-center;
+    margin-top: 4px;
+}
+
+.gold-divider {
+    height: 2px;
+    margin: 14px 80px 18px 80px;
+    background-color: rgb(170, 140, 80);
+}
+
+/* ===== HUD trong trận: chuẩn Hextech Magic UI Style Guide ===== */
+.hud-frame {
+    background-color: rgba(1, 10, 19, 0.94);
+    border-color: rgb(120, 90, 40);
+    border-top-color: rgb(200, 170, 110);
+    border-width: 2px;
+    border-radius: 3px;
+    padding: 5px 8px 6px 8px;
+    flex-shrink: 0;
+}
+
+.hud-stats-panel {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding: 6px 12px 4px 7px;
+    margin-right: 0;
+    margin-bottom: 0;
+    width: 100px;
+    height: 68px;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.hud-stat-row {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 1px;
+}
+
+.hud-stat-cell {
+    flex-direction: row;
+    align-items: center;
+    width: 39px;
+}
+
+.hud-stat-tag {
+    font-size: 8px;
+    color: rgb(160, 155, 140);
+    margin: 0 2px 0 0;
+    padding: 0;
+}
+
+.hud-stat-val {
+    font-size: 9.5px;
+    color: rgb(238, 230, 210);
+    -unity-font-definition: url("/Assets/Fonts/Riot/Spiegel-Bold.otf");
+    margin: 0;
+    padding: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+}
+
+.hud-portrait-circle {
+    width: 74px;
+    height: 74px;
+    border-radius: 37px;
+    background-color: rgb(4, 12, 22);
+    border-color: rgb(200, 170, 110);
+    border-width: 3px;
+    overflow: hidden;
+    align-items: center;
+    justify-content: center;
+}
+
+.hud-recall-button {
+    width: 32px;
+    height: 22px;
+    margin: 3px 0 0 4px;
+    padding: 0;
+    background-color: rgb(6, 36, 46);
+    border-color: rgb(10, 200, 185);
+    border-width: 1px;
+    border-radius: 2px;
+    color: rgb(160, 245, 240);
+    font-size: 11px;
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    -unity-text-align: middle-center;
+}
+
+.hud-recall-button:hover {
+    background-color: rgb(10, 68, 84);
+    border-color: rgb(150, 255, 248);
+    color: rgb(255, 255, 255);
+}
+
+.hud-tile {
+    background-color: rgb(3, 8, 14);
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-width: 1px;
+    border-color: rgb(148, 122, 66);
+}
+
+.hud-tile:hover .hud-tile-frame {
+    border-color: rgb(246, 228, 174);
+}
+
+.hud-tile--locked {
+    opacity: 0.38;
+}
+
+/* Khung viền phủ lên ô: trong suốt khi thường, sáng vàng khi chiêu đang chờ bấm lần hai. */
+.hud-tile-frame {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    border-width: 1.5px;
+    border-color: rgba(0, 0, 0, 0);
+}
+
+.hud-tile-frame--recast {
+    border-color: rgb(255, 226, 138);
+}
+
+.hud-cooldown {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(2, 6, 12, 0.72);
+}
+
+.hud-cooldown-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+    font-size: 16px;
+    color: rgb(255, 255, 255);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgba(0, 0, 0, 0.92);
+    text-shadow: 1px 1px 0 rgb(0, 0, 0);
+}
+
+/* Chữ phím siêu gọn 14x14px ép sát góc dưới-trái (0, 0) ô chiêu Q W E R D F chuẩn LMHT. */
+.hud-key {
+    position: absolute;
+    left: 0px;
+    bottom: 0px;
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+    font-size: 8px;
+    color: rgb(242, 234, 214);
+    background-color: rgba(10, 14, 20, 0.85);
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-top-color: rgba(148, 122, 66, 0.62);
+    border-right-color: rgba(148, 122, 66, 0.62);
+    border-top-right-radius: 1px;
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    text-shadow: 1px 1px 0 rgb(0, 0, 0);
+}
+
+/* Nút nâng chiêu: mũi tên vàng đồng khít 100% bề rộng ô chiêu 38px. */
+.hud-levelup {
+    width: 38px;
+    height: 14px;
+    margin: 0 0 2px 0;
+    padding: 0;
+    background-color: rgb(10, 34, 40);
+    border-color: rgb(212, 180, 102);
+    border-width: 1px;
+    border-radius: 0;
+    -unity-background-image-tint-color: rgb(255, 230, 146);
+}
+
+.hud-levelup:hover {
+    background-color: rgb(22, 76, 82);
+    border-color: rgb(255, 240, 182);
+}
+
+.hud-levelup:active {
+    translate: 0 1px;
+}
+
+.hud-pips {
+    flex-direction: row;
+    justify-content: center;
+    height: 5px;
+    margin-top: 2px;
+}
+
+.hud-pip {
+    width: 5px;
+    height: 3.5px;
+    border-radius: 0.5px;
+    margin: 0 1px;
+    background-color: rgb(8, 12, 16);
+    border-width: 0.5px;
+    border-color: rgb(38, 42, 48);
+}
+
+.hud-pip--on {
+    background-color: rgb(255, 202, 58);
+    border-color: rgb(255, 248, 196);
+}
+
+/* Thanh máu và thanh năng lượng: sát khung, đường nét viền chìm sắc gọn chuẩn LMHT. */
+.hud-bar {
+    background-color: rgb(2, 5, 8);
+    border-color: rgb(18, 22, 24);
+    border-top-color: rgb(12, 16, 18);
+    border-bottom-color: rgb(62, 54, 36);
+    border-width: 1px;
+    overflow: hidden;
+    margin-top: 2px;
+}
+
+.hud-bar-fill {
+    height: 100%;
+    border-top-width: 1.5px;
+    border-top-color: rgba(255, 255, 255, 0.28);
+}
+
+.hud-bar-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    -unity-text-align: middle-center;
+    font-size: 9.5px;
+    color: rgb(248, 244, 232);
+    -unity-font-definition: url("/Assets/Fonts/Riot/Spiegel-Bold.otf");
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.94);
+}
+
+.hud-level-badge {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 24px;
+    height: 24px;
+    border-radius: 12px;
+    background-color: rgb(4, 11, 20);
+    border-color: rgb(200, 170, 110);
+    border-width: 2px;
+    -unity-text-align: middle-center;
+    font-size: 12px;
+    color: rgb(244, 232, 196);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    padding: 0;
+    margin: 0;
+}
+
+.hud-gold-text {
+    font-size: 12px;
+    color: rgb(250, 214, 96);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0 0 0 4px;
+    padding: 0;
+    text-shadow: 1px 1px 0 rgb(0, 0, 0);
+}
+
+/* Hộp mô tả nổi Hextech (Spell Hover): nền xanh đen sâu, viền vàng kim, vạch chia Hextech. */
+.hud-tooltip {
+    position: absolute;
+    background-color: rgba(1, 10, 19, 0.96);
+    border-color: rgb(120, 90, 40);
+    border-top-color: rgb(200, 170, 110);
+    border-width: 2px;
+    border-radius: 3px;
+    padding: 10px 12px 11px 12px;
+    width: 326px;
+}
+
+.hud-tooltip-title {
+    font-size: 15px;
+    color: rgb(240, 214, 142);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0;
+    white-space: normal;
+}
+
+.hud-tooltip-meta {
+    font-size: 11px;
+    color: rgb(10, 200, 185);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 2px 0 0 0;
+}
+
+.hud-tooltip-divider {
+    height: 1px;
+    background-color: rgba(200, 170, 110, 0.45);
+    margin: 7px 0 6px 0;
+}
+
+.hud-tooltip-body {
+    font-size: 12px;
+    color: rgb(214, 212, 202);
+    white-space: normal;
+    margin: 0;
+}
+
+/* ===== Cửa hàng: cửa sổ viền vàng phủ giữa màn hình, chừa khung điều khiển ở đáy ===== */
+.shop-window {
+    position: absolute;
+    left: 150px;
+    right: 150px;
+    top: 28px;
+    bottom: 142px;
+    background-color: rgb(6, 11, 17);
+    border-color: rgb(92, 74, 40);
+    border-top-color: rgb(190, 160, 96);
+    border-width: 2px;
+    padding: 8px 12px 10px 12px;
+}
+
+.shop-title {
+    font-size: 18px;
+    color: rgb(222, 192, 128);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    letter-spacing: 2px;
+    margin: 0;
+}
+
+.shop-section-title {
+    font-size: 12px;
+    color: rgb(176, 160, 120);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    letter-spacing: 1px;
+    margin: 8px 0 4px 0;
+}
+
+.shop-card {
+    width: 82px;
+    margin: 0 6px 6px 0;
+    padding: 5px 3px 3px 3px;
+    align-items: center;
+    background-color: rgb(10, 16, 24);
+    border-color: rgb(40, 34, 22);
+    border-width: 1px;
+}
+
+.shop-card:hover {
+    border-color: rgb(190, 160, 96);
+}
+
+.shop-card--selected {
+    border-color: rgb(255, 226, 140);
+    background-color: rgb(24, 32, 40);
+}
+
+.shop-card--blocked {
+    opacity: 0.5;
+}
+
+.shop-card-name {
+    font-size: 10px;
+    color: rgb(214, 208, 190);
+    white-space: normal;
+    -unity-text-align: upper-center;
+    height: 26px;
+    margin: 3px 0 0 0;
+    padding: 0;
+}
+
+.shop-card-price {
+    font-size: 11px;
+    color: rgb(250, 214, 96);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0;
+    padding: 0;
+}
+
+.shop-detail {
+    width: 290px;
+    flex-shrink: 0;
+    margin-left: 10px;
+    padding: 10px 12px;
+    background-color: rgb(9, 15, 22);
+    border-color: rgb(46, 38, 22);
+    border-width: 1px;
+}
+
+.shop-stats {
+    font-size: 13px;
+    color: rgb(150, 214, 150);
+    white-space: normal;
+    margin: 10px 0 0 0;
+}
+
+.shop-bag {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top-width: 1px;
+    border-top-color: rgb(46, 38, 22);
+}
+
+/* Chat tổng trong trận (góc dưới trái): trong suốt tự nhiên không hộp viền cứng như LMHT gốc (Ảnh #4). */
+.match-chat-log {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding: 2px 4px;
+    margin-bottom: 4px;
+}
+
+.match-chat-text {
+    font-size: 11px;
+    margin: 0;
+    padding: 0;
+    -unity-font-definition: url("/Assets/Fonts/Riot/Spiegel-Regular.otf");
+    text-shadow: 1px 1px 0 rgb(0, 0, 0);
+}
+
+.match-chat-input {
+    margin: 0;
+}
+
+.match-chat-input .unity-base-text-field__input {
+    background-color: rgba(6, 11, 17, 0.94);
+    border-color: rgb(150, 122, 70);
+    border-width: 1px;
+    border-radius: 0;
+    color: rgb(244, 240, 226);
+    font-size: 13px;
+    padding: 4px 6px;
+    min-height: 26px;
+}
+
+/* Nút cửa hàng nhỏ trong khung đồ của HUD. */
+.hud-shop-button {
+    margin: 0;
+    padding: 1px 6px;
+    font-size: 11px;
+}
+
+/* Nút nhỏ của HUD (rời trận). */
+.hud-small-button {
+    padding: 4px 10px;
+    font-size: 12px;
+    margin: 0;
+}
+
+/* Dòng trạng thái ngay trên khung điều khiển: căn giữa, chữ vàng có bóng. */
+.hud-status-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 142px;
+    -unity-text-align: middle-center;
+    font-size: 20px;
+    color: rgb(250, 222, 140);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    text-shadow: 1px 2px 0 rgb(0, 0, 0);
+}
+
+/* Dải điểm góc trên phải: trong suốt sát góc chuẩn 1:1 ảnh LMHT. */
+.hud-topbar {
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(4, 11, 18, 0.72);
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-bottom-color: rgba(148, 120, 62, 0.56);
+    border-left-color: rgba(148, 120, 62, 0.42);
+    border-bottom-left-radius: 4px;
+    padding: 2px 10px 3px 10px;
+}
+
+.hud-topbar-text {
+    font-size: 11px;
+    color: rgb(238, 236, 226);
+    -unity-font-definition: url("/Assets/Fonts/Riot/Spiegel-Bold.otf");
+    margin: 0 0 0 8px;
+    padding: 0;
+    text-shadow: 1px 1.5px 1px rgba(0, 0, 0, 0.98);
+}
+
+.hud-leave-quiet {
+    width: 16px;
+    height: 16px;
+    margin: 0 0 0 4px;
+    padding: 0;
+    background-color: rgba(4, 10, 16, 0.35);
+    border-width: 0;
+    color: rgba(200, 196, 180, 0.55);
+    font-size: 9px;
+}
+
+.hud-leave-quiet:hover {
+    background-color: rgba(160, 36, 32, 0.88);
+    color: rgb(255, 255, 255);
+}
+
+/* Bản đồ nhỏ góc phải dưới: sát góc, phủ khung đồng điêu khắc chính hãng Riot (hud_minimap_frame). */
+.minimap {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 192px;
+    height: 192px;
+    padding: 10px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    overflow: visible;
+}
+
+.minimap-canvas {
+    width: 172px;
+    height: 172px;
+}
+
+/* Nút loa: kích thước chuẩn ngoài trận và thu siêu gọn 19px cạnh Minimap trong trận. */
+.volume-button {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    margin: 0;
+    background-color: rgba(8, 18, 34, 0.92);
+    border-color: rgb(150, 125, 75);
+    border-width: 1px;
+    border-radius: 3px;
+    -unity-background-scale-mode: scale-to-fit;
+    transition-property: background-color, border-color;
+    transition-duration: 0.12s;
+}
+
+.volume-button--mini {
+    width: 19px;
+    height: 19px;
+    background-color: rgba(6, 16, 22, 0.88);
+    border-color: rgb(124, 102, 58);
+    border-radius: 1px;
+}
+
+.volume-button:hover {
+    background-color: rgb(52, 44, 28);
+    border-color: rgb(225, 195, 130);
+}
+
+.volume-popover {
+    margin-top: 6px;
+    width: 268px;
+    padding: 10px 12px 8px 12px;
+    background-color: rgb(8, 18, 34);
+    border-color: rgb(78, 62, 34);
+    border-top-color: rgb(170, 140, 80);
+    border-width: 1px;
+    border-top-width: 2px;
+    border-radius: 4px;
+}
+
+.volume-title {
+    font-size: 13px;
+    letter-spacing: 1px;
+    color: rgb(200, 170, 110);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin-bottom: 6px;
+}
+
+.volume-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.volume-name {
+    width: 84px;
+    font-size: 13px;
+    color: rgb(240, 230, 210);
+}
+
+.volume-value {
+    width: 40px;
+    font-size: 12px;
+    color: rgb(160, 155, 140);
+    -unity-text-align: middle-right;
+}
+
+/* ===== Khung xem trước 5 kỹ năng trong Chọn Tướng (theo Riot Champion Abilities) ===== */
+.abilities-preview {
+    background-color: rgba(4, 12, 24, 0.90);
+    border-color: rgb(92, 74, 40);
+    border-top-color: rgb(200, 170, 110);
+    border-width: 1px;
+    border-top-width: 2px;
+    border-radius: 3px;
+    padding: 8px 10px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+.ability-preview-tile {
+    width: 44px;
+    height: 44px;
+    margin: 0 8px 0 0;
+    padding: 0;
+    background-color: rgb(2, 6, 12);
+    border-width: 2px;
+    border-color: rgb(74, 58, 28);
+    border-radius: 2px;
+}
+
+.ability-preview-tile:hover {
+    border-color: rgb(225, 195, 130);
+}
+
+.ability-preview-tile--active {
+    border-color: rgb(10, 200, 185);
+}
+
+.ability-preview-title {
+    font-size: 14px;
+    color: rgb(240, 214, 142);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 4px 0 2px 0;
+}
+
+.ability-preview-meta {
+    font-size: 11px;
+    color: rgb(10, 200, 185);
+    margin: 0 0 3px 0;
+}
+
+.ability-preview-body {
+    font-size: 12px;
+    color: rgb(210, 206, 194);
+    white-space: normal;
+    margin: 0;
+}
+
+/* ===== Màn hình Tải Trận (Loading Screen) chuẩn LMHT ===== */
+.loading-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgb(1, 8, 16);
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.loading-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+}
+
+.loading-card {
+    width: 270px;
+    height: 460px;
+    background-color: rgb(6, 14, 26);
+    border-width: 3px;
+    border-radius: 4px;
+    overflow: hidden;
+    justify-content: flex-end;
+}
+
+.loading-card--blue {
+    border-color: rgb(32, 168, 224);
+    border-top-color: rgb(200, 170, 110);
+}
+
+.loading-card--red {
+    border-color: rgb(214, 62, 54);
+    border-top-color: rgb(200, 170, 110);
+}
+
+.loading-card-footer {
+    background-color: rgba(1, 10, 19, 0.90);
+    border-top-width: 2px;
+    border-top-color: rgb(184, 152, 88);
+    padding: 10px 12px;
+    align-items: center;
+}
+
+.loading-champ-name {
+    font-size: 20px;
+    color: rgb(240, 222, 166);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    letter-spacing: 2px;
+    margin: 0;
+}
+
+.loading-player-name {
+    font-size: 13px;
+    color: rgb(172, 184, 198);
+    margin: 2px 0 6px 0;
+}
+
+.loading-vs {
+    font-size: 48px;
+    color: rgb(228, 196, 124);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0 38px;
+    letter-spacing: 4px;
+    text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9);
+}
+
+.loading-bar-track {
+    width: 580px;
+    height: 10px;
+    background-color: rgb(4, 12, 22);
+    border-width: 1px;
+    border-color: rgb(140, 112, 60);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.loading-bar-fill {
+    height: 100%;
+    background-color: rgb(10, 200, 185);
+}
+
+/* ===== Banner Chiến Thắng / Thất Bại (Victory / Defeat) chuẩn LMHT ===== */
+.victory-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(1, 8, 16, 0.76);
+    align-items: center;
+    justify-content: center;
+}
+
+.victory-emblem {
+    width: 560px;
+    padding: 34px 36px 28px 36px;
+    background-color: rgba(4, 14, 28, 0.96);
+    border-width: 3px;
+    border-radius: 6px;
+    align-items: center;
+}
+
+.victory-emblem--win {
+    border-color: rgb(214, 180, 108);
+    border-top-color: rgb(10, 214, 200);
+}
+
+.victory-emblem--loss {
+    border-color: rgb(186, 56, 48);
+    border-top-color: rgb(210, 140, 90);
+}
+
+.victory-title {
+    font-size: 56px;
+    letter-spacing: 6px;
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    -unity-text-align: middle-center;
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.95);
+    margin: 0 0 8px 0;
+}
+
+.victory-title--win {
+    color: rgb(88, 232, 232);
+}
+
+.victory-title--loss {
+    color: rgb(238, 78, 68);
+}
+
+.victory-subtitle {
+    font-size: 18px;
+    color: rgb(232, 212, 162);
+    -unity-text-align: middle-center;
+    margin: 0 0 22px 0;
+}
+
+.victory-continue {
+    font-size: 18px;
+    padding: 10px 44px;
+    background-color: rgb(10, 160, 152);
+    border-color: rgb(228, 198, 128);
+    border-width: 2px;
+    color: rgb(255, 255, 255);
+}
+
+.victory-continue:hover {
+    background-color: rgb(18, 204, 192);
+    border-color: rgb(255, 238, 184);
+}
+
+/* ===== Authentic Stepped League of Legends Bottom HUD (clarity_hudatlas) ===== */
+.hud-console {
+    flex-direction: row;
+    align-items: flex-end;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    padding: 0;
+}
+
+.hud-ability-frame {
+    flex-direction: column;
+    padding: 5px 8px 4px 19px;
+    min-width: 262px;
+    overflow: visible;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.hud-recall-orb {
+    width: 25px;
+    height: 25px;
+    margin: 2px 0 0 3px;
+    padding: 0;
+    border-radius: 13px;
+    border-width: 1px;
+    border-color: rgb(148, 122, 66);
+    background-color: rgb(4, 24, 30);
+    overflow: hidden;
+}
+
+.hud-recall-orb:hover {
+    border-color: rgb(238, 206, 128);
+    -unity-background-image-tint-color: rgb(255, 255, 255);
+}
+
+.hud-inventory-frame {
+    flex-direction: column;
+    padding: 6px 7px 4px 7px;
+    margin-left: -3px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.hud-shop-orb {
+    width: 20px;
+    height: 20px;
+    margin: 0 0 0 3px;
+    padding: 2.5px;
+    border-radius: 10px;
+    background-color: rgb(6, 28, 38);
+    border-width: 1px;
+    border-color: rgb(148, 120, 62);
+}
+
+.hud-shop-orb:hover {
+    background-color: rgb(12, 52, 66);
+    border-color: rgb(246, 218, 140);
+}
+
+.hud-gold-bar {
+    flex-direction: row;
+    align-items: center;
+    height: 20px;
+    margin-top: 2px;
+    padding: 0 5px;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.hud-right-wing {
+    width: 28px;
+    height: 54px;
+    margin-left: -2px;
+    background-color: rgba(4, 14, 20, 0.94);
+    border-width: 1.5px;
+    border-left-width: 0;
+    border-color: rgb(126, 102, 54);
+    border-top-right-radius: 3px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.hud-wing-val {
+    font-size: 9px;
+    color: rgb(210, 204, 186);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 2px 0 0 0;
+    padding: 0;
+}
+
+.hud-gold-bar:hover {
+    -unity-background-image-tint-color: rgb(255, 245, 210);
+}
+
+.hud-console-section {
+    flex-direction: column;
+    padding: 0 4px;
+}
+
+.hud-console-divider {
+    width: 1px;
+    height: 82px;
+    background-color: rgb(110, 86, 42);
+    margin: 0 6px;
+    align-self: center;
+}
+
+.hud-xp-vertical {
+    width: 6px;
+    height: 70px;
+    margin-right: 5px;
+    background-color: rgb(4, 10, 18);
+    border-width: 1px;
+    border-color: rgb(120, 92, 44);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.hud-bar-regen {
+    position: absolute;
+    right: 6px;
+    top: 0;
+    bottom: 0;
+    font-size: 10px;
+    color: rgb(182, 245, 196);
+    -unity-text-align: middle-right;
+    text-shadow: 1px 1px 0 rgb(0, 0, 0);
+    margin: 0;
+    padding: 0;
+}
+
+.hud-topbar-sep {
+    width: 1px;
+    height: 12px;
+    background-color: rgb(96, 76, 38);
+    margin: 0 8px;
+}
+
+/* ===== Target Frame (Khung Mục Tiêu góc trên trái thu gọn 210x68px chuẩn LMHT) ===== */
+.hud-target-frame {
+    position: absolute;
+    left: 10px;
+    top: 8px;
+    width: 210px;
+    min-height: 64px;
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 7px;
+    background-color: rgba(2, 12, 22, 0.94);
+    border-width: 1.5px;
+    border-color: rgb(156, 124, 62);
+    border-top-color: rgb(206, 174, 106);
+    border-radius: 3px;
+}
+
+.hud-target-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    border-width: 2px;
+    border-color: rgb(196, 162, 92);
+    background-color: rgb(6, 14, 24);
+    overflow: hidden;
+    align-items: center;
+    justify-content: center;
+    margin-right: 7px;
+    flex-shrink: 0;
+}
+
+.hud-target-name {
+    font-size: 11px;
+    color: rgb(242, 226, 178);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0 0 2px 0;
+    padding: 0;
+}
+
+.hud-target-stats {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    margin: 3px 0 0 0;
+    padding: 0;
+}
+
+.hud-target-stat-val {
+    font-size: 9.5px;
+    color: rgb(244, 240, 228);
+    -unity-font-definition: url("/Assets/Fonts/Riot/Spiegel-Bold.otf");
+    margin: 0 6px 0 0;
+    padding: 0;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.92);
+}
+
+/* ===== Biểu ngữ Thông báo Sự kiện Trung tâm (Top-Center Hextech Ribbon, chuẩn LMHT) ===== */
+.hud-event-banner {
+    position: absolute;
+    top: 72px;
+    align-self: center;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 18px 5px 8px;
+    background-color: rgba(4, 14, 26, 0.90);
+    border-top-width: 1.5px;
+    border-bottom-width: 1.5px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-top-color: rgb(216, 180, 102);
+    border-bottom-color: rgb(148, 118, 60);
+    border-left-color: rgba(216, 180, 102, 0.55);
+    border-right-color: rgba(216, 180, 102, 0.55);
+    border-radius: 3px;
+}
+
+.hud-event-portrait {
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    border-width: 2px;
+    border-color: rgb(224, 188, 108);
+    background-color: rgb(6, 14, 24);
+    overflow: hidden;
+    margin-right: 10px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.hud-event-text {
+    font-size: 14px;
+    color: rgb(252, 242, 214);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    letter-spacing: 0.6px;
+    text-shadow: 1px 1.5px 0 rgba(0, 0, 0, 0.96);
+    margin: 0;
+    padding: 0;
+}
+
+/* ===== Kill Feed góc trên phải ===== */
+.hud-killfeed-item {
+    background-color: rgba(2, 12, 24, 0.90);
+    border-width: 1px;
+    border-color: rgb(92, 74, 40);
+    border-left-width: 4px;
+    border-radius: 2px;
+    padding: 5px 10px;
+    margin-bottom: 5px;
+    max-width: 310px;
+}
+
+.hud-killfeed-text {
+    font-size: 12px;
+    color: rgb(244, 236, 218);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0;
+    white-space: normal;
+}
+
+/* ===== Phòng Tập thu gọn sát mép trái giữa màn hình (để góc trên-trái sạch 100% chuẩn LMHT) ===== */
+.hud-practice-panel {
+    position: absolute;
+    left: 0px;
+    top: 210px;
+    width: 126px;
+    padding: 4px 6px;
+    background-color: rgba(4, 12, 20, 0.78);
+    border-width: 1px;
+    border-left-width: 0;
+    border-color: rgba(124, 96, 44, 0.75);
+    border-top-right-radius: 3px;
+    border-bottom-right-radius: 3px;
+    opacity: 0.72;
+}
+
+.hud-practice-panel:hover {
+    opacity: 1.0;
+}
+
+.hud-collapse-btn {
+    width: 22px;
+    height: 20px;
+    padding: 0;
+    margin: 0;
+    font-size: 12px;
+    background-color: rgba(10, 32, 46, 0.9);
+    border-color: rgb(146, 118, 64);
+    color: rgb(240, 220, 168);
+}
+
+/* ===== Cửa hàng nâng cấp: Tìm kiếm & Phẩm cấp trang bị ===== */
+.shop-search {
+    width: 156px;
+    height: 24px;
+    margin: 0 8px 2px 0;
+}
+
+.shop-search > .unity-base-text-field__input {
+    background-color: rgb(3, 10, 20);
+    border-width: 1px;
+    border-color: rgb(132, 104, 52);
+    border-radius: 2px;
+    color: rgb(242, 232, 208);
+    font-size: 12px;
+    padding: 2px 6px;
+}
+
+.shop-search:focus > .unity-base-text-field__input {
+    border-color: rgb(10, 200, 185);
+}
+
+.shop-card--recommended {
+    border-color: rgb(18, 178, 168);
+    background-color: rgba(6, 30, 38, 0.88);
+}
+
+.shop-card--legendary {
+    border-color: rgb(204, 166, 84);
+}
+
+.shop-card--epic {
+    border-color: rgb(74, 128, 178);
+}
+
+.shop-card--consumable {
+    border-color: rgb(56, 148, 92);
+}
+
+/* ===== League Client (LCU) Sảnh Chờ ===== */
+.lcu-topbar {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 50px;
+    padding: 8px 14px;
+    margin-bottom: 10px;
+    background-color: rgba(1, 10, 19, 0.94);
+    border-bottom-width: 2px;
+    border-bottom-color: rgb(168, 136, 74);
+    border-radius: 3px;
+}
+
+.lcu-play-btn {
+    padding: 7px 22px;
+    margin: 0 16px 0 38px;
+    font-size: 15px;
+    letter-spacing: 2px;
+    flex-shrink: 0;
+    background-color: rgb(8, 124, 134);
+    border-width: 2px;
+    border-color: rgb(10, 206, 192);
+    color: rgb(255, 255, 255);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+}
+
+.lcu-play-btn:hover {
+    background-color: rgb(14, 164, 172);
+    border-color: rgb(182, 255, 248);
+}
+
+.lcu-brand {
+    font-size: 15px;
+    letter-spacing: 2px;
+    color: rgb(216, 186, 120);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0;
+}
+
+.lcu-online-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 5px;
+    background-color: rgb(42, 214, 104);
+    margin-right: 6px;
+}
+
+.lcu-user-text {
+    font-size: 13px;
+    color: rgb(236, 228, 208);
+    margin: 0 12px 0 0;
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+}
+
+.lcu-mode-card {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 10px;
+    padding: 12px 14px;
+    background-color: rgba(4, 14, 26, 0.90);
+    border-width: 1px;
+    border-color: rgb(110, 86, 44);
+    border-top-width: 2px;
+    border-top-color: rgb(196, 164, 96);
+    border-radius: 3px;
+}
+
+.lcu-mode-card--primary {
+    border-top-color: rgb(10, 206, 192);
+    background-color: rgba(4, 20, 32, 0.94);
+}
+
+.lcu-mode-title {
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: rgb(240, 216, 152);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0 0 4px 0;
+}
+
+.lcu-mode-desc {
+    font-size: 11px;
+    color: rgb(182, 190, 200);
+    white-space: normal;
+    margin: 0;
+    flex-grow: 1;
+}
+
+
+/* ===== Authentic League Client Party Lobby (matching Image #1) ===== */
+.lcu-shell {
+    flex-direction: row;
+    flex-grow: 1;
+    width: 100%;
+    height: 100%;
+}
+
+.lcu-main-col {
+    flex-direction: column;
+    flex-grow: 1;
+    height: 100%;
+}
+
+.lcu-nav-bar {
+    flex-direction: row;
+    align-items: center;
+    height: 58px;
+    padding: 0 14px;
+    background-color: rgba(2, 10, 18, 0.94);
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(62, 52, 34);
+    flex-shrink: 0;
+}
+
+.lcu-logo-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    background-color: rgb(8, 36, 56);
+    border-width: 2px;
+    border-color: rgb(206, 170, 92);
+    align-items: center;
+    justify-content: center;
+    margin-right: -8px;
+}
+
+.lcu-logo-letter {
+    font-size: 18px;
+    color: rgb(238, 206, 122);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-play-shield {
+    height: 32px;
+    padding: 0 22px 0 20px;
+    margin: 0 18px 0 0;
+    background-color: rgb(20, 38, 52);
+    border-width: 1.5px;
+    border-color: rgb(118, 138, 150);
+    border-radius: 3px;
+    color: rgb(236, 226, 202);
+    font-size: 13px;
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+}
+
+.lcu-play-shield:hover {
+    background-color: rgb(28, 58, 78);
+    border-color: rgb(206, 174, 100);
+}
+
+.lcu-nav-tab {
+    height: 56px;
+    padding: 0 14px;
+    margin: 0 2px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-bottom-width: 2px;
+    border-bottom-color: rgba(0, 0, 0, 0);
+    color: rgb(168, 160, 138);
+    font-size: 12px;
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+}
+
+.lcu-nav-tab:hover {
+    color: rgb(242, 232, 204);
+}
+
+.lcu-nav-tab--active {
+    color: rgb(246, 234, 198);
+    border-bottom-color: rgb(208, 172, 92);
+}
+
+.lcu-currency-col {
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 8px;
+    border-left-width: 1px;
+    border-left-color: rgb(42, 48, 56);
+}
+
+.lcu-currency-rp {
+    font-size: 11px;
+    color: rgb(238, 204, 108);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-currency-be {
+    font-size: 11px;
+    color: rgb(74, 210, 226);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-party-view {
+    flex-direction: column;
+    flex-grow: 1;
+    padding: 12px 18px 14px 18px;
+    justify-content: space-between;
+}
+
+.lcu-rooms-view {
+    flex-direction: column;
+    flex-grow: 1;
+    padding: 12px 18px;
+}
+
+.lcu-queue-bar {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 6px;
+}
+
+.lcu-queue-title {
+    font-size: 13px;
+    color: rgb(236, 224, 194);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-pill {
+    height: 24px;
+    padding: 0 10px;
+    margin-right: 6px;
+    background-color: rgba(12, 24, 36, 0.85);
+    border-width: 1px;
+    border-color: rgb(72, 64, 46);
+    border-radius: 3px;
+    color: rgb(184, 178, 160);
+    font-size: 11px;
+}
+
+.lcu-pill--active {
+    background-color: rgb(16, 54, 68);
+    border-color: rgb(206, 172, 92);
+    color: rgb(248, 236, 198);
+}
+
+.lcu-banners-row {
+    flex-direction: row;
+    flex-grow: 1;
+    justify-content: center;
+    align-items: stretch;
+    padding: 8px 0 14px 0;
+}
+
+.lcu-banner {
+    width: 176px;
+    margin: 0 7px;
+    border-width: 1.5px;
+    border-radius: 2px;
+    border-bottom-left-radius: 18px;
+    border-bottom-right-radius: 18px;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 10px 18px 10px;
+}
+
+.lcu-banner--empty {
+    background-color: rgba(8, 26, 40, 0.58);
+    border-color: rgba(42, 76, 98, 0.55);
+    justify-content: center;
+}
+
+.lcu-banner--empty:hover {
+    background-color: rgba(14, 42, 62, 0.72);
+    border-color: rgb(92, 168, 198);
+}
+
+.lcu-empty-ring {
+    width: 72px;
+    height: 72px;
+    border-radius: 36px;
+    border-width: 2px;
+    border-color: rgba(84, 186, 226, 0.72);
+    background-color: rgba(6, 22, 36, 0.55);
+    align-items: center;
+    justify-content: center;
+}
+
+.lcu-empty-plus {
+    font-size: 24px;
+    color: rgba(118, 206, 236, 0.72);
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-banner--host {
+    background-color: rgba(14, 16, 22, 0.92);
+    border-color: rgb(198, 158, 78);
+    border-bottom-width: 3px;
+    border-bottom-color: rgb(186, 56, 42);
+}
+
+.lcu-banner--ally {
+    background-color: rgba(16, 18, 24, 0.90);
+    border-color: rgb(174, 138, 68);
+    border-bottom-width: 3px;
+    border-bottom-color: rgb(156, 44, 40);
+}
+
+.lcu-crest-gold {
+    width: 96px;
+    height: 96px;
+    border-radius: 48px;
+    background-color: rgb(24, 18, 16);
+    border-width: 4px;
+    border-color: rgb(216, 174, 82);
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 6px;
+}
+
+.lcu-crest-crimson {
+    width: 96px;
+    height: 96px;
+    border-radius: 48px;
+    background-color: rgb(26, 14, 16);
+    border-width: 4px;
+    border-color: rgb(192, 52, 42);
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 6px;
+}
+
+.lcu-banner-avatar {
+    width: 78px;
+    height: 78px;
+    border-radius: 39px;
+    border-width: 2px;
+    border-color: rgb(236, 204, 126);
+    overflow: hidden;
+}
+
+.lcu-crest-gem {
+    position: absolute;
+    bottom: -6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    background-color: rgb(62, 134, 246);
+    border-width: 2px;
+    border-color: rgb(232, 204, 132);
+}
+
+.lcu-banner-name {
+    font-size: 14px;
+    color: rgb(244, 236, 214);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-banner-sub {
+    font-size: 11px;
+    color: rgb(158, 150, 130);
+    margin: 2px 0 12px 0;
+    padding: 0;
+}
+
+.lcu-token-row {
+    flex-direction: row;
+    justify-content: center;
+    margin-bottom: 14px;
+}
+
+.lcu-token {
+    width: 26px;
+    height: 26px;
+    border-radius: 13px;
+    margin: 0 4px;
+    background-color: rgba(24, 30, 38, 0.85);
+    border-width: 1.5px;
+    border-color: rgb(88, 78, 56);
+}
+
+.lcu-token--lit {
+    background-color: rgb(32, 54, 68);
+    border-color: rgb(212, 174, 92);
+}
+
+.lcu-banner-role {
+    font-size: 10px;
+    color: rgb(192, 172, 124);
+    margin-top: auto;
+    padding: 3px 8px;
+    background-color: rgba(6, 14, 22, 0.72);
+    border-width: 1px;
+    border-color: rgb(94, 78, 46);
+    border-radius: 2px;
+}
+
+.lcu-party-bottom {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 112px;
+    flex-shrink: 0;
+}
+
+.lcu-party-chat {
+    width: 256px;
+    height: 68px;
+    max-height: 68px;
+    margin: 0;
+    background-color: rgba(4, 12, 20, 0.50);
+    border-width: 0;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(88, 76, 52, 0.65);
+}
+
+.lcu-party-chat .chat-log {
+    min-height: 24px;
+    max-height: 28px;
+    height: 26px;
+    margin-bottom: 3px;
+}
+
+.lcu-find-wrap {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+
+.lcu-quit-orb {
+    width: 34px;
+    height: 34px;
+    border-radius: 17px;
+    margin: 0 10px 0 0;
+    padding: 0;
+    background-color: rgb(18, 28, 38);
+    border-width: 1.5px;
+    border-color: rgb(164, 134, 72);
+    color: rgb(228, 212, 172);
+    font-size: 13px;
+}
+
+.lcu-find-btn {
+    width: 210px;
+    height: 44px;
+    margin: 0;
+    padding: 0 24px;
+    background-color: rgb(16, 62, 78);
+    border-width: 2px;
+    border-color: rgb(10, 200, 185);
+    border-top-color: rgb(146, 240, 234);
+    border-radius: 22px;
+    color: rgb(246, 240, 220);
+    font-size: 15px;
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+}
+
+.lcu-find-btn:hover {
+    background-color: rgb(22, 92, 112);
+    border-color: rgb(236, 204, 120);
+}
+
+.lcu-mission-card {
+    width: 248px;
+    padding: 10px 12px;
+    background-color: rgba(6, 16, 26, 0.88);
+    border-width: 1px;
+    border-color: rgb(96, 80, 44);
+    border-radius: 3px;
+    margin-bottom: 6px;
+}
+
+.lcu-mission-head {
+    font-size: 10px;
+    color: rgb(206, 174, 98);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0 0 4px 0;
+    padding: 0;
+}
+
+.lcu-mission-body {
+    font-size: 11px;
+    color: rgb(210, 206, 192);
+    white-space: normal;
+    margin: 0;
+    padding: 0;
+}
+
+/* Right Social / Friends Sidebar (224px) */
+.lcu-social-col {
+    width: 224px;
+    height: 100%;
+    flex-direction: column;
+    background-color: rgba(2, 10, 18, 0.96);
+    border-left-width: 1px;
+    border-left-color: rgb(56, 48, 32);
+    flex-shrink: 0;
+}
+
+.lcu-social-me {
+    flex-direction: row;
+    align-items: center;
+    height: 58px;
+    padding: 0 12px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(42, 46, 54);
+}
+
+.lcu-social-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    border-width: 2px;
+    border-color: rgb(206, 170, 92);
+    overflow: hidden;
+}
+
+.lcu-social-lv {
+    position: absolute;
+    bottom: -2px;
+    left: 6px;
+    right: 6px;
+    font-size: 8px;
+    background-color: rgb(6, 12, 20);
+    color: rgb(236, 212, 146);
+    -unity-text-align: middle-center;
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-social-name {
+    font-size: 13px;
+    color: rgb(242, 234, 212);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-social-online {
+    font-size: 10px;
+    color: rgb(44, 216, 106);
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-social-status-box {
+    padding: 10px 12px;
+    background-color: rgba(12, 54, 72, 0.65);
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(42, 92, 114);
+}
+
+.lcu-social-status-head {
+    font-size: 11px;
+    color: rgb(160, 234, 242);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-social-status-sub {
+    font-size: 10px;
+    color: rgb(176, 194, 202);
+    margin: 2px 0 0 0;
+    padding: 0;
+}
+
+.lcu-social-section {
+    font-size: 11px;
+    color: rgb(164, 156, 134);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    padding: 10px 12px 4px 12px;
+    margin: 0;
+}
+
+.lcu-social-group {
+    font-size: 10px;
+    color: rgb(144, 140, 126);
+    padding: 6px 12px 4px 12px;
+    margin: 0;
+}
+
+.lcu-friend-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 12px;
+}
+
+.lcu-friend-row:hover {
+    background-color: rgba(30, 48, 64, 0.45);
+}
+
+.lcu-friend-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    border-width: 1.5px;
+    border-color: rgb(138, 114, 62);
+    overflow: hidden;
+}
+
+.lcu-friend-name {
+    font-size: 12px;
+    color: rgb(228, 222, 206);
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-friend-online {
+    font-size: 10px;
+    color: rgb(46, 204, 112);
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-friend-ingame {
+    font-size: 10px;
+    color: rgb(72, 186, 244);
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-social-footer {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px;
+    border-top-width: 1px;
+    border-top-color: rgb(40, 44, 52);
+}
+
+.lcu-age-badge {
+    padding: 2px 5px;
+    margin-right: 8px;
+    background-color: rgb(28, 34, 42);
+    border-width: 1px;
+    border-color: rgb(120, 114, 98);
+    color: rgb(212, 206, 190);
+    font-size: 10px;
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+}
+
+.lcu-ver-text {
+    font-size: 10px;
+    color: rgb(126, 128, 134);
+    margin: 0;
+    padding: 0;
+}
+
+.lcu-role-orb {
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    margin-left: 8px;
+    background-color: rgba(10, 22, 34, 0.90);
+    border-width: 1.5px;
+    border-color: rgb(144, 118, 66);
+    padding: 5px;
+}
+
+/* ===== Authentic League Buff Row perched directly above Passive/Q/W (24x24px thin dark border) ===== */
+.hud-buff-row {
+    position: absolute;
+    left: 16px;
+    top: -27px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.hud-buff-tile {
+    width: 24px;
+    height: 24px;
+    margin-right: 3px;
+    background-color: rgb(3, 9, 16);
+    border-width: 1px;
+    border-color: rgb(14, 18, 22);
+    overflow: hidden;
+}
+
+.hud-buff-tile--cyan {
+    border-color: rgba(196, 162, 92, 0.72);
+}
+
+.hud-buff-tile--debuff {
+    border-color: rgb(218, 44, 44);
+}
+
+/* ===== Authentic League Champion Portrait Strip above Minimap (official hud_ally_ring + hud_ult_orb) ===== */
+.minimap-portrait-strip {
+    position: absolute;
+    right: 4px;
+    top: -50px;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: flex-end;
+}
+
+.minimap-champ-card {
+    flex-direction: column;
+    align-items: center;
+    margin-left: 5px;
+    width: 38px;
+}
+
+.minimap-champ-ring {
+    width: 36px;
+    height: 36px;
+    overflow: visible;
+    align-items: center;
+    justify-content: center;
+}
+
+.minimap-champ-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.minimap-champ-ult {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    width: 11px;
+    height: 11px;
+}
+
+.minimap-champ-lv {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 14px;
+    height: 14px;
+    font-size: 9px;
+    color: rgb(246, 238, 210);
+    -unity-font-definition: url("/Assets/Fonts/Riot/BeaufortforLOL-Bold.otf");
+    -unity-text-align: middle-center;
+    text-shadow: 1px 1px 0 rgb(0, 0, 0);
+    margin: 0;
+    padding: 0;
+}
+
+.minimap-champ-bar {
+    width: 38px;
+    height: 4px;
+    margin-top: 1px;
+    background-color: rgb(6, 10, 14);
+    border-width: 1px;
+    border-color: rgb(16, 20, 24);
+    overflow: hidden;
+}
+
+.minimap-champ-res {
+    width: 38px;
+    height: 3px;
+    margin-top: 1px;
+    background-color: rgb(6, 10, 14);
+    overflow: hidden;
+}
+
+.minimap-util-cluster {
+    position: absolute;
+    left: -42px;
+    bottom: 2px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.minimap-util-btn {
+    width: 19px;
+    height: 19px;
+    margin-right: 2px;
+    background-color: rgba(4, 14, 22, 0.88);
+    padding: 0;
+}

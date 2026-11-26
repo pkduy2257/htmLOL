@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Thư viện luật chơi dùng chung. Unity 6 chỉ hiểu netstandard2.1 và C# 9, nên khóa đúng hai mức này. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Unity biên dịch không bật nullable, dấu ? trên kiểu tham chiếu sẽ thành cảnh báo bên đó. -->
+    <Nullable>disable</Nullable>
+    <RootNamespace>Moba.Simulation</RootNamespace>
+  </PropertyGroup>
+</Project>

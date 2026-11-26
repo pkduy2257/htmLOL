@@ -1,0 +1,5 @@
+{"name": "yasuo", "glb": ["D:/game model/yasuo.glb"], "height": 4.0, "yaw": 0, "canvas": [132, 132, 36],
+ "anims": {"idle": {"action": "Idle1_Raw", "frames": 4, "loop": true},
+           "walk": {"action": "Run1_Raw", "frames": 8, "loop": true},
+           "attack": {"action": "Attack1", "frames": 5, "loop": false},
+           "cast": {"action": "Spell1A", "frames": 4, "loop": false}}}

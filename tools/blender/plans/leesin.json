@@ -1,0 +1,5 @@
+{"name": "leesin", "glb": ["D:/game model/leesin.glb"], "height": 4.0, "yaw": 0, "canvas": [132, 132, 36],
+ "anims": {"idle": {"action": "Idle_Active", "frames": 4, "loop": true},
+           "walk": {"action": "Run_Base.ASU_LeeSin.anm", "frames": 8, "loop": true},
+           "attack": {"action": "Attack1", "frames": 5, "loop": false},
+           "cast": {"action": "Spell1", "frames": 4, "loop": false}}}

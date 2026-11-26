@@ -1,0 +1,107 @@
+[
+  {
+    "name": "spell_01",
+    "sourceStart": 1.06,
+    "sourceEnd": 2.72,
+    "seconds": 1.81,
+    "bytes": 115884
+  },
+  {
+    "name": "spell_02",
+    "sourceStart": 4.5,
+    "sourceEnd": 6.16,
+    "seconds": 1.81,
+    "bytes": 115884
+  },
+  {
+    "name": "spell_03",
+    "sourceStart": 6.52,
+    "sourceEnd": 8.28,
+    "seconds": 1.91,
+    "bytes": 122282
+  },
+  {
+    "name": "spell_04",
+    "sourceStart": 9.02,
+    "sourceEnd": 12.38,
+    "seconds": 3.51,
+    "bytes": 224684
+  },
+  {
+    "name": "spell_05",
+    "sourceStart": 13.6,
+    "sourceEnd": 16.76,
+    "seconds": 3.31,
+    "bytes": 211884
+  },
+  {
+    "name": "spell_06",
+    "sourceStart": 18.36,
+    "sourceEnd": 21.98,
+    "seconds": 3.77,
+    "bytes": 241324
+  },
+  {
+    "name": "spell_07",
+    "sourceStart": 23.6,
+    "sourceEnd": 25.08,
+    "seconds": 1.63,
+    "bytes": 104364
+  },
+  {
+    "name": "spell_08",
+    "sourceStart": 27.22,
+    "sourceEnd": 38.64,
+    "seconds": 11.57,
+    "bytes": 740524
+  },
+  {
+    "name": "spell_09",
+    "sourceStart": 40.06,
+    "sourceEnd": 43.32,
+    "seconds": 3.41,
+    "bytes": 218282
+  },
+  {
+    "name": "spell_10",
+    "sourceStart": 46.6,
+    "sourceEnd": 52.5,
+    "seconds": 6.05,
+    "bytes": 387242
+  },
+  {
+    "name": "spell_11",
+    "sourceStart": 54.82,
+    "sourceEnd": 60.88,
+    "seconds": 6.21,
+    "bytes": 397484
+  },
+  {
+    "name": "spell_12",
+    "sourceStart": 61.92,
+    "sourceEnd": 65.62,
+    "seconds": 3.85,
+    "bytes": 246444
+  },
+  {
+    "name": "spell_13",
+    "sourceStart": 67.2,
+    "sourceEnd": 70.98,
+    "seconds": 3.93,
+    "bytes": 251564
+  },
+  {
+    "name": "spell_14",
+    "sourceStart": 73.8,
+    "sourceEnd": 75.98,
+    "seconds": 2.33,
+    "bytes": 149164
+  },
+  {
+    "name": "spell_15",
+    "sourceStart": 78.82,
+    "sourceEnd": 81.04,
+    "seconds": 2.37,
+    "bytes": 151724
+  }
+]

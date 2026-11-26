@@ -1,0 +1,20 @@
+Tờ ảnh 9 khung hình của video kỹ năng chính thức (trang tướng trên leagueoflegends.com/vi-vn/champions/<tên>/), dùng đối chiếu hiệu ứng và hoạt ảnh.
+Tên tệp: <tướng>_<P|Q|W|E|R>.jpg; mỗi ô có nhãn thời điểm (giây) trong video. Chỉ dùng nội bộ để so với hiệu ứng pixel của game.
+Địa chỉ video: https://lol.dyn.riotcdn.net/x/videos/champion-abilities/<khóa 4 số>/ability_<khóa>_<P|Q|W|E|R>1.mp4 (Lee Sin 0064, Yasuo 0157, Zed 0238), 1056 x 720.
+Dựng lại: node tools/vfx-reference/video-sheet.mjs <địa chỉ video> <ảnh ra.png> --frames 9 --from 0.2 --to <giây> (cần Chrome cài trên máy).
+
+Lee Sin (0064): P Loạn Đả | Q Sóng Âm / Vô Ảnh Cước | W Hộ Thể / Kiên Định | E Địa Chấn / Dư Chấn | R Nộ Long Cước
+Yasuo (0157): P Đạo Của Lãng Khách | Q Bão Kiếm | W Tường Gió | E Quét Kiếm | R Trăng Trối
+Zed (0238): P Khinh Thường Kẻ Yếu | Q Phi Tiêu Sắc Lẻm | W Phân Thân Bóng Tối | E Đường Kiếm Bóng Tối | R Dấu Ấn Tử Thần
+
+Mô tả chính thức (tiếng Việt, từ trang tướng):
+Yasuo P: tăng tỉ lệ Chí mạng; tích lá chắn khi di chuyển, kích hoạt khi chịu sát thương từ tướng hoặc quái.
+Yasuo Q: đâm tới theo đường thẳng, trúng thì cộng dồn Tụ Bão; đủ 2 cộng dồn thì bắn lốc xoáy hất Lên Không; được coi như đòn đánh thường.
+Yasuo W: tường gió chặn đạn của kẻ địch trong 4 giây.
+Yasuo E: lướt xuyên qua mục tiêu gây sát thương phép, mỗi lần lướt tăng sát thương lần sau; không dùng lại lên cùng kẻ địch trong vài giây; dùng Bão Kiếm lúc lướt thì đánh hình tròn.
+Yasuo R: dịch chuyển tới tướng địch đang bị hất lên, gây sát thương vật lý và giữ mọi kẻ địch bị hất quanh đó trên không; hồi đầy Nhịp, xóa cộng dồn Tụ Bão; sau đó đòn chí mạng nhận nhiều Xuyên Giáp.
+Zed P: đòn đánh cơ bản gây thêm sát thương phép lên kẻ địch thấp máu, mỗi vài giây một lần lên tướng địch.
+Zed Q: Zed cùng phân thân xoáy kiếm về phía trước, gây sát thương lên đơn vị bị bay xuyên qua.
+Zed W: phân thân lướt tới trước rồi yên vị 5 giây và bắt chước chiêu Zed tung ra; tái kích hoạt để đổi chỗ với phân thân.
+Zed E: Zed cùng phân thân xoáy lưỡi kiếm bắn sóng năng lượng hắc ám; sóng của phân thân làm chậm.
+Zed R: để lại bóng rồi lướt tới tướng mục tiêu, khắc dấu ấn tử thần; sau 3 giây nổ gây một phần sát thương Zed đã gây khi dấu ấn còn hiệu lực; nếu mục tiêu chết thì đánh cắp một phần Sức mạnh Công kích.

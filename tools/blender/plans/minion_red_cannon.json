@@ -1,0 +1,31 @@
+{
+ "name": "minion_red_cannon",
+ "glb": [
+  "D:/game model/extras/minion_chaos_siege.glb"
+ ],
+ "height": 3.0,
+ "yaw": 0,
+ "canvas": [
+  120,
+  110,
+  30
+ ],
+ "anims": {
+  "idle": {
+   "action": "Idle1",
+   "frames": 2,
+   "loop": true
+  },
+  "walk": {
+   "action": "Run",
+   "frames": 4,
+   "loop": true
+  },
+  "attack": {
+   "action": "Attack1_BASE",
+   "frames": 3,
+   "loop": false
+  }
+ },
+ "pitch": -90.0
+}

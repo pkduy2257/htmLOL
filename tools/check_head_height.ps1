@@ -1,0 +1,1 @@
+Select-String -Path "d:\github-code\game test\client\MobaClient\Assets\Scripts\Match\*.cs" -Pattern "HeadHeight|HealthBar|CastBar|Column|Flurry" | Select-Object Path, LineNumber, Line | Format-Table -AutoSize

@@ -1,0 +1,23 @@
+{
+ "name": "tower_red",
+ "glb": [
+  "D:/game model/extras/turret_3.glb"
+ ],
+ "height": 15.0,
+ "yaw": 0,
+ "canvas": [
+  220,
+  300,
+  60
+ ],
+ "directions": 1,
+ "anims": {
+  "idle": {
+   "action": "Idle1_Base",
+   "frames": 1,
+   "loop": true
+  }
+ },
+ "hideMaterials": [],
+ "cutBelow": 0.0
+}

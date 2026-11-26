@@ -1,0 +1,1 @@
+Get-ChildItem "d:\github-code\game test\tools" -Recurse -File | Where-Object { $_.FullName -notlike "*extracted_riot*" -and $_.FullName -notlike "*node_modules*" } | Select-Object FullName, Length, LastWriteTime | Sort-Object LastWriteTime -Descending | Select-Object -First 40 | Format-Table -AutoSize

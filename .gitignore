@@ -1,0 +1,48 @@
+# .NET
+**/bin/
+**/obj/
+artifacts/
+TestResults/
+**/TestResults/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+.env
+.env.*
+**/appsettings.*.local.json
+*.log
+*.bak
+*.mdf
+*.ldf
+
+# Unity (dự án client/MobaClient)
+client/**/[Ll]ibrary/
+client/**/[Tt]emp/
+client/**/[Oo]bj/
+client/**/[Bb]uild/
+client/**/[Bb]uilds/
+client/**/[Ll]ogs/
+client/**/[Uu]ser[Ss]ettings/
+client/**/[Mm]emoryCaptures/
+client/**/*.csproj
+client/**/*.sln
+client/**/*.pidb.meta
+client/**/*.pdb.meta
+client/**/*.mdb.meta
+client/**/*.slnx
+
+# Archives & Server local wwwroot
+*.zip
+server/Moba.Server/wwwroot/
+
+# Raw reference & extraction assets (kept locally on disk, excluded from Git)
+SummonersRift/
+game model/
+game sound/
+video vfx/
+tools/extracted_riot/
+
+# Smoke test
+tools/smoke/node_modules/

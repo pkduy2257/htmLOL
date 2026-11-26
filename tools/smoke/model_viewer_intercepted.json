@@ -1,0 +1,18 @@
+[
+  {
+    "method": "GET",
+    "url": "https://modelviewer.lol/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5f51c54d8f40460"
+  },
+  {
+    "method": "GET",
+    "url": "https://modelviewer.lol/cdn-cgi/challenge-platform/h/b/scripts/jsd/f8df4d4a0cd6/main.js?ray=a5f51c54d8f40460"
+  },
+  {
+    "method": "GET",
+    "url": "https://cdn.modelviewer.lol/extras/models/nexus/0/model-compressed.wasm?c=1"
+  },
+  {
+    "method": "POST",
+    "url": "https://modelviewer.lol/cdn-cgi/challenge-platform/h/b/jsd/oneshot/f8df4d4a0cd6/0.8074811205857547:1795483527:MlSQ9uXC0Awx7w2_gYnr-HpJvjb2NKtGZKPg7fACBRU/a5f51c54d8f40460"
+  }
+]

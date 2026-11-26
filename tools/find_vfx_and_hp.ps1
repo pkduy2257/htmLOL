@@ -1,0 +1,1 @@
+Select-String -Path "d:\github-code\game test\client\MobaClient\Assets\Scripts\**\*.cs" -Pattern "Recall|Shield|Ring|Sparkle|SetHealthBar|HealthBar" | Select-Object Path, LineNumber, Line | Select-Object -First 35 | Format-Table -AutoSize

@@ -1,0 +1,10 @@
+@baseUrl = http://localhost:5080
+
+### Liveness: chỉ cần tiến trình server còn chạy
+GET {{baseUrl}}/health/live
+
+### Readiness: cần kết nối được SQL Server (database MobaWeb)
+GET {{baseUrl}}/health/ready
+
+### Kênh WebSocket: gọi bằng HTTP thường phải trả 400
+GET {{baseUrl}}/ws

@@ -1,0 +1,31 @@
+{
+ "name": "minion_red_caster",
+ "glb": [
+  "D:/game model/extras/minion_chaos_ranged.glb"
+ ],
+ "height": 2.2,
+ "yaw": 0,
+ "canvas": [
+  96,
+  96,
+  26
+ ],
+ "anims": {
+  "idle": {
+   "action": "Idle1",
+   "frames": 2,
+   "loop": true
+  },
+  "walk": {
+   "action": "Run",
+   "frames": 4,
+   "loop": true
+  },
+  "attack": {
+   "action": "Attack1",
+   "frames": 3,
+   "loop": false
+  }
+ },
+ "pitch": -90.0
+}

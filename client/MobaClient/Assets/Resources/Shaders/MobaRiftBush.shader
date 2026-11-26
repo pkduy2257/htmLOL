@@ -1,0 +1,207 @@
+// Authentic Riot Summoner's Rift interactive 3D brush shader (m115 / VertexDeform_inst) for URP (Refined v2):
+// - Matches exact deep-olive hand-painted Riot river & jungle reed palette
+// - Physical parting/bending deformation when champions, minions, clones, or Wards sit inside (_MobaBushActors)
+// - Natural warm vision illumination when own champion/allies enter + subtle crisp Hextech teal sheen when warded
+Shader "Moba/RiftBush"
+{
+    Properties
+    {
+        [MainTexture] _BaseMap("Bush Texture", 2D) = "white" {}
+        [MainColor] _BaseColor("Tint", Color) = (0.50, 0.60, 0.43, 1)
+        _ShadeColor("Shadow Tint", Color) = (0.22, 0.32, 0.34, 1)
+        _Cutoff("Alpha Cutoff", Range(0.0, 1.0)) = 0.22
+        _OpaqueMode("Hand-Painted Chunky Mode", Float) = 0
+    }
+
+    SubShader
+    {
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode" = "UniversalForward" }
+            Cull Off
+            ZWrite On
+
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fog
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            TEXTURE2D(_BaseMap);
+            SAMPLER(sampler_BaseMap);
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseMap_ST;
+                half4 _BaseColor;
+                half4 _ShadeColor;
+                half _Cutoff;
+                half _OpaqueMode;
+            CBUFFER_END
+
+            half4 _MobaAmbientSky;
+            half4 _MobaAmbientGround;
+
+            float4 _MobaBushActors[12];
+            int _MobaBushActorCount;
+
+            float4 _MobaBushVision[12];
+            int _MobaBushVisionCount;
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS : NORMAL;
+                float2 uv : TEXCOORD0;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 positionWS : TEXCOORD0;
+                float2 uv : TEXCOORD1;
+                half fogFactor : TEXCOORD2;
+                half3 interactData : TEXCOORD3; // x = bendAmount, y = visionReveal, z = wardReveal
+            };
+
+            Varyings Vert(Attributes input)
+            {
+                Varyings output;
+                float3 posWS = TransformObjectToWorld(input.positionOS.xyz);
+
+                float tipMask = saturate((input.uv.y - 0.08) * 1.15);
+                float bendMask = tipMask * tipMask;
+
+                float windPhase = _Time.y * 1.60 + posWS.x * 0.38 + posWS.z * 0.31;
+                float swayX = sin(windPhase) * 0.055 * tipMask;
+                float swayZ = cos(windPhase * 0.82 + 0.7) * 0.040 * tipMask;
+
+                float2 pushXZ = float2(0.0, 0.0);
+                float maxPush = 0.0;
+                int actorCount = min(_MobaBushActorCount, 12);
+                for (int i = 0; i < actorCount; i++)
+                {
+                    float4 actor = _MobaBushActors[i];
+                    float radius = max(actor.w, 0.001);
+                    float2 delta = posWS.xz - actor.xz;
+                    float dist = length(delta);
+                    if (dist < radius)
+                    {
+                        float t = 1.0 - (dist / radius);
+                        float smoothT = t * t * (3.0 - 2.0 * t);
+                        float2 dir = dist > 0.04
+                            ? (delta / dist)
+                            : normalize(float2(sin(posWS.x * 19.3 + posWS.z * 7.1), cos(posWS.z * 17.7 - posWS.x * 11.3)) + float2(0.001, 0.0));
+                        float rustle = 1.0 + sin(_Time.y * 13.0 + posWS.x * 4.2 + posWS.z * 3.7) * 0.12 * smoothT;
+                        pushXZ += dir * (smoothT * 1.12 * rustle);
+                        maxPush = max(maxPush, smoothT);
+                    }
+                }
+
+                float visionMask = 0.0;
+                float wardMask = 0.0;
+                int visionCount = min(_MobaBushVisionCount, 12);
+                for (int v = 0; v < visionCount; v++)
+                {
+                    float4 src = _MobaBushVision[v];
+                    float rad = abs(src.w);
+                    if (rad > 0.01)
+                    {
+                        float d = length(posWS.xz - src.xz);
+                        if (d < rad)
+                        {
+                            float vt = 1.0 - (d / rad);
+                            float smoothV = smoothstep(0.0, 1.0, vt);
+                            visionMask = max(visionMask, smoothV);
+                            if (src.w < 0.0)
+                            {
+                                wardMask = max(wardMask, smoothV);
+                            }
+                        }
+                    }
+                }
+
+                posWS.x += swayX + pushXZ.x * bendMask;
+                posWS.z += swayZ + pushXZ.y * bendMask;
+                posWS.y -= (maxPush * 0.45 + visionMask * 0.10) * bendMask;
+
+                output.positionWS = posWS;
+                output.positionCS = TransformWorldToHClip(posWS);
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                output.fogFactor = ComputeFogFactor(output.positionCS.z);
+                output.interactData = half3((half)maxPush, (half)visionMask, (half)wardMask);
+                return output;
+            }
+
+            half4 Frag(Varyings input) : SV_Target
+            {
+                half v = saturate(input.uv.y);
+                half3 albedo;
+                if (_OpaqueMode > 0.5h)
+                {
+                    // Hand-Painted Chunky Stylized Brush [ENV-02]: deep muted Summoner's Rift emerald-moss palette
+                    // (calibrated for URP linear/ACES lighting so tips never wash out bright cream/white!)
+                    half3 baseCol = half3(0.042h, 0.098h, 0.064h);
+                    half3 midCol = half3(0.095h, 0.195h, 0.102h);
+                    half3 tipCol = half3(0.195h, 0.315h, 0.138h);
+                    half edgeSoft = 0.88h + 0.12h * sin(saturate(input.uv.x) * 3.14159h);
+                    half3 grad = v < 0.54h ? lerp(baseCol, midCol, v / 0.54h) : lerp(midCol, tipCol, (v - 0.54h) / 0.46h);
+                    albedo = grad * edgeSoft;
+                }
+                else
+                {
+                    half4 texColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                    clip(texColor.a - _Cutoff);
+                    half3 rootTint = half3(0.32h, 0.42h, 0.34h);
+                    half3 midTint = half3(0.76h, 0.86h, 0.68h);
+                    half3 tipTint = half3(0.96h, 1.02h, 0.78h);
+                    half3 gradTint = v < 0.5h ? lerp(rootTint, midTint, v * 2.0h) : lerp(midTint, tipTint, (v - 0.5h) * 2.0h);
+                    albedo = texColor.rgb * _BaseColor.rgb * gradTint;
+                }
+
+                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
+                Light mainLight = GetMainLight(shadowCoord);
+                half shadowAtten = mainLight.shadowAttenuation;
+                // Soft Half-Lambert diffuse (zero harsh specular sparkle or sub-pixel noise)
+                half lit = lerp(0.54h, 1.0h, shadowAtten) * (0.76h + 0.24h * v);
+                half3 direct = lerp(_ShadeColor.rgb * 0.86h, half3(0.98h, 0.96h, 0.88h), lit) * mainLight.color;
+
+                half bendAmount = input.interactData.x;
+                half visionReveal = input.interactData.y;
+                half wardReveal = input.interactData.z;
+                half3 backlit = half3(0.08h, 0.13h, 0.04h) * (v * shadowAtten + bendAmount * 0.22h);
+
+                half3 ambient = lerp(_MobaAmbientGround.rgb, _MobaAmbientSky.rgb, 0.52h) * lerp(0.80h, 1.0h, shadowAtten);
+                half3 color = albedo * (direct + ambient + backlit);
+
+                // Tasteful vision reveal inside brush: crisp sunlit clarity when champion/ally enters, refined cyan-jade glow when warded
+                half revealLift = 1.0h + visionReveal * 0.24h + bendAmount * 0.10h;
+                color *= revealLift;
+                color += half3(0.04h, 0.12h, 0.15h) * (wardReveal * (0.35h + 0.65h * v));
+                color += half3(0.05h, 0.09h, 0.03h) * (visionReveal * (1.0h - wardReveal) * v);
+
+                #if defined(_ADDITIONAL_LIGHTS)
+                uint lightCount = GetAdditionalLightsCount();
+                for (uint li = 0u; li < lightCount; ++li)
+                {
+                    Light addLight = GetAdditionalLight(li, input.positionWS);
+                    color += albedo * addLight.color * (addLight.distanceAttenuation * 0.35h);
+                }
+                #endif
+
+                color = MixFog(color, input.fogFactor);
+                return half4(color, 1.0h);
+            }
+            ENDHLSL
+        }
+    }
+
+    FallBack "Hidden/Universal Render Pipeline/FallbackError"
+}
