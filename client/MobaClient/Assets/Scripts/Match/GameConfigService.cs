@@ -24,6 +24,7 @@ namespace Moba.Client.Match
             public bool use25DPhysicsSimulation = true;
             public bool useStep4HextechHudOverhaul = true;
             public bool enableF5HudReferenceOverlay = true;
+            public bool useStep5MutedBrushAndShallowRiver = true;
         }
 
         [Serializable]
@@ -71,12 +72,12 @@ namespace Moba.Client.Match
             public float riverShoreElevationY = -0.35f;
             public float riverCenterBedElevationY = -1.05f;
             public float waterPlaneElevationY = -0.72f;
-            public float maxWaterDepthMeters = 0.36f;
-            public float shorelineDepthFadeMeters = 0.45f;
+            public float maxWaterDepthMeters = 0.48f;
+            public float shorelineDepthFadeMeters = 0.55f;
             public string shallowColorHex = "#3A6E73";
             public string deepCenterColorHex = "#225055";
-            public float shallowAlpha = 0.22f;
-            public float centerMaxAlpha = 0.54f;
+            public float shallowAlpha = 0.16f;
+            public float centerMaxAlpha = 0.50f;
             public string causticsColorHex = "#7BD3D8";
             public float causticsAlpha = 0.18f;
             public float normalRippleStrength = 0.18f;
@@ -92,9 +93,9 @@ namespace Moba.Client.Match
             public float brushHeightMinMeters = 0.95f;
             public float brushHeightMaxMeters = 1.15f;
             public float clumpSpacingMaxMeters = 0.44f;
-            public string baseColorHex = "#1B3322";
-            public string midColorHex = "#395E2C";
-            public string tipColorHex = "#729B41";
+            public string baseColorHex = "#1C3121";
+            public string midColorHex = "#324E2B";
+            public string tipColorHex = "#4E6B38";
             public float windCyclePeriodSec = 4.0f;
             public float windMaxDisplacementMeters = 0.05f;
             public float championBendRadiusMeters = 1.45f;

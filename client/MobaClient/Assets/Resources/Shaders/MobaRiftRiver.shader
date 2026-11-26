@@ -14,8 +14,8 @@ Shader "Moba/RiftRiver"
         _CausticsTex("Riot River Caustics", 2D) = "black" {}
         _RippleTex("Riot River Ripples", 2D) = "black" {}
         _FoamTex("Riot River Foam", 2D) = "black" {}
-        _ShallowColor("Màu nước nông ven bờ", Color) = (0.227, 0.431, 0.451, 0.22)
-        _DeepColor("Màu nước sâu lòng sông", Color) = (0.133, 0.314, 0.333, 0.54)
+        _ShallowColor("Màu nước nông ven bờ", Color) = (0.227, 0.431, 0.451, 0.16)
+        _DeepColor("Màu nước sâu lòng sông", Color) = (0.133, 0.314, 0.333, 0.50)
         _FlowSpeed("Tốc độ dòng chảy", Float) = 0.055
     }
 
@@ -59,14 +59,14 @@ Shader "Moba/RiftRiver"
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                half4 color : COLOR; // r = normalized riverbed depth (0 at stone bank -> 1 in deep channel)
+                half4 color : COLOR; // r = normalized riverbed depth, g = topological open-edge feather softness
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
-                half depth : TEXCOORD1;
+                half2 depthAndEdge : TEXCOORD1; // x = depth, y = edgeSoft
                 half fogFactor : TEXCOORD2;
             };
 
@@ -76,7 +76,7 @@ Shader "Moba/RiftRiver"
                 float3 posWS = TransformObjectToWorld(input.positionOS.xyz);
                 output.positionWS = posWS;
                 output.positionCS = TransformWorldToHClip(posWS);
-                output.depth = input.color.r;
+                output.depthAndEdge = half2(input.color.r, input.color.g);
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
                 return output;
             }
@@ -110,15 +110,20 @@ Shader "Moba/RiftRiver"
                 float2 uvFoam = float2(streamU * 0.14 - t * 0.90, streamV * 0.16);
                 half foamTex = SAMPLE_TEXTURE2D(_FoamTex, sampler_FoamTex, uvFoam).r;
 
-                half depth = saturate(input.depth);
-                // Smooth shoreline feather fade [ENV-01]: alpha melts softly to 0.00 at wet soil bank (zero hard edge cut!)
-                half edgeFade = smoothstep(0.0h, 0.28h, depth);
-                half depthCurve = smoothstep(0.10h, 0.85h, depth);
+                half depth = saturate(input.depthAndEdge.x);
+                half edgeSoft = saturate(input.depthAndEdge.y);
+                // Zero-DepthTexture shoreline & mouth feathering [STEP-05]:
+                // Combines expanded riverbed depth ramp + topological open-edge softness + subtle organic flow perturbation
+                half shoreNoise = (waterA.r - 0.5h) * 0.14h + (waterB.g - 0.5h) * 0.08h;
+                half depthFade = smoothstep(0.0h, 0.48h, depth + shoreNoise * 0.22h);
+                half boundaryFade = smoothstep(0.0h, 0.72h, edgeSoft + shoreNoise * 0.26h);
+                half edgeFade = depthFade * boundaryFade;
+                half depthCurve = smoothstep(0.12h, 0.88h, depth);
                 half4 baseWater = lerp(_ShallowColor, _DeepColor, depthCurve);
 
-                // Subtle shoreline foam hugging only recessed shallow edge (depth 0.05..0.28)
-                half shoreBand = (1.0h - smoothstep(0.06h, 0.28h, depth)) * smoothstep(0.01h, 0.12h, depth);
-                half shoreFoam = saturate(shoreBand * (0.16h + foamTex * 0.54h));
+                // Recessed soft shoreline foam modulated by boundaryFade so open polygon borders never glow or hard-cut
+                half shoreBand = (1.0h - smoothstep(0.10h, 0.44h, depth)) * smoothstep(0.04h, 0.20h, depth);
+                half shoreFoam = saturate(shoreBand * (0.14h + foamTex * 0.46h)) * boundaryFade;
 
                 // Subtle concentric footstep wake rings when champions or minions wade near water
                 half actorWake = 0.0h;
@@ -152,10 +157,10 @@ Shader "Moba/RiftRiver"
                 half3 color = baseWater.rgb * (0.88h + 0.22h * shadow);
                 color += half3(0.482h, 0.827h, 0.847h) * (caustics * 0.26h * shallowFactor + waterFlow * 0.10h + ripple * 0.08h) * shadow;
                 color = lerp(color, _MobaAmbientSky.rgb * 1.12h, fresnel * 0.20h);
-                color = lerp(color, half3(0.80h, 0.92h, 0.94h) * (0.82h + 0.18h * shadow), saturate(shoreFoam * 0.42h + actorWake * 0.40h));
+                color = lerp(color, half3(0.76h, 0.88h, 0.90h) * (0.82h + 0.18h * shadow), saturate(shoreFoam * 0.24h + actorWake * 0.36h));
 
-                // Shallow translucent alpha (0.22 edge -> 0.54 center max) so sunlit gravel & stones clearly show through!
-                half alpha = saturate(baseWater.a * edgeFade + caustics * 0.14h * edgeFade * shallowFactor + shoreFoam * 0.22h + actorWake * 0.18h);
+                // Translucent shallow river alpha (0.16 edge -> 0.50 center max) melting seamlessly to 0.00 at every bank & mouth
+                half alpha = saturate(baseWater.a * edgeFade + caustics * 0.14h * edgeFade * shallowFactor + shoreFoam * 0.10h + actorWake * 0.16h * edgeFade);
                 color = MixFog(color, input.fogFactor);
                 return half4(color, alpha);
             }
