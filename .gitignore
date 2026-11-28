@@ -42,7 +42,12 @@ SummonersRift/
 game model/
 game sound/
 video vfx/
+tools/ref_lol/
 tools/extracted_riot/
+tools/*_riot_raw/
+tools/vfx_riot_raw/
+tools/audio_riot_raw/
+tools/.cache/
 
 # Smoke test
 tools/smoke/node_modules/

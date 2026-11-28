@@ -28,7 +28,7 @@ namespace Moba.Client.Tests
         }
 
         [Test]
-        public void TickClock_MotGiay_Chay30Nhip()
+        public void TickClock_OneSecond_RunsConfiguredTicksPerSecond()
         {
             TickClock clock = new TickClock(SimulationSettings.TicksPerSecond, SimulationSettings.MaxTicksPerAdvance);
 
@@ -38,7 +38,7 @@ namespace Moba.Client.Tests
                 totalTicks += clock.Advance(1.0 / 60);
             }
 
-            Assert.AreEqual(30, totalTicks);
+            Assert.AreEqual(SimulationSettings.TicksPerSecond, totalTicks);
         }
     }
 }

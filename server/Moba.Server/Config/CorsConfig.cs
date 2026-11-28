@@ -17,6 +17,7 @@ public static class CorsConfig
         CorsPolicyBuilder policyBuilder = new CorsPolicyBuilder(origins);
         policyBuilder.AllowAnyHeader();
         policyBuilder.AllowAnyMethod();
+        policyBuilder.WithExposedHeaders("Content-Length", "Content-Encoding");
         CorsPolicy policy = policyBuilder.Build();
 
         services.AddCors(options => options.AddPolicy(GameClientPolicy, policy));

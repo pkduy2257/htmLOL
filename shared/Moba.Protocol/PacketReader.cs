@@ -104,6 +104,11 @@ namespace Moba.Protocol
             return value;
         }
 
+        public short ReadInt16()
+        {
+            return (short)ReadUInt16();
+        }
+
         /// <summary>
         /// Đọc chuỗi UTF-8 do <see cref="PacketWriter.WriteString"/> ghi. Độ dài vượt giới hạn coi là gói hỏng.
         /// </summary>

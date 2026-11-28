@@ -22,9 +22,10 @@ public sealed class RealtimeConnectionHandler(
 {
     public async Task HandleAsync(WebSocket socket, CurrentPlayer player, CancellationToken ct)
     {
-        // Giả lập độ trễ chỉ để thử trên máy dev (Realtime:SimulatedLatencyMs); mặc định 0 là gửi ngay.
+        // Giả lập độ trễ + jitter chỉ để thử trên máy dev (Realtime:SimulatedLatencyMs / SimulatedJitterMs); mặc định 0 là gửi ngay.
         int simulatedLatencyMs = configuration.GetValue("Realtime:SimulatedLatencyMs", 0);
-        PlayerConnection connection = new PlayerConnection(player.UserId, player.UserName, socket, simulatedLatencyMs);
+        int simulatedJitterMs = configuration.GetValue("Realtime:SimulatedJitterMs", 0);
+        PlayerConnection connection = new PlayerConnection(player.UserId, player.UserName, socket, simulatedLatencyMs, simulatedJitterMs);
         hub.Register(connection);
         // Kết nối lại giữa trận: bỏ đếm giờ giữ chỗ và gửi lại thông tin trận để client dựng lại cảnh đấu.
         matchService.MarkConnected(player.UserId);

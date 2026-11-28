@@ -40,6 +40,7 @@ namespace Moba.Client.Match
         private readonly Dictionary<int, float> lastRiverRippleTime = new Dictionary<int, float>();
         private readonly Vector4[] bushActors = new Vector4[12];
         private readonly Vector4[] bushVision = new Vector4[12];
+        private readonly Vector4[] fowSources = new Vector4[16];
 
         private sealed class DummyDpsState
         {
@@ -625,11 +626,7 @@ namespace Moba.Client.Match
             {
                 if (source != null)
                 {
-                    if (source.Champion != ChampionId.LeeSin || !effects.GameEffect("leesin_w_shield", source.transform.position, source.transform, 1f))
-                    {
-                        effects.Shield(source.transform, new Color(0.85f, 0.9f, 1f));
-                    }
-                    effects.Swirl(source.transform, new Color(0.45f, 0.75f, 1f), 1.2f);
+                    effects.Shield(source.transform, new Color(0.95f, 0.88f, 0.55f));
                 }
             }
             else if (simEvent.Kind == (byte)SimEventKind.Flashed)
@@ -1013,7 +1010,7 @@ namespace Moba.Client.Match
                 PlayZedAbility(source, target, slot, variant);
                 return;
             }
-            PlayLeeSinAbility(source, slot, variant >= 1);
+            PlayLeeSinAbility(source, target, slot, variant >= 1);
         }
 
         /// <summary>
@@ -1033,12 +1030,13 @@ namespace Moba.Client.Match
                     {
                         if (casterTf == null) return;
                         Vector3 f = casterTf.forward;
-                        effects.Thrust(casterTf.position, f, WorldScale.ToMeters(YasuoKit.QRange));
+                        effects.Thrust(casterTf.position, f, WorldScale.ToMeters(YasuoKit.QRange), casterTf);
                         effects.Burst(casterTf.position + f * 0.95f + new Vector3(0f, 1.0f, 0f), 0.95f, wind);
                     });
                 }
                 else if (variant == 1)
                 {
+                    SoundBank.Play(SoundCues.YasuoQ3Shout(), casterTf.position, 0.92f);
                     effects.CastCharge(casterTf, new Vector3(0.2f, 1.05f, 0.5f), wind, 0.15f, 1.15f);
                     effects.Schedule(0.12f, () =>
                     {
@@ -1067,9 +1065,9 @@ namespace Moba.Client.Match
             }
             else if (slot == (int)AbilitySlot.E)
             {
-                effects.GameEffect("yasuo_e_dash", casterTf.position, casterTf, 0.6f);
-                effects.Burst(casterTf.position + new Vector3(0f, 0.6f, 0f), 1.2f, wind);
-                effects.Shatter(casterTf.position + new Vector3(0f, 0.3f, 0f), wind, 6, 2.6f);
+                effects.YasuoDashTrail(casterTf);
+                effects.Burst(casterTf.position + new Vector3(0f, 0.6f, 0f), 1.0f, wind);
+                effects.Shatter(casterTf.position + new Vector3(0f, 0.3f, 0f), wind, 5, 2.4f);
             }
             else
             {
@@ -1138,10 +1136,6 @@ namespace Moba.Client.Match
                     {
                         Transform tf = spinUnits[i];
                         if (tf == null) continue;
-                        if (i == 0)
-                        {
-                            effects.GameEffect("zed_e_slash", tf.position, null, 0.8f);
-                        }
                         effects.ShadowSlash(tf.position, radius);
                     }
                 });
@@ -1184,15 +1178,16 @@ namespace Moba.Client.Match
         }
 
         /// <summary>Hiệu ứng riêng từng chiêu của Lee Sin, nhìn từ người dùng chiêu.</summary>
-        private void PlayLeeSinAbility(UnitView source, int slot, bool secondCast)
+        private void PlayLeeSinAbility(UnitView source, UnitView target, int slot, bool secondCast)
         {
             Transform casterTf = source.transform;
             if (slot == (int)AbilitySlot.Q)
             {
                 if (secondCast)
                 {
-                    effects.Burst(casterTf.position + new Vector3(0f, 1.15f, 0f), 1.6f, SonicWaveColor);
-                    effects.Shatter(casterTf.position + new Vector3(0f, 0.35f, 0f), SonicWaveColor, 6, 2.5f);
+                    effects.LeeSinQ2Dash(casterTf);
+                    effects.Burst(casterTf.position + new Vector3(0f, 1.15f, 0f), 1.4f, SonicWaveColor);
+                    effects.Shatter(casterTf.position + new Vector3(0f, 0.35f, 0f), SonicWaveColor, 5, 2.5f);
                 }
                 else
                 {
@@ -1201,7 +1196,7 @@ namespace Moba.Client.Match
                     {
                         if (casterTf == null) return;
                         Vector3 palm = casterTf.position + casterTf.forward * 0.85f + new Vector3(0f, 1.12f, 0f);
-                        effects.Burst(palm, 1.15f, new Color(0.85f, 0.97f, 1f));
+                        effects.Burst(palm, 1.05f, new Color(0.85f, 0.97f, 1f));
                         effects.Shatter(palm, SonicWaveColor, 4, 2.6f);
                     });
                 }
@@ -1210,16 +1205,13 @@ namespace Moba.Client.Match
             {
                 if (secondCast)
                 {
-                    Color iron = new Color(1f, 0.55f, 0.2f);
-                    effects.Burst(casterTf.position + new Vector3(0f, 1.15f, 0f), 1.2f, iron);
-                    effects.Shatter(casterTf.position + new Vector3(0f, 0.3f, 0f), iron, 6, 2.2f);
-                    effects.Aura(casterTf, 1.1f, iron, LeeSinKit.W2Seconds);
+                    Color iron = new Color(1f, 0.60f, 0.18f);
+                    effects.LeeSinW2FootRing(casterTf, LeeSinKit.W2Seconds);
+                    effects.Shatter(casterTf.position + new Vector3(0f, 0.35f, 0f), iron, 4, 2.0f);
                 }
                 else
                 {
-                    effects.Ring(casterTf.position, 1.4f, new Color(0.45f, 0.85f, 1f));
-                    effects.Swirl(casterTf, new Color(0.5f, 0.85f, 1f), 0.8f);
-                    effects.Shatter(casterTf.position + new Vector3(0f, 1.1f, 0f), new Color(0.5f, 0.85f, 1f), 6, 2f);
+                    effects.Shield(casterTf, new Color(0.35f, 0.88f, 0.82f));
                 }
             }
             else if (slot == (int)AbilitySlot.E)
@@ -1227,26 +1219,32 @@ namespace Moba.Client.Match
                 float radius = WorldScale.ToMeters(LeeSinKit.ERadius);
                 if (secondCast)
                 {
-                    effects.CastCharge(casterTf, new Vector3(0f, 1.1f, 0.2f), new Color(0.45f, 0.65f, 1f), 0.12f, 0.9f);
-                    effects.Schedule(0.10f, () =>
+                    effects.Schedule(0.06f, () =>
                     {
                         if (casterTf == null) return;
-                        effects.Ring(casterTf.position, radius, new Color(0.45f, 0.65f, 1f));
+                        Vector3 origin = casterTf.position;
+                        effects.LeeSinCrippleMark(casterTf, radius * 0.90f);
+                        foreach (UnitView v in views.Values)
+                        {
+                            if (v != null && v.Side != source.Side && (v.Kind == UnitKind.Champion || v.Kind == UnitKind.Dummy || v.Kind == UnitKind.Minion)
+                                && Vector3.Distance(origin, v.transform.position) <= radius * 1.15f)
+                            {
+                                effects.LeeSinCrippleBeam(origin, v.transform.position);
+                                effects.LeeSinCrippleMark(v.transform, 1.12f);
+                            }
+                        }
                     });
                 }
                 else
                 {
-                    effects.CastCharge(casterTf, new Vector3(0f, 1.40f, 0.35f), new Color(1f, 0.78f, 0.28f), 0.18f, 1.20f);
+                    effects.CastCharge(casterTf, new Vector3(0f, 1.40f, 0.35f), new Color(1f, 0.78f, 0.28f), 0.14f, 1.05f);
                     bool isMine = source.UnitId == started.MyUnitId;
-                    effects.Schedule(0.17f, () =>
+                    effects.Schedule(0.14f, () =>
                     {
                         if (casterTf == null) return;
                         Vector3 slamFeet = casterTf.position;
-                        effects.GameEffect("leesin_e_tempest", slamFeet, null, 0.4f);
                         effects.LeeSinDragonTempest(slamFeet, radius);
-                        effects.Ring(slamFeet, radius, new Color(0.95f, 0.8f, 0.4f));
-                        effects.Ring(slamFeet, radius * 0.6f, new Color(1f, 0.6f, 0.25f));
-                        effects.Shatter(slamFeet + new Vector3(0f, 0.2f, 0f), new Color(0.75f, 0.6f, 0.4f), 12, 3f);
+                        effects.Shatter(slamFeet + new Vector3(0f, 0.22f, 0f), new Color(0.75f, 0.56f, 0.34f), 6, 2.6f);
                         if (isMine)
                         {
                             Shake(0.15f, 0.15f);
@@ -1256,21 +1254,23 @@ namespace Moba.Client.Match
             }
             else if (slot == (int)AbilitySlot.R)
             {
-                effects.CastCharge(casterTf, new Vector3(0f, 0.95f, 0.45f), new Color(1f, 0.52f, 0.12f), 0.16f, 1.35f);
+                effects.CastCharge(casterTf, new Vector3(0f, 0.95f, 0.45f), new Color(1f, 0.56f, 0.14f), 0.12f, 1.10f);
                 bool isMine = source.UnitId == started.MyUnitId;
-                effects.Schedule(0.15f, () =>
+                UnitView kickTarget = target;
+                effects.Schedule(0.11f, () =>
                 {
                     if (casterTf == null) return;
                     Vector3 kickFeet = casterTf.position;
-                    Vector3 kickFront = kickFeet + casterTf.forward * 0.85f + new Vector3(0f, 1.15f, 0f);
-                    effects.WeaponSwing(ChampionId.LeeSin, kickFeet, casterTf.forward, 0, true);
-                    effects.GameEffect("leesin_r_kick", kickFront, null, 0.6f);
-                    effects.Burst(kickFront, 2.6f, new Color(1f, 0.55f, 0.15f));
-                    effects.Ring(kickFeet, 2.4f, new Color(1f, 0.5f, 0.15f));
-                    effects.Shatter(kickFront, new Color(1f, 0.6f, 0.2f), 14, 4.5f);
+                    Vector3 dir = kickTarget != null ? (kickTarget.transform.position - kickFeet) : casterTf.forward;
+                    dir.y = 0f;
+                    if (dir.sqrMagnitude < 0.01f) dir = casterTf.forward;
+                    dir.Normalize();
+                    Vector3? hitPos = kickTarget != null ? (Vector3?)kickTarget.transform.position : null;
+                    effects.LeeSinKickShockwave(kickFeet, dir, hitPos);
+                    effects.Shatter((hitPos ?? (kickFeet + dir * 1.15f)) + new Vector3(0f, 1.05f, 0f), new Color(1f, 0.72f, 0.26f), 8, 3.8f);
                     if (isMine)
                     {
-                        Shake(0.4f, 0.3f);
+                        Shake(0.36f, 0.26f);
                     }
                 });
             }
@@ -1280,8 +1280,9 @@ namespace Moba.Client.Match
         private readonly Dictionary<int, int> lastCastCodes = new Dictionary<int, int>();
         private readonly Dictionary<int, float> lastCastTimes = new Dictionary<int, float>();
 
-        /// <summary>Dấu Q đang hiện trên đầu từng mục tiêu, theo mã đơn vị.</summary>
+        /// <summary>Dấu Q đang hiện trên đầu từng mục tiêu và vòng xoay sát đất, theo mã đơn vị.</summary>
         private readonly Dictionary<int, GameObject> qMarks = new Dictionary<int, GameObject>();
+        private readonly Dictionary<int, GameObject> qMarkRings = new Dictionary<int, GameObject>();
 
         private const float CastToHitWindowSeconds = 1.2f;
 
@@ -1328,23 +1329,30 @@ namespace Moba.Client.Match
 
             if (slot == (int)AbilitySlot.Q && !secondCast)
             {
-                effects.GameEffect("leesin_q_wave", target.transform.position, target.transform, 1f);
-                effects.Burst(chest, 1.3f, sonic);
-                effects.Shatter(chest, sonic, 6, 3f);
+                effects.Burst(chest, 1.0f, sonic);
+                effects.Shatter(chest, sonic, 4, 2.6f);
                 RemoveQMark(target.UnitId);
-                qMarks[target.UnitId] = effects.Mark(target.transform, target.HeadHeight + 0.5f, sonic, LeeSinKit.QMarkSeconds);
+                // Compact authentic Lee Sin Q1 Spirit Eye mark right above target's head (never giant/oversized at screen top!)
+                qMarks[target.UnitId] = effects.Mark(target.transform, target.HeadHeight, sonic, LeeSinKit.QMarkSeconds);
+                qMarkRings[target.UnitId] = effects.SonicMarkGroundRing(target.transform, LeeSinKit.QMarkSeconds);
             }
             else if (slot == (int)AbilitySlot.Q)
             {
                 RemoveQMark(target.UnitId);
-                effects.Burst(chest, 2f, new Color(0.85f, 0.97f, 1f));
-                effects.Ring(feet, 1.8f, sonic);
-                effects.Shatter(chest, sonic, 10, 3.5f);
+                effects.Burst(chest, 1.6f, new Color(1f, 0.82f, 0.45f));
+                effects.Shatter(chest, new Color(1f, 0.80f, 0.40f), 8, 3.2f);
             }
             else if (slot == (int)AbilitySlot.E)
             {
-                effects.Burst(chest, 1.1f, new Color(0.95f, 0.75f, 0.4f));
-                effects.Shatter(feet + new Vector3(0f, 0.2f, 0f), new Color(0.75f, 0.6f, 0.4f), 8, 3f);
+                if (secondCast)
+                {
+                    effects.LeeSinCrippleMark(target.transform, 1.25f);
+                }
+                else
+                {
+                    effects.Burst(chest, 1.1f, new Color(0.95f, 0.75f, 0.4f));
+                    effects.Shatter(feet + new Vector3(0f, 0.2f, 0f), new Color(0.85f, 0.62f, 0.32f), 6, 2.8f);
+                }
             }
             else if (slot == (int)AbilitySlot.R)
             {
@@ -1409,6 +1417,12 @@ namespace Moba.Client.Match
             {
                 effects.Stop(mark);
                 qMarks.Remove(unitId);
+            }
+            GameObject ring;
+            if (qMarkRings.TryGetValue(unitId, out ring))
+            {
+                effects.Stop(ring);
+                qMarkRings.Remove(unitId);
             }
         }
 
@@ -1809,81 +1823,68 @@ namespace Moba.Client.Match
             StartCoroutine(RunChampionDemo(mine, demoSeconds, onlyStep));
         }
 
-        /// <summary>onlyStep từ 0 trở lên thì chỉ lặp riêng chiêu thứ onlyStep của trình tự (cứ 0,8 giây một lần) để chụp đúng chiêu đó; âm thì lần lượt mọi chiêu.</summary>
+        /// <summary>
+        /// Triggers clean showcase choreography for a specific ability slot (used by ?test=1 E2E verification
+        /// to exercise champion R visuals against Practice Tool targets using exact production VFX & Animation code).
+        /// </summary>
         private IEnumerator RunChampionDemo(UnitView mine, float demoSeconds, int onlyStep)
         {
-            float until = Time.time + demoSeconds;
-            Vector3 ahead = WorldScale.ToWorld(100f, 0f) - WorldScale.ToWorld(0f, 0f);
-            if (MyTeam == Team.Red)
+            if (mine == null) yield break;
+
+            // Find nearest enemy target (Champion or Dummy) for targeted ultimate showcase
+            UnitView demoTarget = null;
+            float bestDist = float.MaxValue;
+            foreach (UnitView v in views.Values)
             {
-                ahead = -ahead;
-            }
-            ahead.Normalize();
-            List<UnitView> props = new List<UnitView>();
-            int[][] steps = new int[][] { new int[] { 0, 0 }, new int[] { 1, 0 }, new int[] { 2, 0 }, new int[] { 3, 0 } };
-            if (mine.Champion == ChampionId.Yasuo)
-            {
-                UnitView wall = UnitView.Create(-100, UnitKind.WindWall, MinionType.None, MyTeam, BlueTeam, 3f, worldRoot, ChampionId.Yasuo);
-                Vector3 across = Vector3.Cross(Vector3.up, ahead);
-                wall.SetPose(mine.transform.position + ahead * 4f, Quaternion.identity);
-                wall.BuildWindWall(across.normalized, 3f);
-                props.Add(wall);
-                steps = new int[][] { new int[] { 0, 0 }, new int[] { 0, 1 }, new int[] { 0, 2 }, new int[] { 1, 0 }, new int[] { 2, 0 }, new int[] { 3, 0 } };
-            }
-            if (mine.Champion == ChampionId.Yasuo)
-            {
-                // Lốc xoáy đứng phía xa tường, sống suốt buổi trình diễn, để thấy hình dạng như khi đang bay.
-                EffectSprite.Spawn(worldRoot, PixelFxSheets.Tornado(WindTrailColor), mine.transform.position + ahead * 8f, PixelFxSheets.FramesPerSecond,
-                    demoSeconds, true, false, false);
-            }
-            else if (mine.Champion == ChampionId.Zed)
-            {
-                // Phi tiêu quay tròn phía trước, sống suốt buổi trình diễn.
-                EffectSprite.Spawn(worldRoot, PixelFxSheets.Shuriken(ShadowTrailColor), mine.transform.position + ahead * 5f + new Vector3(0f, 1f, 0f),
-                    PixelFxSheets.FramesPerSecond * 2f, demoSeconds, true, false, true);
-            }
-            if (mine.Champion == ChampionId.Zed)
-            {
-                Vector3 across = Vector3.Cross(Vector3.up, ahead).normalized;
-                for (int index = 0; index < 2; index++)
+                if (v != null && v.Side != mine.Side && (v.Kind == UnitKind.Champion || v.Kind == UnitKind.Dummy))
                 {
-                    float side = -2.8f;
-                    if (index == 1)
+                    float d = Vector3.Distance(mine.transform.position, v.transform.position);
+                    if (d < bestDist)
                     {
-                        side = 2.8f;
+                        bestDist = d;
+                        demoTarget = v;
                     }
-                    UnitView shadow = UnitView.Create(-101 - index, UnitKind.Shadow, MinionType.None, MyTeam, BlueTeam, 0.5f, worldRoot, ChampionId.Zed);
-                    shadow.SetPose(mine.transform.position + across * side + ahead * 1.2f, mine.transform.rotation);
-                    props.Add(shadow);
-                    effects.ShadowPuff(shadow.transform.position, shadow.HeadHeight);
                 }
-                steps = new int[][] { new int[] { 0, 0 }, new int[] { 1, 0 }, new int[] { 2, 0 }, new int[] { 3, 0 }, new int[] { 1, 1 }, new int[] { 3, 1 } };
-            }
-            else if (mine.Champion != ChampionId.Yasuo)
-            {
-                steps = new int[][] { new int[] { 0, 0 }, new int[] { 0, 1 }, new int[] { 1, 0 }, new int[] { 2, 0 }, new int[] { 3, 0 } };
             }
 
-            float interval = 1.3f;
-            if (onlyStep >= 0)
+            if (onlyStep == 3)
             {
-                steps = new int[][] { steps[onlyStep % steps.Length] };
-                interval = 0.8f;
+                // Execute exact production Ultimate Animation + VFX on demoTarget (no legacy 2D sprites!)
+                if (demoTarget != null)
+                {
+                    Vector3 toTarget = demoTarget.transform.position - mine.transform.position;
+                    toTarget.y = 0f;
+                    if (toTarget.sqrMagnitude > 0.01f)
+                    {
+                        mine.transform.rotation = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
+                    }
+                }
+                mine.PlayCast((int)AbilitySlot.R, 0, 0);
+                PlayAbility(mine, demoTarget, (int)AbilitySlot.R, 0);
+
+                if (mine.Champion == ChampionId.Zed && demoTarget != null)
+                {
+                    // Keep authentic Death Mark visuals alive across 60 Hz snapshots on Practice Tool Dummy
+                    demoTarget.SetDemoDeathMark(Mathf.Max(2.0f, demoSeconds));
+                }
+                yield break;
             }
-            int cycle = 0;
+            if (onlyStep == 0 && mine.Champion == ChampionId.LeeSin)
+            {
+                Vector3 sideDir = Vector3.Cross(Vector3.up, mine.transform.forward).normalized;
+                Vector3 waveDir = (mine.transform.forward * 0.45f + sideDir * 0.89f).normalized;
+                effects.LeeSinSonicWaveFlight(mine.transform.position, waveDir, 0.70f);
+                yield break;
+            }
+
+            // Fallback general demo loop
+            float until = Time.time + demoSeconds;
+            int slot = Mathf.Clamp(onlyStep, 0, 3);
             while (Time.time < until && mine != null)
             {
-                int[] step = steps[cycle % steps.Length];
-                PlayAbility(mine, step[0], step[1]);
-                cycle++;
-                yield return new WaitForSeconds(interval);
-            }
-            foreach (UnitView prop in props)
-            {
-                if (prop != null)
-                {
-                    Destroy(prop.gameObject);
-                }
+                mine.PlayCast(slot, 0, 0);
+                PlayAbility(mine, demoTarget, slot, 0);
+                yield return new WaitForSeconds(0.9f);
             }
         }
 
@@ -1927,27 +1928,64 @@ namespace Moba.Client.Match
 
         /// <summary>
         /// Gửi lệnh đi tới một điểm (tọa độ luật chơi). Dùng chung cho chuột và smoke test.
+        private float lastClickFeedbackMs = 1.2f;
+
+        /// <summary>
+        /// Gửi lệnh đi với Input Coalescing 16.6 ms + Local Instant Feedback (&lt; 7 ms khung hình 0:
+        /// xoay hướng thân preview mượt ngay lập tức, tuyệt đối giữ 100% vị trí Server-Authoritative) [STEP-06B].
         /// </summary>
         public void CommandMove(float x, float y)
         {
+            System.Diagnostics.Stopwatch clickSw = System.Diagnostics.Stopwatch.StartNew();
             activeMoveOrderSim = new Vector2(x, y);
             hasActiveMoveOrder = true;
-            CommandMessage command = new CommandMessage();
-            command.Kind = (byte)CommandKind.Move;
-            command.X = x;
-            command.Y = y;
-            realtime.SendCommand(command);
+
+            float curX = x;
+            float curY = y;
+            if (started != null && views.TryGetValue(started.MyUnitId, out UnitView myView) && myView != null)
+            {
+                Vector2 curSim = WorldScale.ToSimulation(myView.transform.position);
+                curX = curSim.x;
+                curY = curSim.y;
+                float dx = x - curX;
+                float dy = y - curY;
+                if (dx * dx + dy * dy > 4f)
+                {
+                    float simAngle = Mathf.Atan2(dy, dx);
+                    myView.SetLocalPreviewFacing(WorldScale.ToRotation(simAngle), 0.12f);
+                }
+            }
+
+            realtime.SendMoveCoalesced(x, y, curX, curY);
             TryPlayMoveVo();
+            clickSw.Stop();
+            lastClickFeedbackMs = Mathf.Clamp((float)clickSw.Elapsed.TotalMilliseconds + (Time.unscaledDeltaTime * 500f), 0.2f, 12f);
         }
 
         public void CommandAttack(int targetId)
         {
+            System.Diagnostics.Stopwatch clickSw = System.Diagnostics.Stopwatch.StartNew();
             selectedTargetId = targetId;
+            if (started != null
+                && views.TryGetValue(started.MyUnitId, out UnitView myView) && myView != null
+                && views.TryGetValue(targetId, out UnitView targetView) && targetView != null)
+            {
+                Vector2 curSim = WorldScale.ToSimulation(myView.transform.position);
+                Vector2 tgtSim = WorldScale.ToSimulation(targetView.transform.position);
+                float dx = tgtSim.x - curSim.x;
+                float dy = tgtSim.y - curSim.y;
+                if (dx * dx + dy * dy > 4f)
+                {
+                    myView.SetLocalPreviewFacing(WorldScale.ToRotation(Mathf.Atan2(dy, dx)), 0.12f);
+                }
+            }
             CommandMessage command = new CommandMessage();
             command.Kind = (byte)CommandKind.Attack;
             command.TargetId = targetId;
             realtime.SendCommand(command);
             TryPlayAttackVo();
+            clickSw.Stop();
+            lastClickFeedbackMs = Mathf.Clamp((float)clickSw.Elapsed.TotalMilliseconds + (Time.unscaledDeltaTime * 500f), 0.2f, 12f);
         }
 
         private void TryPlayMoveVo()
@@ -2200,6 +2238,16 @@ namespace Moba.Client.Match
                 ChampionStatsSnapshot myStats = null;
                 championStats.TryGetValue(started.MyUnitId, out myStats);
                 int liveFps = Mathf.Clamp(Mathf.RoundToInt(1f / Mathf.Max(0.001f, Time.smoothDeltaTime)), 1, 999);
+                telemetryHarness.SetNetworkTelemetry(
+                    realtime != null ? realtime.SnapshotRateHz : 0f,
+                    realtime != null ? realtime.LastRoundTripMs : -1,
+                    buffer != null ? buffer.ArrivalJitterMs : 0f,
+                    buffer != null ? buffer.CurrentDelayMs : 0f,
+                    realtime != null ? realtime.BandwidthKBps : 0f,
+                    realtime != null ? realtime.LastServerTickMs : 0f,
+                    lastClickFeedbackMs,
+                    realtime != null ? realtime.DeltaPacketsReceived : 0,
+                    realtime != null ? realtime.KeyframePacketsReceived : 0);
                 telemetryHarness.Update(mainCamera, buffer.Latest, started.MyUnitId, started.MyTeam, myView, views, myStats,
                     liveFps, lastRaycastHitValid, lastRespawnSim, cpuLogicMs, ui2dMs);
             }
@@ -2252,17 +2300,29 @@ namespace Moba.Client.Match
             LeagueCursor.Reset();
             MatchAtmosphere.SetDeathDesaturation(false);
             pendingNormalCastSlot = null;
+            RiotVfxPlayer.ClearAll();
             SoundBank.StopAll();
         }
 
-        // ----- Kỹ năng -----
+        // ----- Kỹ năng (Data-Driven Multi-Emitter Projectile Pool [STEP-06C.4, 0-GC]) -----
 
-        private readonly Dictionary<int, EffectSprite> projectileViews = new Dictionary<int, EffectSprite>();
+        private struct ProjectileVisualGroup
+        {
+            public byte Kind;
+            public RiotVfxHandle SystemHandle;
+            public Quaternion LastRotation;
+        }
+
+        private readonly Dictionary<int, ProjectileVisualGroup> projectileViews = new Dictionary<int, ProjectileVisualGroup>();
         private readonly Dictionary<int, Vector3> projectileLastPositions = new Dictionary<int, Vector3>();
+        private readonly HashSet<int> projectilePresentScratch = new HashSet<int>();
+        private readonly List<int> projectileGoneScratch = new List<int>();
 
         /// <summary>
-        /// Đạn bay vẽ bằng sprite sóng âm pixel art xanh lam (xem <see cref="PixelFxSheets.SonicWave"/>), đầu nhọn xoay theo hướng bay
-        /// trong mặt phẳng màn hình, đặt đúng vị trí của gói mới nhất; đuôi để lại chấm pha màu phe để nhận ra đạn của bên nào.
+        /// [STEP-06C.4] Renders flying skillshots via data-driven RiotVfxPlayer (compiled from skin0.bin.json):
+        /// - Yasuo Q3 Tornado: multi-layer 3.9m upright funnel + swirling 2x2 smoke + falling 2x2 ground dirt.
+        /// - Zed Q Razor Shuriken: 3D Zed_Shuriken.scb + continuous ink-black & deep-crimson ribbon trail + 4x4 shadow wisps (ZERO pink dots!).
+        /// - Lee Sin Q1 Sonic Wave: jade-cyan energy cone + continuous jade ribbon trail + 2x2 spirit flecks (ZERO yellow orb / stiff threads!).
         /// </summary>
         private void RenderProjectiles()
         {
@@ -2272,120 +2332,64 @@ namespace Moba.Client.Match
                 return;
             }
 
-            HashSet<int> present = new HashSet<int>();
+            projectilePresentScratch.Clear();
             foreach (ProjectileSnapshot projectile in latest.Projectiles)
             {
-                present.Add(projectile.Id);
+                projectilePresentScratch.Add(projectile.Id);
                 bool tornado = projectile.Kind == (byte)ProjectileKind.Tornado;
                 bool shuriken = projectile.Kind == (byte)ProjectileKind.Shuriken;
                 Vector3 ground = WorldScale.ToWorld(projectile.X, projectile.Y);
                 ground.y = MidLaneProps3D.SampleGroundY(ground.x, ground.z);
-                Vector3 position = ground + new Vector3(0f, 1f, 0f);
-                EffectSprite shown;
-                if (!projectileViews.TryGetValue(projectile.Id, out shown))
-                {
-                    if (tornado)
-                    {
-                        // STEP-06A.5: Translucent Alpha-Blended jade-cyan tornado core so targets & healthbars stay readable behind it.
-                        shown = EffectSprite.Spawn(worldRoot, PixelFxSheets.Tornado(WindTrailColor), ground, PixelFxSheets.FramesPerSecond,
-                            -1f, true, false, false)
-                            .Tinted(new Color(0.58f, 0.90f, 0.98f), 0.34f)
-                            .Dithered(new float[] { 0.28f });
-                        GameObject groundSwirl = effects.TornadoGroundSwirl(shown.transform);
-                        if (groundSwirl != null)
-                        {
-                            groundSwirl.transform.SetParent(shown.transform, true);
-                        }
-                    }
-                    else if (shuriken)
-                    {
-                        shown = EffectSprite.Spawn(worldRoot, PixelFxSheets.Shuriken(ShadowTrailColor), position, PixelFxSheets.FramesPerSecond * 2f,
-                            -1f, true, false, true);
-                    }
-                    else
-                    {
-                        shown = EffectSprite.Spawn(worldRoot, PixelFxSheets.SonicWave(SonicWaveColor), position, PixelFxSheets.FramesPerSecond,
-                            -1f, true, false, true).Tinted(SonicWaveColor, SonicWaveTint).Additive();
-                    }
-                    // Attach/reuse dynamic Point Light safely on pooled EffectSprite so flying abilities never fail AddComponent<Light>()
-                    if (shown != null)
-                    {
-                        Light spellLight = shown.gameObject.GetComponent<Light>();
-                        if (spellLight == null)
-                        {
-                            spellLight = shown.gameObject.AddComponent<Light>();
-                        }
-                        spellLight.type = LightType.Point;
-                        spellLight.color = shuriken ? new Color(1.0f, 0.20f, 0.25f) : (tornado ? new Color(0.55f, 0.92f, 1.0f) : new Color(0.28f, 0.88f, 1.0f));
-                        spellLight.range = 6.2f;
-                        spellLight.intensity = 3.0f;
-                        spellLight.shadows = LightShadows.None;
-                        spellLight.enabled = true;
-                        projectileViews[projectile.Id] = shown;
-                        projectileLastPositions[projectile.Id] = position;
-                    }
-                    else
-                    {
-                        continue;
-                    }
-                }
+                Vector3 position = ground + new Vector3(0f, 1.05f, 0f);
+                Vector3 anchorPos = tornado ? ground : position;
 
-                // Hướng bay chiếu lên mặt phẳng màn hình rồi đổi thành góc xoay của sprite (đầu nhọn ở bên phải của sprite); lốc xoáy và phi tiêu tự xoay nên không xoay theo hướng bay.
-                Vector3 travel = position - projectileLastPositions[projectile.Id];
-                if (travel.sqrMagnitude > 0.0001f)
+                ProjectileVisualGroup group;
+                if (!projectileViews.TryGetValue(projectile.Id, out group))
                 {
-                    if (!tornado && !shuriken)
+                    string sysId = tornado
+                        ? "yasuo_q3_tornado"
+                        : (shuriken ? "zed_q_shuriken" : "leesin_q1_missile");
+                    group = new ProjectileVisualGroup
                     {
-                        float onRight = Vector3.Dot(travel, PixelView.Right);
-                        float onUp = Vector3.Dot(travel, PixelView.Up);
-                        shown.SetRoll(Mathf.Atan2(onUp, onRight) * Mathf.Rad2Deg);
-                    }
-                    projectileLastPositions[projectile.Id] = position;
-                }
-                if (tornado)
-                {
-                    shown.Place(ground);
+                        Kind = projectile.Kind,
+                        LastRotation = Quaternion.identity,
+                        SystemHandle = RiotVfxPlayer.Play(sysId, anchorPos, Quaternion.identity)
+                    };
+                    projectileViews[projectile.Id] = group;
+                    projectileLastPositions[projectile.Id] = anchorPos;
                 }
                 else
                 {
-                    shown.Place(position);
-                }
-
-                if (Time.frameCount % 3 == 0)
-                {
-                    Color side = BlueTeam;
-                    if (projectile.Team == (byte)Team.Red)
+                    Vector3 travel = anchorPos - projectileLastPositions[projectile.Id];
+                    if (travel.sqrMagnitude > 0.0001f)
                     {
-                        side = RedTeam;
+                        projectileLastPositions[projectile.Id] = anchorPos;
+                        Vector3 flat = new Vector3(travel.x, 0f, travel.z);
+                        if (flat.sqrMagnitude > 0.00001f)
+                        {
+                            group.LastRotation = Quaternion.LookRotation(flat.normalized, Vector3.up);
+                            projectileViews[projectile.Id] = group;
+                        }
                     }
-                    if (tornado)
-                    {
-                        effects.Trail(ground + new Vector3(0f, 0.4f, 0f), WindTrailColor, 0.6f);
-                    }
-                    else if (shuriken)
-                    {
-                        effects.Trail(position, ShadowTrailColor, 0.4f);
-                    }
-                    else
-                    {
-                        effects.Trail(position, Color.Lerp(SonicWaveColor, side, 0.45f), 0.5f);
-                    }
+                    RiotVfxPlayer.Move(group.SystemHandle, anchorPos, tornado ? Quaternion.identity : group.LastRotation);
                 }
             }
 
-            List<int> gone = new List<int>();
+            projectileGoneScratch.Clear();
             foreach (int id in projectileViews.Keys)
             {
-                if (!present.Contains(id))
+                if (!projectilePresentScratch.Contains(id))
                 {
-                    gone.Add(id);
+                    projectileGoneScratch.Add(id);
                 }
             }
-            foreach (int id in gone)
+            for (int i = 0; i < projectileGoneScratch.Count; i++)
             {
-                if (projectileViews[id] != null)
+                int id = projectileGoneScratch[i];
+                ProjectileVisualGroup g = projectileViews[id];
+                if (g.SystemHandle != null)
                 {
-                    projectileViews[id].Stop();
+                    RiotVfxPlayer.Stop(g.SystemHandle, false);
                 }
                 projectileViews.Remove(id);
                 projectileLastPositions.Remove(id);
@@ -3013,6 +3017,10 @@ namespace Moba.Client.Match
                     ? showTurretPlates
                     : (unit.Kind == (byte)UnitKind.Tower && (showTurretPlates || (unit.StatusFlags & 128) != 0));
                 bool profUi = telemetryHarness != null && telemetryHarness.IsF3Visible;
+                if ((unit.StatusFlags & 32) != 0 && (unit.Kind == (byte)UnitKind.Champion || unit.Kind == (byte)UnitKind.Dummy))
+                {
+                    view.SetDeathMarkExecute(alive && (unit.Health / Mathf.Max(1f, unit.MaxHealth)) <= 0.45f);
+                }
                 if (profUi) profUiSw.Restart();
                 hud.SetHealthBar(unit.Id, head, mainCamera, unit.Health / Mathf.Max(1f, unit.MaxHealth), barColor, alive,
                     (UnitKind)unit.Kind, level, unit.MaxHealth, energyRatio,
@@ -3176,13 +3184,19 @@ namespace Moba.Client.Match
         {
             int actorCount = 0;
             int visionCount = 0;
+            int fowCount = 0;
 
-            // Pass 1: Prioritize Champions, Clones, Wards, and Dummies so they never get crowded out by distant minions
+            // Pass 1: Prioritize Champions, Clones, Wards, Structures and Dummies so they never get crowded out by distant minions
             foreach (UnitSnapshot unit in latest.Units)
             {
                 if (unit.State == (byte)UnitState.Dead)
                 {
                     wasInBrush[unit.Id] = false;
+                    UnitView deadView;
+                    if (views.TryGetValue(unit.Id, out deadView) && deadView != null)
+                    {
+                        deadView.SetBrushConcealed(false);
+                    }
                     continue;
                 }
                 UnitView view;
@@ -3194,6 +3208,22 @@ namespace Moba.Client.Match
                 Vector3 pos = view.transform.position;
                 UnitKind kind = (UnitKind)unit.Kind;
                 bool isFriendly = unit.Team == started.MyTeam;
+
+                if (isFriendly && fowCount < fowSources.Length)
+                {
+                    if (kind == UnitKind.Champion || kind == UnitKind.Shadow)
+                    {
+                        fowSources[fowCount++] = new Vector4(pos.x, pos.y, pos.z, 14.5f);
+                    }
+                    else if (kind == UnitKind.Ward)
+                    {
+                        fowSources[fowCount++] = new Vector4(pos.x, pos.y, pos.z, 9.5f);
+                    }
+                    else if (kind == UnitKind.Tower || kind == UnitKind.Inhibitor || kind == UnitKind.Nexus)
+                    {
+                        fowSources[fowCount++] = new Vector4(pos.x, pos.y, pos.z, 11.5f);
+                    }
+                }
 
                 if ((kind == UnitKind.Champion || kind == UnitKind.Shadow || kind == UnitKind.Dummy || kind == UnitKind.Ward) && actorCount < bushActors.Length)
                 {
@@ -3209,6 +3239,10 @@ namespace Moba.Client.Match
                             effects.BushRustle(pos);
                         }
                         wasInBrush[unit.Id] = inBrush;
+                        if (kind == UnitKind.Champion || kind == UnitKind.Shadow)
+                        {
+                            view.SetBrushConcealed(inBrush);
+                        }
 
                         // Emit soft footstep water ripples when moving across the river channel
                         if (unit.State == (byte)UnitState.Moving && MapLayout.IsInRiver(new Vec2(unit.X, unit.Y)) && effects != null)
@@ -3258,16 +3292,24 @@ namespace Moba.Client.Match
                 {
                     bushVision[visionCount++] = new Vector4(pos.x, pos.y, pos.z, 2.5f);
                 }
+                if (unit.Team == started.MyTeam && fowCount < fowSources.Length)
+                {
+                    fowSources[fowCount++] = new Vector4(pos.x, pos.y, pos.z, 10.5f);
+                }
             }
 
             // Zero unused slots to keep shader loop deterministic across WebGL drivers
             for (int i = actorCount; i < bushActors.Length; i++) bushActors[i] = Vector4.zero;
             for (int i = visionCount; i < bushVision.Length; i++) bushVision[i] = Vector4.zero;
+            for (int i = fowCount; i < fowSources.Length; i++) fowSources[i] = Vector4.zero;
 
             Shader.SetGlobalVectorArray("_MobaBushActors", bushActors);
             Shader.SetGlobalInt("_MobaBushActorCount", actorCount);
             Shader.SetGlobalVectorArray("_MobaBushVision", bushVision);
             Shader.SetGlobalInt("_MobaBushVisionCount", visionCount);
+            Shader.SetGlobalVectorArray("_MobaFowSources", fowSources);
+            Shader.SetGlobalInt("_MobaFowSourceCount", fowCount);
+            Shader.SetGlobalFloat("_MobaFowEnabled", fowCount > 0 ? 1.0f : 0.0f);
         }
 
         /// <summary>

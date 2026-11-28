@@ -60,6 +60,10 @@ Shader "Moba/RiftBush"
             float4 _MobaBushVision[12];
             int _MobaBushVisionCount;
 
+            float4 _MobaFowSources[16];
+            int _MobaFowSourceCount;
+            float _MobaFowEnabled;
+
             struct Attributes
             {
                 float4 positionOS : POSITION;
@@ -193,8 +197,85 @@ Shader "Moba/RiftBush"
                 color *= revealLift;
                 color += half3(0.04h, 0.12h, 0.15h) * (wardReveal * (0.35h + 0.65h * v));
                 color += half3(0.05h, 0.09h, 0.03h) * (visionReveal * (1.0h - wardReveal) * v);
+
+                // Soft Fog of War dimming matching MobaRiotMap.shader
+                if (_MobaFowEnabled > 0.5 && _MobaFowSourceCount > 0)
+                {
+                    float vis = 0.0;
+                    int count = min(_MobaFowSourceCount, 16);
+                    for (int fi = 0; fi < count; fi++)
+                    {
+                        float4 src = _MobaFowSources[fi];
+                        float rad = max(src.w, 0.5);
+                        float d = length(input.positionWS.xz - src.xz);
+                        vis = max(vis, 1.0 - smoothstep(rad - 3.6, rad + 1.2, d));
+                    }
+                    half fowVis = max((half)saturate(vis), visionReveal);
+                    color *= lerp(half3(0.38h, 0.46h, 0.58h), half3(1.0h, 1.0h, 1.0h), fowVis);
+                }
+
                 color = MixFog(color, input.fogFactor);
                 return half4(color, 1.0h);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode" = "DepthOnly" }
+            Cull Off
+            ZWrite On
+            ColorMask R
+
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            TEXTURE2D(_BaseMap);
+            SAMPLER(sampler_BaseMap);
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _BaseMap_ST;
+                half4 _BaseColor;
+                half4 _ShadeColor;
+                half4 _RootColor;
+                half4 _MidColor;
+                half4 _TipColor;
+                half _Cutoff;
+                half _OpaqueMode;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float2 uv : TEXCOORD0;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float2 uv : TEXCOORD0;
+            };
+
+            Varyings DepthVert(Attributes input)
+            {
+                Varyings output;
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                return output;
+            }
+
+            half4 DepthFrag(Varyings input) : SV_Target
+            {
+                if (_OpaqueMode <= 0.5h)
+                {
+                    half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a;
+                    clip(alpha - _Cutoff);
+                }
+                return 0;
             }
             ENDHLSL
         }

@@ -15,6 +15,15 @@ namespace Moba.Client.Match
         /// <summary>Màu xanh lam ngọc thẫm đặc trưng của sương mù khí quyển Summoner's Rift.</summary>
         public static readonly Color SummonerRiftAtmosphereColor = new Color(13f / 255f, 24f / 255f, 28f / 255f);
 
+        /// <summary>
+        /// Authentic Riot Map11 MapSunProperties sunDirection decoded directly from
+        /// data/maps/mapgeometry/map11/base_srx.materials.bin (MapContainer -> MapSunProperties #169a2f9c):
+        /// sunDirection = (-0.25, 0.75, -0.05), lightMapColorScale = 0.60, fogColor = (0.447, 0.737, 0.780).
+        /// </summary>
+        public static readonly Vector3 Map11SunDirectionToLight = new Vector3(-0.25f, 0.75f, -0.05f).normalized;
+        public static readonly Vector2 Map11ShadowOffsetPerMeterXZ = new Vector2(0.25f / 0.75f, 0.05f / 0.75f);
+        public const float Map11LightmapColorScale = 0.60f;
+
         private Camera view;
         private CameraClearFlags clearFlags;
         private Color background;
@@ -90,37 +99,37 @@ namespace Moba.Client.Match
             originalAmbientGround = RenderSettings.ambientGroundColor;
 
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            // STEP-06A.5: 3-tone Hemisphere Fill calibrated directly in shader (zero extra Directional FillLight)
-            // Cool blue-slate sky fill (#5C7DA6) + balanced warm sunlit key + deep masonry ground bounce (#26384D)
-            RenderSettings.ambientSkyColor = new Color(0.36f, 0.49f, 0.65f);
-            RenderSettings.ambientEquatorColor = new Color(0.24f, 0.34f, 0.45f);
-            RenderSettings.ambientGroundColor = new Color(0.15f, 0.22f, 0.30f);
-            Shader.SetGlobalColor("_MobaAmbientSky", new Color(0.36f, 0.49f, 0.65f, 1f));
-            Shader.SetGlobalColor("_MobaAmbientGround", new Color(0.15f, 0.22f, 0.30f, 1f));
-            Shader.SetGlobalFloat("_MobaDetailScale", 0.95f);
-            Shader.SetGlobalFloat("_MobaShadowIntensity", 0.74f);
+            // STEP-06D: Authentic Map11 MapSunProperties lighting (decoded from base_srx.materials.bin):
+            // sunDirection = (-0.25, 0.75, -0.05), skyLightScale = 1.0, lightMapColorScale = 0.60,
+            // fogColor = (0.447, 0.737, 0.780), fogAlternateColor = (0.302, 0.427, 0.369)
+            RenderSettings.ambientSkyColor = new Color(0.46f, 0.56f, 0.68f);
+            RenderSettings.ambientEquatorColor = new Color(0.32f, 0.41f, 0.49f);
+            RenderSettings.ambientGroundColor = new Color(0.20f, 0.27f, 0.34f);
+            Shader.SetGlobalColor("_MobaAmbientSky", new Color(0.46f, 0.56f, 0.68f, 1f));
+            Shader.SetGlobalColor("_MobaAmbientGround", new Color(0.20f, 0.27f, 0.34f, 1f));
+            Shader.SetGlobalVector("_MobaMap11SunDir", new Vector4(Map11SunDirectionToLight.x, Map11SunDirectionToLight.y, Map11SunDirectionToLight.z, 0f));
+            Shader.SetGlobalFloat("_MobaMap11LightmapScale", Map11LightmapColorScale);
+            Shader.SetGlobalColor("_MobaMap11FogColor", new Color(0.447f, 0.737f, 0.780f, 1f));
+            Shader.SetGlobalColor("_MobaMap11FogAltColor", new Color(0.302f, 0.427f, 0.369f, 1f));
+            Shader.SetGlobalFloat("_MobaDetailScale", 1.0f);
+            Shader.SetGlobalFloat("_MobaShadowIntensity", 0.72f);
 
-            // Đèn mặt trời Directional Light góc xiên 42° cân bằng sáng ấm, không gây cháy trắng chân trụ góc trên-phải
+            // Directional sun light aligned directly to Map11 MapSunProperties sunDirection (-0.25, 0.75, -0.05)
             sunObject = new GameObject("SunLight");
             sunObject.transform.SetParent(transform, false);
-            sunObject.transform.rotation = Quaternion.Euler(42f, -46f, 0f);
+            sunObject.transform.rotation = Quaternion.LookRotation(-Map11SunDirectionToLight, Vector3.up);
             Light sun = sunObject.AddComponent<Light>();
             sunLight = sun;
             sun.type = LightType.Directional;
-            sun.color = new Color(1.0f, 0.94f, 0.86f);
-            sun.intensity = 1.12f;
-#if UNITY_WEBGL && !UNITY_EDITOR
-            // Single-tap hardware shadow map (1024) preserves crisp 100% champion shadows while saving ~1.4ms PCF fillrate on iGPU
-            sun.shadows = LightShadows.Hard;
-#else
+            sun.color = new Color(1.0f, 0.96f, 0.90f);
+            sun.intensity = 1.05f;
             sun.shadows = LightShadows.Soft;
-#endif
-            sun.shadowStrength = 0.64f;
+            sun.shadowStrength = 0.58f;
             sun.shadowBias = 0.025f;
             sun.shadowNormalBias = 0.24f;
 
-            // STEP-06A.5: Enable lightweight runtime FXAA on Main Camera (zero URP Asset mutation, DepthTexture stays OFF)
-            // while keeping Uber Post-Processing off at default 50/50/50/50 color sliders.
+            // STEP-06D Full Graphics Unlocked: Enable URP Post-Processing (HDR Bloom + ACES Tonemapping + Color Grading)
+            // + FXAA on Main World Camera (UI Toolkit HUD remains 100% isolated & razor-sharp).
             if (view != null)
             {
                 UniversalAdditionalCameraData camData = view.GetUniversalAdditionalCameraData();
@@ -129,9 +138,9 @@ namespace Moba.Client.Match
                     originalPostProcessing = camData.renderPostProcessing;
                     originalAaMode = camData.antialiasing;
                     originalAaQuality = camData.antialiasingQuality;
-                    camData.renderPostProcessing = false;
+                    camData.renderPostProcessing = true;
                     camData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
-                    camData.antialiasingQuality = AntialiasingQuality.Low;
+                    camData.antialiasingQuality = AntialiasingQuality.Medium;
                 }
             }
             SetupPostProcessing();
@@ -162,19 +171,20 @@ namespace Moba.Client.Match
 
             Bloom bloom = runtimeProfile.Add<Bloom>(true);
             bloomEffect = bloom;
-            bloom.threshold.Override(1.12f);
-            bloom.intensity.Override(0.18f);
-            bloom.scatter.Override(0.48f);
-            bloom.clamp.Override(3.5f);
+            bloom.threshold.Override(1.04f);
+            bloom.intensity.Override(0.42f);
+            bloom.scatter.Override(0.56f);
+            bloom.clamp.Override(4.5f);
+            bloom.maxIterations.Override(4);
             bloom.highQualityFiltering.Override(false);
-            // Disabled in Default WebGL preset to eliminate full-res multi-pass mip pyramid fillrate cost
-            bloom.active = false;
+            // STEP-06D Full Graphics Unlocked: HDR Bloom active for glowing Q1 core, Yasuo electric steel, Zed R X, and brazier fires
+            bloom.active = true;
 
             ColorAdjustments grading = runtimeProfile.Add<ColorAdjustments>(true);
             colorGrading = grading;
-            grading.postExposure.Override(0.04f);
-            grading.contrast.Override(8f);
-            grading.saturation.Override(4f);
+            grading.postExposure.Override(0.05f);
+            grading.contrast.Override(7f);
+            grading.saturation.Override(5f);
 
             LiftGammaGain lgg = runtimeProfile.Add<LiftGammaGain>(true);
             liftGammaGain = lgg;
@@ -257,12 +267,8 @@ namespace Moba.Client.Match
                 UniversalAdditionalCameraData camData = view.GetUniversalAdditionalCameraData();
                 if (camData != null)
                 {
-                    bool needsPost = deathDesaturated
-                        || Mathf.Abs(customColorLevel - 50f) > 1f
-                        || Mathf.Abs(customGamma - 50f) > 1f
-                        || Mathf.Abs(customBrightness - 50f) > 1f
-                        || Mathf.Abs(customContrast - 50f) > 1f;
-                    camData.renderPostProcessing = needsPost;
+                    // STEP-06D: Always keep URP Post-Processing (HDR Bloom + ACES Tonemapping + Color Grading) active
+                    camData.renderPostProcessing = true;
                 }
             }
         }
@@ -290,26 +296,16 @@ namespace Moba.Client.Match
             }
             if (active.bloomEffect != null)
             {
-                // Default WebGL keeps Bloom off unless user explicitly enables High Preset (detailQuality >= 4 + eyeCandy on desktop)
-#if UNITY_WEBGL && !UNITY_EDITOR
-                active.bloomEffect.active = false;
-#else
-                active.bloomEffect.active = eyeCandy && detailQuality >= 4;
-#endif
+                active.bloomEffect.active = eyeCandy;
             }
             if (active.view != null)
             {
                 UniversalAdditionalCameraData camData = active.view.GetUniversalAdditionalCameraData();
                 if (camData != null)
                 {
-#if UNITY_WEBGL && !UNITY_EDITOR
-                    // Default WebGL: None (or lightweight FXAA if user toggled AA on high quality) — NEVER re-enable heavy SMAA High!
-                    camData.antialiasing = (antiAliasing && detailQuality >= 4) ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.None;
-                    camData.antialiasingQuality = AntialiasingQuality.Low;
-#else
+                    camData.renderPostProcessing = true;
                     camData.antialiasing = antiAliasing ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.None;
                     camData.antialiasingQuality = AntialiasingQuality.Medium;
-#endif
                 }
             }
             if (active.pipelineAsset != null)

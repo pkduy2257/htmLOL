@@ -29,9 +29,8 @@ namespace Moba.Protocol
 
         public List<ProjectileSnapshot> Projectiles { get; set; } = new List<ProjectileSnapshot>();
 
-        public byte[] ToBytes()
+        public void WriteBody(PacketWriter writer)
         {
-            PacketWriter writer = new PacketWriter();
             writer.WriteMessageType(MessageType.MatchSnapshot);
             writer.WriteInt64(Tick);
             writer.WriteInt64(ServerTimeMs);
@@ -56,6 +55,12 @@ namespace Moba.Protocol
             {
                 projectile.Write(writer);
             }
+        }
+
+        public byte[] ToBytes()
+        {
+            PacketWriter writer = new PacketWriter();
+            WriteBody(writer);
             return writer.ToArray();
         }
 

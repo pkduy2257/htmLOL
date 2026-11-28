@@ -239,7 +239,8 @@ function Invoke-Up {
         $env:Cors__AllowedOrigins__0 = $previousCors0
         $env:Cors__AllowedOrigins__1 = $previousCors1
     }
-    $web = Start-Tracked 'web' 'python' @('-m', 'http.server', [string]$WebPort, '--bind', '127.0.0.1', '--directory', ('"' + $WebBuildDir + '"')) $RepoRoot
+    $webServerScript = Join-Path $RepoRoot 'scripts\web_static_server.py'
+    $web = Start-Tracked 'web' 'python' @(('"' + $webServerScript + '"'), '--port', [string]$WebPort, '--bind', '127.0.0.1', '--directory', ('"' + $WebBuildDir + '"')) $RepoRoot
 
     Wait-Http ('http://localhost:' + $ServerPort + '/health/ready') 60
     Write-Ok ('server game http://localhost:' + $ServerPort + ' (pid ' + $server.Id + ')')

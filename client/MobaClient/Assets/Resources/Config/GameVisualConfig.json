@@ -7,7 +7,7 @@
     "useFountainSpawnOverride": true,
     "useSafeVisualContainerScale": true,
     "useShallowRiverShader": true,
-    "useChunkyStylizedBrush": true,
+    "useChunkyStylizedBrush": false,
     "useCameraStackColorGrading": true,
     "useStrictTurretTierPlates": true,
     "use25DPhysicsSimulation": true,
@@ -15,9 +15,9 @@
     "enableF5HudReferenceOverlay": true,
     "useStep5MutedBrushAndShallowRiver": true,
     "useMap11TextureAtlas": true,
-    "enableAuto144Governor": true,
+    "enableAuto144Governor": false,
     "enableShaderPsoWarmup": true,
-    "enableVfxOverdrawBudgeter": true
+    "enableVfxOverdrawBudgeter": false
   },
   "unitsConvention": {
     "unitsPerMeter": 100.0,

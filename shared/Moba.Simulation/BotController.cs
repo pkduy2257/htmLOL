@@ -10,7 +10,8 @@ namespace Moba.Simulation
     /// </summary>
     public sealed class BotController
     {
-        private const int DecisionIntervalTicks = 4;
+        // Keep exact 1.0x AI decision cadence (~133 ms = 7.5 Hz) independent of SimulationSettings.TicksPerSecond
+        private static readonly int DecisionIntervalTicks = Math.Max(1, (int)Math.Round(SimulationSettings.TicksPerSecond * 4.0 / 30.0));
         private const float SafeRetreatHealthRatio = 0.28f;
         private const float PotionUseHealthRatio = 0.62f;
         private const float TowerDangerBuffer = 860f;

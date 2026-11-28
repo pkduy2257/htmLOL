@@ -5,7 +5,7 @@ namespace Moba.Simulation.Tests;
 public sealed class TickClockTests
 {
     [Fact]
-    public void Advance_MotGiayChiaNhieuKhungHinh_ChayDung30Nhip()
+    public void Advance_MotGiayChiaNhieuKhungHinh_ChayDungSoNhipCauHinh()
     {
         TickClock clock = new TickClock(SimulationSettings.TicksPerSecond, SimulationSettings.MaxTicksPerAdvance);
 
@@ -15,8 +15,8 @@ public sealed class TickClockTests
             totalTicks += clock.Advance(1.0 / 60);
         }
 
-        Assert.Equal(30, totalTicks);
-        Assert.Equal(30, clock.CurrentTick);
+        Assert.Equal(SimulationSettings.TicksPerSecond, totalTicks);
+        Assert.Equal(SimulationSettings.TicksPerSecond, clock.CurrentTick);
     }
 
     [Fact]

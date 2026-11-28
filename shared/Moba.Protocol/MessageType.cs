@@ -33,6 +33,9 @@ namespace Moba.Protocol
         MatchEnded = 9,
 
         /// <summary>Client gửi lệnh cho tướng của mình: đi, đánh, dừng, về nhà.</summary>
-        Command = 10
+        Command = 10,
+
+        /// <summary>Delta nhị phân nén 60 Hz so với BaseTick (lượng tử hóa int16 + Fog Culling) [STEP-06B].</summary>
+        MatchDeltaSnapshot = 11
     }
 }

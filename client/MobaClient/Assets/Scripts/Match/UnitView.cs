@@ -28,6 +28,7 @@ namespace Moba.Client.Match
 
         private GameObject shadow;
         private GameObject contactShadow;
+        private ContactShadowBatcher.ShadowEntry batchedShadow;
         private Vector3 shadowBaseScale = Vector3.one;
         private Vector3 contactShadowBaseScale = Vector3.one;
         private float ghostTimer;
@@ -63,8 +64,24 @@ namespace Moba.Client.Match
 
         /// <summary>Dấu và vòng của Dấu Ấn Tử Thần đang hiện trên đơn vị này, và các cột gió của Tường Gió (nếu đơn vị là tường).</summary>
         private GameObject markFx;
+        private GameObject markShurikenFx;
         private GameObject markRingFx;
+        private GameObject shadowRingFx;
+        private GameObject shadowBodyWispFx;
+        private bool markExecuteActive;
+        private float demoMarkUntil;
         private List<GameObject> wallFx;
+        private static Material sharedUiLineMat;
+
+        private static Material GetSharedLineMaterial()
+        {
+            if (sharedUiLineMat == null)
+            {
+                Shader sh = Shader.Find("Sprites/Default");
+                if (sh != null) sharedUiLineMat = new Material(sh);
+            }
+            return sharedUiLineMat;
+        }
 
         // Yasuo E (Sweeping Blade) per-target cooldown countdown arc under feet
         private LineRenderer yasuoSweepArc;
@@ -176,6 +193,8 @@ namespace Moba.Client.Match
             // Lướt nhanh (Q lần hai, W, bị đá bay) để lại ảnh dư tối màu, như bóng tối lệch pha trong hiệu ứng pixel art mẫu.
             if (speed > GhostSpeed)
             {
+                // Disable frame-0 preview facing while dashing so server dash orientation always takes precedence
+                localPreviewFacingUntil = 0f;
                 ghostTimer -= Time.deltaTime;
                 if (ghostTimer <= 0f && EffectsLayer.Current != null && body.gameObject.activeSelf)
                 {
@@ -251,6 +270,10 @@ namespace Moba.Client.Match
                 float totalLift = airLift + extraLift;
                 body.localPosition = new Vector3(0f, totalLift, 0f);
                 // Authentic League fake-Z ground shadow anchoring: shadow remains flat on 2D ground and subtly shrinks with airborne lift
+                if (batchedShadow != null)
+                {
+                    batchedShadow.AirLift = totalLift;
+                }
                 if (shadow != null)
                 {
                     float liftScale = Mathf.Lerp(1f, 0.58f, Mathf.Clamp01(totalLift / 2.2f));
@@ -373,17 +396,32 @@ namespace Moba.Client.Match
             }
         }
 
-        /// <summary>Hiện ra sau Tốc Biến: cả thân lóe trắng rồi tan dần theo bốn bậc trong một phần tư giây.</summary>
+        /// <summary>STEP-06D.2: Keeps authentic League Matte armor textures crisp after Flash (no full-body white washout).</summary>
         public void Materialize()
         {
-            materializeRemaining = MaterializeSeconds;
-            SetFlash(MaterializeSteps[0]);
+            materializeRemaining = 0f;
+            SetFlash(0f);
         }
 
         private void OnDestroy()
         {
+            if (batchedShadow != null)
+            {
+                ContactShadowBatcher.Unregister(batchedShadow);
+                batchedShadow = null;
+            }
             StopBurning();
             StopMark();
+            if (shadowRingFx != null && EffectsLayer.Current != null)
+            {
+                EffectsLayer.Current.Stop(shadowRingFx);
+            }
+            shadowRingFx = null;
+            if (shadowBodyWispFx != null && EffectsLayer.Current != null)
+            {
+                EffectsLayer.Current.Stop(shadowBodyWispFx);
+            }
+            shadowBodyWispFx = null;
             if (wallFx != null && EffectsLayer.Current != null)
             {
                 foreach (GameObject column in wallFx)
@@ -561,9 +599,16 @@ namespace Moba.Client.Match
                 }
                 else if (kind == UnitKind.Shadow)
                 {
-                    view.model.SetTint(new Color(0.1f, 0.04f, 0.18f, 1f));
-                    view.model.SetXRay(new Color(0.75f, 0.16f, 0.26f, 1f), 0.45f);
-                    view.ringColor = new Color(0.7f, 0.12f, 0.2f);
+                    // Zed Living Shadow [STEP-06C.2]: ink-black silhouette + rising dark smoke wisps around shoulders/head + crisp thin crimson foot ring
+                    view.model.SetTint(new Color(0.08f, 0.06f, 0.12f, 1f));
+                    view.model.SetOutline(new Color(0.68f, 0.08f, 0.16f, 1f), 0.72f);
+                    view.model.SetXRay(new Color(0.66f, 0.08f, 0.16f, 1f), 0.40f);
+                    view.ringColor = new Color(0.66f, 0.08f, 0.16f);
+                    if (EffectsLayer.Current != null)
+                    {
+                        view.shadowRingFx = EffectsLayer.Current.ZedShadowFootRing(root.transform);
+                        view.shadowBodyWispFx = EffectsLayer.Current.ZedShadowBodyWisp(root.transform);
+                    }
                 }
                 else if (kind == UnitKind.Minion && minionType == MinionType.Super)
                 {
@@ -684,29 +729,66 @@ namespace Moba.Client.Match
                 wardLight.shadows = LightShadows.None;
             }
 
-            // STEP-06A.5: Unified soft Blob Contact Shadow under all Minions, Dummies, Champions & Wards.
-            // Strictly 1 SharedMaterial (ToonMaterials.ContactShadowMaterial, 0-MPB, 100% SRP Batcher, 0 extra ShadowCasters).
-            if (!MatchSimulation.IsStructure(kind))
+            // STEP-06D: Unified 1-DrawCall (0-GC) Contact Blob Shadow for 100% of Champions, Minions, Dummies,
+            // Turrets, Inhibitors, Nexus, Shadows & Wards offset along Map11 MapSunProperties sunDirection!
+            float sx;
+            float sz;
+            float shadowHeight;
+            float shadowOpacity = 0.80f;
+            if (kind == UnitKind.Tower)
             {
-                GameObject blobObj = new GameObject("BlobContactShadow");
-                blobObj.transform.SetParent(root.transform, false);
-                blobObj.transform.localPosition = new Vector3(0f, 0.018f, 0f);
-                float blobDiameter = kind == UnitKind.Minion
-                    ? Mathf.Max(0.95f, radiusMeters * 2.55f)
-                    : (kind == UnitKind.Dummy
-                        ? Mathf.Max(1.65f, radiusMeters * 2.50f)
-                        : (kind == UnitKind.Ward ? 0.82f : Mathf.Max(1.45f, radiusMeters * 2.35f)));
-                blobObj.transform.localScale = new Vector3(blobDiameter, 1f, blobDiameter);
-                blobObj.AddComponent<MeshFilter>().sharedMesh = ToonMaterials.ContactShadowMesh;
-                MeshRenderer blobMr = blobObj.AddComponent<MeshRenderer>();
-                blobMr.sharedMaterial = ToonMaterials.ContactShadowMaterial;
-                blobMr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                blobMr.receiveShadows = false;
-                view.shadow = blobObj;
-                view.shadowBaseScale = blobObj.transform.localScale;
+                sx = 2.65f; sz = 2.15f; shadowHeight = 2.6f; shadowOpacity = 0.82f;
             }
+            else if (kind == UnitKind.Inhibitor)
+            {
+                sx = 2.95f; sz = 2.55f; shadowHeight = 1.6f; shadowOpacity = 0.78f;
+            }
+            else if (kind == UnitKind.Nexus)
+            {
+                sx = 3.85f; sz = 3.25f; shadowHeight = 2.0f; shadowOpacity = 0.80f;
+            }
+            else if (kind == UnitKind.Minion)
+            {
+                float r = Mathf.Max(0.58f, radiusMeters * 1.48f);
+                sx = r * 1.18f; sz = r * 0.96f; shadowHeight = 0.95f; shadowOpacity = 0.76f;
+            }
+            else if (kind == UnitKind.Dummy)
+            {
+                sx = 1.18f; sz = 0.94f; shadowHeight = 1.35f; shadowOpacity = 0.82f;
+            }
+            else if (kind == UnitKind.Ward)
+            {
+                sx = 0.48f; sz = 0.42f; shadowHeight = 0.45f; shadowOpacity = 0.65f;
+            }
+            else
+            {
+                // Champions & Zed Shadow
+                float r = Mathf.Max(0.88f, radiusMeters * 1.36f);
+                sx = r * 1.24f; sz = r * 0.98f; shadowHeight = 1.35f; shadowOpacity = 0.84f;
+            }
+            view.batchedShadow = ContactShadowBatcher.Register(root.transform, sx, sz, shadowHeight, shadowOpacity);
 
             return view;
+        }
+
+        /// <summary>Resolves authentic Riot .skl bone Transform sockets on this unit's FBX model.</summary>
+        public Transform ResolveBoneSocket(string socketName)
+        {
+            if (model != null && !string.IsNullOrEmpty(socketName))
+            {
+                Transform t = model.ResolveBone(socketName);
+                if (t != null) return t;
+            }
+            return transform;
+        }
+
+        /// <summary>Applies League Brush Conceal dimming/dither when standing inside Summoner's Rift brush.</summary>
+        public void SetBrushConcealed(bool concealed)
+        {
+            if (model != null)
+            {
+                model.SetBrushConceal(concealed ? 0.75f : 0f);
+            }
         }
 
         /// <summary>Bật/tắt viền đỏ nổi bật quanh mô hình 3D khi rê chuột hoặc đang nhắm đánh mục tiêu địch (chuẩn LMHT).</summary>
@@ -742,19 +824,47 @@ namespace Moba.Client.Match
             }
         }
 
+        private float localPreviewFacingUntil;
+        private Quaternion localPreviewRotation;
+        private bool localPreviewBlocked;
+
+        /// <summary>
+        /// Frame-0 Local Instant Feedback [STEP-06B]: immediately starts rotating the champion's body toward the clicked
+        /// direction (&lt; 7 ms) while keeping world position 100% Server-Authoritative. Automatically disabled when dead,
+        /// CC'd (Airborne/Stunned), or dashing.
+        /// </summary>
+        public void SetLocalPreviewFacing(Quaternion rotation, float durationSeconds = 0.12f)
+        {
+            if (localPreviewBlocked || Kind != UnitKind.Champion)
+            {
+                return;
+            }
+            localPreviewRotation = rotation;
+            localPreviewFacingUntil = Time.unscaledTime + durationSeconds;
+            transform.rotation = Quaternion.Slerp(transform.rotation, rotation, 0.55f);
+        }
+
+        public void ClearLocalPreviewFacing()
+        {
+            localPreviewFacingUntil = 0f;
+        }
+
         public void SetPose(Vector3 position, Quaternion rotation)
         {
             position.y = MidLaneProps3D.SampleGroundY(position.x, position.z);
             transform.position = position;
-            // Smooth 0.09s turn interpolation for champions & minions so pivots look fluid without jerky snapping
+            Quaternion targetRot = (!localPreviewBlocked && Time.unscaledTime < localPreviewFacingUntil)
+                ? localPreviewRotation
+                : rotation;
+            // Smooth 0.075s turn interpolation for champions & minions so pivots feel snappy at 60 Hz / 144+ FPS
             if (hasLastPosition && (Kind == UnitKind.Champion || Kind == UnitKind.Minion))
             {
-                float t = Mathf.Clamp01(Time.deltaTime / 0.09f);
-                transform.rotation = Quaternion.Slerp(transform.rotation, rotation, t);
+                float t = Mathf.Clamp01(Time.deltaTime / 0.075f);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, t);
             }
             else
             {
-                transform.rotation = rotation;
+                transform.rotation = targetRot;
             }
         }
 
@@ -765,10 +875,16 @@ namespace Moba.Client.Match
         public void SetStatus(byte flags)
         {
             HasShield = (flags & 4) != 0;
-            airLift = 0f;
-            if ((flags & 1) != 0)
+            bool airborne = (flags & 1) != 0;
+            airLift = airborne ? 1.2f : 0f;
+            if (airborne)
             {
-                airLift = 1.2f;
+                localPreviewBlocked = true;
+                localPreviewFacingUntil = 0f;
+            }
+            else if (body != null && body.gameObject.activeSelf)
+            {
+                localPreviewBlocked = false;
             }
 
             Color ring = ringColor;
@@ -825,8 +941,8 @@ namespace Moba.Client.Match
                 StopBurning();
             }
 
-            // Dấu Ấn Tử Thần của Zed (bit 32): dấu thoi đỏ trên đầu và vòng đỏ dưới chân suốt lúc dấu còn hiệu lực.
-            bool marked = (flags & 32) != 0 && Kind == UnitKind.Champion && body.gameObject.activeSelf;
+            // Dấu Ấn Tử Thần của Zed (bit 32): chữ X đỏ trên thân, phi tiêu 3 cánh xoay trên đầu và vòng đỏ mảnh dưới chân.
+            bool marked = (((flags & 32) != 0) || Time.time < demoMarkUntil) && (Kind == UnitKind.Champion || Kind == UnitKind.Dummy) && body.gameObject.activeSelf;
             if (marked && markFx == null)
             {
                 StartMark();
@@ -837,24 +953,62 @@ namespace Moba.Client.Match
             }
         }
 
+        public void SetDemoDeathMark(float durationSeconds)
+        {
+            demoMarkUntil = Time.time + Mathf.Max(0.5f, durationSeconds);
+            if (markFx == null)
+            {
+                StartMark();
+            }
+            SetDeathMarkExecute(true);
+        }
+
         private void StartMark()
         {
             if (EffectsLayer.Current == null)
             {
                 return;
             }
+            markExecuteActive = false;
             markFx = EffectsLayer.Current.DeathMark(transform, HeadHeight);
+            markShurikenFx = EffectsLayer.Current.DeathMarkShuriken(transform, HeadHeight);
             markRingFx = EffectsLayer.Current.DeathMarkRing(transform);
+        }
+
+        public void SetDeathMarkExecute(bool lethal)
+        {
+            if (markFx == null || markExecuteActive == lethal)
+            {
+                return;
+            }
+            markExecuteActive = lethal;
+            StylizedVfxInstance inst = markFx.GetComponent<StylizedVfxInstance>();
+            if (inst != null)
+            {
+                inst.SetPreset(lethal ? RiotVfxPreset.ZedDeathMarkExecute : RiotVfxPreset.ZedDeathMarkX);
+                inst.WithSpin(new Vector3(0f, lethal ? 540f : 260f, 0f));
+            }
+            if (markShurikenFx != null)
+            {
+                StylizedVfxInstance sh = markShurikenFx.GetComponent<StylizedVfxInstance>();
+                if (sh != null)
+                {
+                    sh.WithSpin(new Vector3(0f, lethal ? 1280f : 640f, 0f));
+                }
+            }
         }
 
         private void StopMark()
         {
+            markExecuteActive = false;
             if (EffectsLayer.Current != null)
             {
                 EffectsLayer.Current.Stop(markFx);
+                EffectsLayer.Current.Stop(markShurikenFx);
                 EffectsLayer.Current.Stop(markRingFx);
             }
             markFx = null;
+            markShurikenFx = null;
             markRingFx = null;
         }
 
@@ -902,7 +1056,16 @@ namespace Moba.Client.Match
 
         public void SetAlive(bool alive)
         {
+            if (!alive)
+            {
+                localPreviewBlocked = true;
+                localPreviewFacingUntil = 0f;
+            }
             body.gameObject.SetActive(alive);
+            if (batchedShadow != null)
+            {
+                batchedShadow.Visible = alive;
+            }
             if (shadow != null)
             {
                 shadow.SetActive(alive);
@@ -928,10 +1091,11 @@ namespace Moba.Client.Match
         public void FlashHit()
         {
             var rules = GameConfigService.Current.turretAndUiRules;
-            float flashAmt = Kind == UnitKind.Minion ? rules.hitFlashMinionAmount : rules.hitFlashChampionAmount;
+            // STEP-06D.2: Ultra-gentle hit highlight so champions NEVER turn white/grey washed-out
+            float flashAmt = Kind == UnitKind.Champion ? 0.14f : (Kind == UnitKind.Minion ? rules.hitFlashMinionAmount * 0.50f : 0.18f);
             SetFlash(flashAmt);
             CancelInvoke(nameof(RestoreColor));
-            Invoke(nameof(RestoreColor), Mathf.Max(0.04f, rules.hitFlashDurationSec));
+            Invoke(nameof(RestoreColor), Mathf.Min(0.055f, Mathf.Max(0.03f, rules.hitFlashDurationSec)));
         }
 
         private void RestoreColor()
@@ -1068,16 +1232,14 @@ namespace Moba.Client.Match
                 yasuoSweepArc = arcObj.AddComponent<LineRenderer>();
                 yasuoSweepArc.useWorldSpace = false;
                 yasuoSweepArc.loop = false;
-                yasuoSweepArc.startWidth = 0.055f;
-                yasuoSweepArc.endWidth = 0.055f;
+                yasuoSweepArc.startWidth = 0.052f;
+                yasuoSweepArc.endWidth = 0.028f;
                 yasuoSweepArc.numCapVertices = 2;
                 yasuoSweepArc.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 yasuoSweepArc.receiveShadows = false;
-                Material mat = new Material(Shader.Find("Sprites/Default"));
-                mat.color = new Color(0.55f, 0.96f, 1.0f, 0.84f);
-                yasuoSweepArc.sharedMaterial = mat;
-                yasuoSweepArc.startColor = new Color(0.66f, 0.96f, 1.0f, 0.86f);
-                yasuoSweepArc.endColor = new Color(0.28f, 0.85f, 0.98f, 0.68f);
+                yasuoSweepArc.sharedMaterial = GetSharedLineMaterial();
+                yasuoSweepArc.startColor = new Color(0.92f, 0.97f, 0.99f, 0.96f); // silver-white #E6EEF5
+                yasuoSweepArc.endColor = new Color(0.56f, 0.84f, 0.88f, 0.68f);   // pale jade #8FD0DE
             }
             yasuoSweepArc.enabled = true;
             RebuildYasuoSweepArcGeometry(1f);
@@ -1103,16 +1265,17 @@ namespace Moba.Client.Match
         private void RebuildYasuoSweepArcGeometry(float ratio)
         {
             if (yasuoSweepArc == null) return;
-            const int MaxSeg = 36;
+            // Authentic League Yasuo E per-target indicator: sleek ~180-degree crescent arc shrinking around target's feet
+            const int MaxSeg = 24;
             int count = Mathf.Max(2, Mathf.CeilToInt(MaxSeg * ratio) + 1);
             yasuoSweepArc.positionCount = count;
-            float r = Mathf.Max(0.58f, unitRadiusMeters * 1.18f);
-            float maxAngle = Mathf.PI * 2f * ratio;
+            float r = Mathf.Max(0.62f, unitRadiusMeters * 1.18f);
+            float maxAngle = Mathf.PI * ratio; // ~180-degree sleek semicircle
             for (int i = 0; i < count; i++)
             {
                 float t = (float)i / (count - 1);
-                float a = Mathf.PI * 0.5f - t * maxAngle;
-                yasuoSweepArc.SetPosition(i, new Vector3(Mathf.Cos(a) * r, 0.07f, Mathf.Sin(a) * r));
+                float a = Mathf.PI * 0.75f - t * maxAngle;
+                yasuoSweepArc.SetPosition(i, new Vector3(Mathf.Cos(a) * r, 0.065f, Mathf.Sin(a) * r));
             }
         }
 
@@ -1395,7 +1558,7 @@ namespace Moba.Client.Match
             }
         }
 
-        /// <summary>Toggles Yasuo's Gathering Storm (Q3 ready) swirling white-cyan wind aura around the champion.</summary>
+        /// <summary>Toggles Yasuo's Gathering Storm (Q3 ready) 3D stylized swirling jade-white wind ribbons around the champion [STEP-06C].</summary>
         public void SetYasuoQ3Aura(bool active)
         {
             yasuoQ3AuraActive = active;
@@ -1408,35 +1571,12 @@ namespace Moba.Client.Match
             {
                 yasuoQ3AuraRoot = new GameObject("YasuoQ3WindAura");
                 yasuoQ3AuraRoot.transform.SetParent(transform, false);
-                Material mat = new Material(Shader.Find("Sprites/Default"));
-                for (int ring = 0; ring < 2; ring++)
-                {
-                    GameObject arcObj = new GameObject("WindSpiral_" + ring);
-                    arcObj.transform.SetParent(yasuoQ3AuraRoot.transform, false);
-                    LineRenderer lr = arcObj.AddComponent<LineRenderer>();
-                    lr.useWorldSpace = false;
-                    lr.loop = false;
-                    lr.startWidth = 0.09f;
-                    lr.endWidth = 0.03f;
-                    lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    lr.receiveShadows = false;
-                    lr.sharedMaterial = mat;
-                    lr.startColor = new Color(0.86f, 0.98f, 1.0f, 0.90f);
-                    lr.endColor = new Color(0.42f, 0.88f, 1.0f, 0.15f);
-                    const int Seg = 28;
-                    lr.positionCount = Seg;
-                    float rBase = ring == 0 ? 0.92f : 0.72f;
-                    float yStart = ring == 0 ? 0.18f : 0.55f;
-                    float phase = ring * Mathf.PI;
-                    for (int i = 0; i < Seg; i++)
-                    {
-                        float t = (float)i / (Seg - 1);
-                        float a = phase + t * Mathf.PI * 1.65f;
-                        float r = rBase + t * 0.18f;
-                        float y = yStart + t * 1.25f;
-                        lr.SetPosition(i, new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r));
-                    }
-                }
+                MeshFilter mf = yasuoQ3AuraRoot.AddComponent<MeshFilter>();
+                mf.sharedMesh = RiotVfxAtlas.GetMesh(RiotVfxMeshKind.WindAuraRibbon);
+                MeshRenderer mr = yasuoQ3AuraRoot.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = RiotVfxAtlas.GetMaterial(RiotVfxPreset.YasuoQ3AuraRibbon);
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                mr.receiveShadows = false;
             }
             yasuoQ3AuraRoot.SetActive(true);
         }
@@ -1445,7 +1585,7 @@ namespace Moba.Client.Match
         {
             if (yasuoQ3AuraActive && yasuoQ3AuraRoot != null)
             {
-                yasuoQ3AuraRoot.transform.Rotate(0f, 360f * Time.deltaTime, 0f, Space.Self);
+                yasuoQ3AuraRoot.transform.Rotate(0f, 390f * Time.deltaTime, 0f, Space.Self);
             }
         }
 

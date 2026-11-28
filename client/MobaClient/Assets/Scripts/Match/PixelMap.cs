@@ -230,11 +230,13 @@ namespace Moba.Client.Match
                 {
                     holder.transform.localScale = Vector3.one;
                     AddCrystalGlow(holder.transform, isRed, 2.2f, 6.4f, 2.1f);
+                    ContactShadowBatcher.Register(holder.transform, 2.95f, 2.55f, 1.6f, 0.78f);
                 }
                 else if (modelName.Contains("turret_"))
                 {
                     holder.transform.localScale = Vector3.one;
                     AddCrystalGlow(holder.transform, isRed, 4.2f, 5.2f, 1.4f);
+                    ContactShadowBatcher.Register(holder.transform, 2.65f, 2.15f, 2.6f, 0.82f);
                 }
                 model.Play("idle", false);
             }
@@ -497,17 +499,73 @@ namespace Moba.Client.Match
                 new Vector3(99.02f, 2.66f, 126.55f),
                 new Vector3(145.90f, 1.18f, 15.44f)
             };
-            Texture2D[] flameFrames = PixelFxSheets.BrazierFlame();
-
+            // STEP-06D: Authentic Riot Map11 Sru_braziers_fire_temp VFX (zero procedural pixel flame!)
+            // Distance-culled BrazierVfxNode keeps all 54 authentic braziers active when within camera range.
             for (int i = 0; i < bowls.Length; i++)
             {
                 GameObject brazier = new GameObject("MidBrazier_" + i);
                 brazier.transform.SetParent(transform, false);
                 brazier.transform.position = bowls[i];
+                BrazierVfxNode node = brazier.AddComponent<BrazierVfxNode>();
+                node.Init(bowls[i]);
+            }
+        }
 
-                // Centered soft warm hearth fire nestled inside the stone bowl rim (additive flame sprite without extra URP point light cost)
-                EffectSprite flame = EffectSprite.Spawn(brazier.transform, flameFrames, bowls[i], 10f + (i % 5), -1f, true, false, true).Additive();
-                if (flame != null) flame.transform.localScale *= 0.86f;
+        private sealed class BrazierVfxNode : MonoBehaviour
+        {
+            private Vector3 worldPos;
+            private RiotVfxHandle handle;
+            private float nextCheckTime;
+            private const float ActiveRadiusSq = 44f * 44f;
+
+            public void Init(Vector3 pos)
+            {
+                worldPos = pos;
+                nextCheckTime = Random.Range(0f, 0.25f);
+            }
+
+            private void Update()
+            {
+                if (Time.time < nextCheckTime) return;
+                nextCheckTime = Time.time + 0.30f;
+
+                Camera cam = Camera.main;
+                bool inRange = false;
+                if (cam != null)
+                {
+                    Vector3 cp = cam.transform.position;
+                    float dx = worldPos.x - cp.x;
+                    float dz = worldPos.z - (cp.z + 12f);
+                    inRange = (dx * dx + dz * dz) <= ActiveRadiusSq;
+                }
+
+                if (inRange)
+                {
+                    if (handle == null || !handle.IsAlive)
+                    {
+                        handle = RiotVfxPlayer.Play(
+                            "sru_brazier_fire",
+                            worldPos,
+                            Quaternion.identity,
+                            null,
+                            1.0f,
+                            -1f);
+                    }
+                }
+                else if (handle != null)
+                {
+                    RiotVfxPlayer.Stop(handle, true);
+                    handle = null;
+                }
+            }
+
+            private void OnDestroy()
+            {
+                if (handle != null)
+                {
+                    RiotVfxPlayer.Stop(handle, true);
+                    handle = null;
+                }
             }
         }
 

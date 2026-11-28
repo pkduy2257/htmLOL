@@ -17,6 +17,7 @@ namespace Moba.Client.Match
 
         private static Material toon;
         private static Material toonEnv;
+        private static Material riotCharacter;
         private static Material glow;
         private static Material contactShadowMat;
         private static Texture2D contactShadowTex;
@@ -104,6 +105,33 @@ namespace Moba.Client.Match
             }
         }
 
+        /// <summary>
+        /// Authentic League Matte Hand-Painted Character/Unit/Structure shader [STEP-06D]:
+        /// Specular = 0, Smoothness = 0, zero white Fresnel washout, supports Brush Conceal & X-Ray.
+        /// </summary>
+        public static Material RiotCharacter
+        {
+            get
+            {
+                if (riotCharacter == null)
+                {
+                    Shader shader = Resources.Load<Shader>("Shaders/MobaRiotCharacter");
+                    if (shader == null) shader = Shader.Find("Moba/RiotCharacter");
+                    if (shader != null && shader.isSupported)
+                    {
+                        riotCharacter = new Material(shader);
+                        riotCharacter.name = "MobaRiotCharacter";
+                        riotCharacter.enableInstancing = true;
+                    }
+                    else
+                    {
+                        riotCharacter = Toon;
+                    }
+                }
+                return riotCharacter;
+            }
+        }
+
         public static Material Glow
         {
             get
@@ -141,9 +169,9 @@ namespace Moba.Client.Match
                                 float dx = (x - half) / half;
                                 float r2 = dx * dx + dy * dy;
                                 float falloff = r2 >= 1f ? 0f : Mathf.Exp(-3.15f * r2) * (1f - r2 * r2);
-                                // Cool deep slate shadow matching Summoner's Rift ambient ground (#0B131F)
-                                byte alpha = (byte)Mathf.Clamp(Mathf.RoundToInt(falloff * 148f), 0, 255);
-                                pixels[y * size + x] = new Color32(11, 19, 31, alpha);
+                                // Crisp grounded Summoner's Rift contact shadow matching official LookDev (#0B121D)
+                                byte alpha = (byte)Mathf.Clamp(Mathf.RoundToInt(falloff * 188f), 0, 255);
+                                pixels[y * size + x] = new Color32(11, 18, 29, alpha);
                             }
                         }
                         contactShadowTex.SetPixels32(pixels);

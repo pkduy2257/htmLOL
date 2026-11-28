@@ -1,0 +1,3304 @@
+{
+  "version": 3,
+  "atlasCount": 1,
+  "atlasSize": 2048,
+  "paddingPx": 4,
+  "noiseUvRect": [
+    0.124512,
+    0.124512,
+    0.002197,
+    0.873291
+  ],
+  "noiseAtlasIndex": 0,
+  "entries": {
+    "__noise_dual_fbm": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.124512,
+        0.002197,
+        0.873291
+      ],
+      "pxRect": [
+        4,
+        4,
+        256,
+        256
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "procedural/seamless_dual_fbm_noise"
+    },
+    "shared_firealpha": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.124512,
+        0.12915,
+        0.873291
+      ],
+      "pxRect": [
+        264,
+        4,
+        256,
+        256
+      ],
+      "texDiv": [
+        4,
+        4
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Shared/Particles/Library/HitEffect/Firealpha.tex"
+    },
+    "shared_smoke": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.124512,
+        0.256104,
+        0.873291
+      ],
+      "pxRect": [
+        524,
+        4,
+        256,
+        256
+      ],
+      "texDiv": [
+        4,
+        4
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_passive_smoke.tex"
+    },
+    "yasuo_w_wispy": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.124512,
+        0.383057,
+        0.873291
+      ],
+      "pxRect": [
+        784,
+        4,
+        256,
+        256
+      ],
+      "texDiv": [
+        4,
+        4
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_W_wind_wispy.tex"
+    },
+    "zed_r_blood_drops": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.124512,
+        0.51001,
+        0.873291
+      ],
+      "pxRect": [
+        1044,
+        4,
+        256,
+        256
+      ],
+      "texDiv": [
+        4,
+        4
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Shared/Particles/BlurDrops_deep_red.tex"
+    },
+    "zed_shadow_wisps": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.124512,
+        0.636963,
+        0.873291
+      ],
+      "pxRect": [
+        1304,
+        4,
+        256,
+        256
+      ],
+      "texDiv": [
+        4,
+        4
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Particles/zed_shadowwisps.tex"
+    },
+    "leesin_e1_cracks": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.124512,
+        0.763916,
+        0.873291
+      ],
+      "pxRect": [
+        1564,
+        4,
+        128,
+        256
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_E_Cas_01.tex"
+    },
+    "leesin_e1_spikeray": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.124512,
+        0.828369,
+        0.873291
+      ],
+      "pxRect": [
+        1696,
+        4,
+        128,
+        256
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_E_SpikeRay.tex"
+    },
+    "zed_w_groundshadow": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.124512,
+        0.892822,
+        0.873291
+      ],
+      "pxRect": [
+        1828,
+        4,
+        128,
+        256
+      ],
+      "texDiv": [
+        1,
+        2
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Particles/zed_w_groundshadow.tex"
+    },
+    "leesin_e1_dust": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.002197,
+        0.777588
+      ],
+      "pxRect": [
+        4,
+        264,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Sion_Skin05_Sl_Dust_01.tex"
+    },
+    "leesin_e1_rocks": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.0979,
+        0.777588
+      ],
+      "pxRect": [
+        200,
+        264,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_E_Rocks_2x2.tex"
+    },
+    "leesin_q1_flecks": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.193604,
+        0.777588
+      ],
+      "pxRect": [
+        396,
+        264,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Leesin_Base_Z_Flecks.tex"
+    },
+    "leesin_r_blast_shapes": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.289307,
+        0.777588
+      ],
+      "pxRect": [
+        592,
+        264,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_BlastShapes.tex"
+    },
+    "sru_brazier_ash": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.38501,
+        0.777588
+      ],
+      "pxRect": [
+        788,
+        264,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Maps/Particles/SR/Env_MB_brazierFire_Ash_01.tex"
+    },
+    "yasuo_hit_spark": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.480713,
+        0.777588
+      ],
+      "pxRect": [
+        984,
+        264,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_Q_hit_spark_tar.tex"
+    },
+    "yasuo_q1_smoke": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.576416,
+        0.777588
+      ],
+      "pxRect": [
+        1180,
+        264,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Q_smoke.tex"
+    },
+    "yasuo_q3_ground_dirt": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.672119,
+        0.777588
+      ],
+      "pxRect": [
+        1376,
+        264,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Base_Q_ground_dirt_mis.tex"
+    },
+    "yasuo_q3_smoke": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.767822,
+        0.777588
+      ],
+      "pxRect": [
+        1572,
+        264,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Q_smoke.tex"
+    },
+    "yasuo_w_crack_spark": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.863525,
+        0.777588
+      ],
+      "pxRect": [
+        1768,
+        264,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_W_crack_spark.tex"
+    },
+    "yasuo_w_dash_smoke": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.002197,
+        0.681885
+      ],
+      "pxRect": [
+        4,
+        460,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_E_dash_smoke.tex"
+    },
+    "zed_sparks": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.0979,
+        0.681885
+      ],
+      "pxRect": [
+        200,
+        460,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/Sparks_BW.tex"
+    },
+    "leesin_e1_dragon_base": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.193604,
+        0.69751
+      ],
+      "pxRect": [
+        396,
+        460,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_E_MagicDragon.tex"
+    },
+    "leesin_e1_dragon_hi": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.273682,
+        0.69751
+      ],
+      "pxRect": [
+        560,
+        460,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_E_MagicDragon_Highlights.tex"
+    },
+    "leesin_e1_flash_ring": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.35376,
+        0.69751
+      ],
+      "pxRect": [
+        724,
+        460,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_E_Flash_Ring.tex"
+    },
+    "leesin_e1_flash_ring_big": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.433838,
+        0.69751
+      ],
+      "pxRect": [
+        888,
+        460,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_E_Flash_Ring_Big.tex"
+    },
+    "leesin_e1_shockring": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.513916,
+        0.69751
+      ],
+      "pxRect": [
+        1052,
+        460,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Leesin_Base_E_ShockRing.tex"
+    },
+    "leesin_e2_cripple": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.593994,
+        0.69751
+      ],
+      "pxRect": [
+        1216,
+        460,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_E_Symbol_01.tex"
+    },
+    "leesin_p_glow": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.674072,
+        0.69751
+      ],
+      "pxRect": [
+        1380,
+        460,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_R_Glow_01.tex"
+    },
+    "leesin_p_hands": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.75415,
+        0.69751
+      ],
+      "pxRect": [
+        1544,
+        460,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Leesin_Base_VFX_Passive_Hands.tex"
+    },
+    "leesin_q1_floor": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.834229,
+        0.69751
+      ],
+      "pxRect": [
+        1708,
+        460,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_Q_Mark_Floor_01.tex"
+    },
+    "leesin_q1_floor_hi": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.914307,
+        0.69751
+      ],
+      "pxRect": [
+        1872,
+        460,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_Q_Mark_FloorHighlight_01.tex"
+    },
+    "leesin_q1_mark": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.002197,
+        0.601807
+      ],
+      "pxRect": [
+        4,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_Q_Mark_01.tex"
+    },
+    "leesin_q1_mark_outline": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.082275,
+        0.601807
+      ],
+      "pxRect": [
+        168,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_Q_Mark_outline_01.tex"
+    },
+    "leesin_q1_orb": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.162354,
+        0.601807
+      ],
+      "pxRect": [
+        332,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_Q_Mis_Orb_02.tex"
+    },
+    "leesin_q1_rays": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.242432,
+        0.601807
+      ],
+      "pxRect": [
+        496,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_Rays.tex"
+    },
+    "leesin_q1_ring": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.32251,
+        0.601807
+      ],
+      "pxRect": [
+        660,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_Q_Ring_02.tex"
+    },
+    "leesin_r_impact_flash": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.402588,
+        0.601807
+      ],
+      "pxRect": [
+        824,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_E_Impact_Flash.tex"
+    },
+    "leesin_r_kick_trail": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.482666,
+        0.601807
+      ],
+      "pxRect": [
+        988,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Leesin_Base_R_Kick_Trail.tex"
+    },
+    "leesin_w1_shield_magic": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.562744,
+        0.601807
+      ],
+      "pxRect": [
+        1152,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_W_Shield_Magic.tex"
+    },
+    "leesin_w1_shield_rim": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.642822,
+        0.601807
+      ],
+      "pxRect": [
+        1316,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_W_Shield_1.tex"
+    },
+    "leesin_w2_ring": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.7229,
+        0.601807
+      ],
+      "pxRect": [
+        1480,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_W_BigRing_02.tex"
+    },
+    "minion_chaos_siege_glow": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.802979,
+        0.601807
+      ],
+      "pxRect": [
+        1644,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/SRU_ChaosMinionSiege/Skins/Base/Particles/SRU_RedBuff_CenterGlow.tex"
+    },
+    "minion_order_siege_glow": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.883057,
+        0.601807
+      ],
+      "pxRect": [
+        1808,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/SRU_OrderMinionSiege/Skins/Base/Particles/SRU_BlueBuff_CenterGlow.tex"
+    },
+    "shared_flare_sun": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.002197,
+        0.521729
+      ],
+      "pxRect": [
+        4,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Shared/Particles/Flare-Sun_30.tex"
+    },
+    "shared_glow": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.082275,
+        0.521729
+      ],
+      "pxRect": [
+        168,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Base_I_sheath_spark_glow.tex"
+    },
+    "sru_brazier_baseglow": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.162354,
+        0.521729
+      ],
+      "pxRect": [
+        332,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Maps/Particles/SR/SRU_brazierFire_glow.tex"
+    },
+    "summoner_flash": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.242432,
+        0.521729
+      ],
+      "pxRect": [
+        496,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_Q_wind_hit_flash.tex"
+    },
+    "yasuo_aa_slash_1": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.32251,
+        0.521729
+      ],
+      "pxRect": [
+        660,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Basic_attack_trail.tex"
+    },
+    "yasuo_aa_slash_2": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.402588,
+        0.521729
+      ],
+      "pxRect": [
+        824,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_basic_attack_impact_slash.tex"
+    },
+    "yasuo_crit_flare": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.482666,
+        0.521729
+      ],
+      "pxRect": [
+        988,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_BA_Crit_flare.tex"
+    },
+    "yasuo_e_dash_flash": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.562744,
+        0.521729
+      ],
+      "pxRect": [
+        1152,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_E_dash_flash.tex"
+    },
+    "yasuo_e_dash_sub": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.642822,
+        0.521729
+      ],
+      "pxRect": [
+        1316,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_e_dash_sub.tex"
+    },
+    "yasuo_q3_blast": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.7229,
+        0.521729
+      ],
+      "pxRect": [
+        1480,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Q_tornado_blast.tex"
+    },
+    "yasuo_q3_ground_shape": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.802979,
+        0.521729
+      ],
+      "pxRect": [
+        1644,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Q_tornado_ground_shape_cas.tex"
+    },
+    "yasuo_r_exp_ring": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.883057,
+        0.521729
+      ],
+      "pxRect": [
+        1808,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Base_R_land_exp_ring.tex"
+    },
+    "yasuo_r_ground_crack": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.002197,
+        0.44165
+      ],
+      "pxRect": [
+        4,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Base_R_Ground_crack.tex"
+    },
+    "yasuo_w_distort": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.082275,
+        0.44165
+      ],
+      "pxRect": [
+        168,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_w_windwall_distort_text.tex"
+    },
+    "zed_aa_slash": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.162354,
+        0.44165
+      ],
+      "pxRect": [
+        332,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/zed_basicatk_slash.tex"
+    },
+    "zed_darkwave_ball": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.242432,
+        0.44165
+      ],
+      "pxRect": [
+        496,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Maps/Particles/DoomBots/ball32_01.tex"
+    },
+    "zed_e_slash": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.32251,
+        0.44165
+      ],
+      "pxRect": [
+        660,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/zed_e_slash.tex"
+    },
+    "zed_e_wisps": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.402588,
+        0.44165
+      ],
+      "pxRect": [
+        824,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/zed_e_wisps.tex"
+    },
+    "zed_q_shuriken": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.482666,
+        0.44165
+      ],
+      "pxRect": [
+        988,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Particles/zed_shuriken_tx.tex"
+    },
+    "zed_q_trail": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.562744,
+        0.44165
+      ],
+      "pxRect": [
+        1152,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/darksov_forcetrail.tex"
+    },
+    "zed_r_blast_nova": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.642822,
+        0.44165
+      ],
+      "pxRect": [
+        1316,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/blast_nova_10.tex"
+    },
+    "zed_r_forcebubble": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.7229,
+        0.44165
+      ],
+      "pxRect": [
+        1480,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Particles/darksov_forcebubble.tex"
+    },
+    "zed_r_shuriken_head": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.802979,
+        0.44165
+      ],
+      "pxRect": [
+        1644,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/Zed_R_Marker.tex"
+    },
+    "zed_w_groundproj": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.883057,
+        0.44165
+      ],
+      "pxRect": [
+        1808,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/zed_w_groundshadow_proj.tex"
+    },
+    "leesin_q1_front": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.002197,
+        0.377197
+      ],
+      "pxRect": [
+        4,
+        1148,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_Q_Mis_Front_02.tex"
+    },
+    "leesin_q1_smoke_trail": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.12915,
+        0.377197
+      ],
+      "pxRect": [
+        264,
+        1148,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_Q_smokeTrail_02.tex"
+    },
+    "leesin_q1_trail_helix": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.256104,
+        0.377197
+      ],
+      "pxRect": [
+        524,
+        1148,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_Q_Mis_Trail.tex"
+    },
+    "leesin_r_hit_bolts": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.383057,
+        0.377197
+      ],
+      "pxRect": [
+        784,
+        1148,
+        256,
+        128
+      ],
+      "texDiv": [
+        4,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Leesin_Base_R_Hit_Bolts.tex"
+    },
+    "leesin_r_phys_bolts": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.51001,
+        0.377197
+      ],
+      "pxRect": [
+        1044,
+        1148,
+        256,
+        128
+      ],
+      "texDiv": [
+        4,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Shared/Particles/Library/HitEffect/bolts_HitEffect_Physical_S_01.tex"
+    },
+    "leesin_w1_cyl_marks": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.636963,
+        0.377197
+      ],
+      "pxRect": [
+        1304,
+        1148,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_W_Shield_Cylinder_Marks.tex"
+    },
+    "leesin_w2_trail": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.763916,
+        0.377197
+      ],
+      "pxRect": [
+        1564,
+        1148,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_W_trail.tex"
+    },
+    "leesin_w2_waves": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.002197,
+        0.312744
+      ],
+      "pxRect": [
+        4,
+        1280,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_Q_Waves.tex"
+    },
+    "minion_chaos_siege_trail": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.12915,
+        0.312744
+      ],
+      "pxRect": [
+        264,
+        1280,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/SRU_ChaosMinionSiege/Skins/Base/Particles/SRU_RedBuff_redTrailA.tex"
+    },
+    "minion_order_siege_trail": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.256104,
+        0.312744
+      ],
+      "pxRect": [
+        524,
+        1280,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/SRU_OrderMinionSiege/Skins/Base/Particles/SRU_BlueBuff_Buf_Trail.tex"
+    },
+    "sru_brazier_flame": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.383057,
+        0.312744
+      ],
+      "pxRect": [
+        784,
+        1280,
+        256,
+        128
+      ],
+      "texDiv": [
+        4,
+        2
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Shared/Particles/SRU_Brazier_Flame_Temp_01.tex"
+    },
+    "yasuo_eq_black": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.51001,
+        0.312744
+      ],
+      "pxRect": [
+        1044,
+        1280,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_E_dash_black.tex"
+    },
+    "yasuo_eq_blade_hit": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.636963,
+        0.312744
+      ],
+      "pxRect": [
+        1304,
+        1280,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Base_Q_wind_hit_tar.tex"
+    },
+    "yasuo_eq_inner_wind": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.763916,
+        0.312744
+      ],
+      "pxRect": [
+        1564,
+        1280,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_wind_blow_01.tex"
+    },
+    "yasuo_eq_white": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.002197,
+        0.248291
+      ],
+      "pxRect": [
+        4,
+        1412,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_E_dash_white.tex"
+    },
+    "yasuo_q1_indicator": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.12915,
+        0.248291
+      ],
+      "pxRect": [
+        264,
+        1412,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Q_indicator.tex"
+    },
+    "yasuo_q1_sword": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.256104,
+        0.248291
+      ],
+      "pxRect": [
+        524,
+        1412,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Q_sword.tex"
+    },
+    "yasuo_q1_sword_shadow": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.383057,
+        0.248291
+      ],
+      "pxRect": [
+        784,
+        1412,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Q_sword_shadow.tex"
+    },
+    "yasuo_q1_sword_sub": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.51001,
+        0.248291
+      ],
+      "pxRect": [
+        1044,
+        1412,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Q_sword_sub.tex"
+    },
+    "yasuo_q1_thrust": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.636963,
+        0.248291
+      ],
+      "pxRect": [
+        1304,
+        1412,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_Q_tornado_blade.tex"
+    },
+    "yasuo_q2_swirl_tex": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.763916,
+        0.248291
+      ],
+      "pxRect": [
+        1564,
+        1412,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_Q_second_swirl.tex"
+    },
+    "yasuo_q3_ground_ring": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.002197,
+        0.183838
+      ],
+      "pxRect": [
+        4,
+        1544,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_Z_wind_blow_mis_01.tex"
+    },
+    "yasuo_q3_indicator_ring": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.12915,
+        0.183838
+      ],
+      "pxRect": [
+        264,
+        1544,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Base_Q3_indicator_ring.tex"
+    },
+    "yasuo_q3_tornado_body": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.256104,
+        0.183838
+      ],
+      "pxRect": [
+        524,
+        1544,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_Q_tonado_wind_cas.tex"
+    },
+    "yasuo_q3_tornado_shape": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.383057,
+        0.183838
+      ],
+      "pxRect": [
+        784,
+        1544,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_E_tonado.tex"
+    },
+    "yasuo_r_wind_blast": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.51001,
+        0.183838
+      ],
+      "pxRect": [
+        1044,
+        1544,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_r_wind_blast.tex"
+    },
+    "yasuo_w_ground_crack": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.636963,
+        0.183838
+      ],
+      "pxRect": [
+        1304,
+        1544,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Base_W_windwall_groud_crack.tex"
+    },
+    "yasuo_w_indicator": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.763916,
+        0.183838
+      ],
+      "pxRect": [
+        1564,
+        1544,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_W_windwall_indicator.tex"
+    },
+    "yasuo_w_wall_main": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.002197,
+        0.119385
+      ],
+      "pxRect": [
+        4,
+        1676,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_W_windwall_main.tex"
+    },
+    "yasuo_w_wall_main2": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.12915,
+        0.119385
+      ],
+      "pxRect": [
+        264,
+        1676,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_W_windwall_main_02.tex"
+    },
+    "yasuo_w_wind_blow": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.256104,
+        0.119385
+      ],
+      "pxRect": [
+        524,
+        1676,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_wind_blow_01_redraw.tex"
+    },
+    "zed_e_hitslash": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.383057,
+        0.119385
+      ],
+      "pxRect": [
+        784,
+        1676,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/zed_e_hitslash.tex"
+    },
+    "leesin_e1_burstwind": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.51001,
+        0.119385
+      ],
+      "pxRect": [
+        1044,
+        1676,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_E_Tar_Tornado_BurstWind_V04.tex"
+    },
+    "leesin_e1_sparks": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.574463,
+        0.119385
+      ],
+      "pxRect": [
+        1176,
+        1676,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_E_Sparks.tex"
+    },
+    "leesin_q1_noise": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.638916,
+        0.119385
+      ],
+      "pxRect": [
+        1308,
+        1676,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_Noise_01.tex"
+    },
+    "leesin_q1_simple_glow": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.703369,
+        0.119385
+      ],
+      "pxRect": [
+        1440,
+        1676,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_SimpleGlow_01.tex"
+    },
+    "leesin_q1_trail_soft": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.767822,
+        0.119385
+      ],
+      "pxRect": [
+        1572,
+        1676,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Leesin_Base_Z_Trail_Soft.tex"
+    },
+    "leesin_q2_mask": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.832275,
+        0.119385
+      ],
+      "pxRect": [
+        1704,
+        1676,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_Q_Mask_01.tex"
+    },
+    "leesin_r_flare": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.896729,
+        0.119385
+      ],
+      "pxRect": [
+        1836,
+        1676,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_Flare_Building.tex"
+    },
+    "leesin_r_shockwave": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.002197,
+        0.054932
+      ],
+      "pxRect": [
+        4,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_Q_mis_shockwave_low.tex"
+    },
+    "minion_chaos_mis": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.06665,
+        0.054932
+      ],
+      "pxRect": [
+        136,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/SRU_ChaosMinionRanged/Skins/Base/Particles/SRU_Chaos_CM_BA_mis_tex.tex"
+    },
+    "minion_order_mis": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.131104,
+        0.054932
+      ],
+      "pxRect": [
+        268,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/SRU_OrderMinionRanged/Skins/Base/Particles/SRU_Order_CM_BA_mis_tex_blue.tex"
+    },
+    "shared_hit_spark_blue": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.195557,
+        0.054932
+      ],
+      "pxRect": [
+        400,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Shared/Particles/Library/HitEffect/Hit_Spark_blue.tex"
+    },
+    "sru_brazier_dust": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.26001,
+        0.054932
+      ],
+      "pxRect": [
+        532,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Shared/Particles/Env_MB_brazier_dust.tex"
+    },
+    "sru_brazier_glow": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.324463,
+        0.054932
+      ],
+      "pxRect": [
+        664,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Shared/Particles/SRU_Brazier_Glow_01.tex"
+    },
+    "yasuo_e_timer_ring": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.388916,
+        0.054932
+      ],
+      "pxRect": [
+        796,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_E_timer_ring.tex"
+    },
+    "yasuo_eq_fill": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.453369,
+        0.054932
+      ],
+      "pxRect": [
+        928,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_EQ_fill_circle_cas.tex"
+    },
+    "zed_r_mark_alpha": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.517822,
+        0.054932
+      ],
+      "pxRect": [
+        1060,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/Zed_Base_R_PreImpactMarker.tex"
+    },
+    "zed_r_mark_slice": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.582275,
+        0.054932
+      ],
+      "pxRect": [
+        1192,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/Zed_Base_R_PreImpactMarker_slice.tex"
+    },
+    "summoner_heal": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.7229,
+        0.601807
+      ],
+      "pxRect": [
+        1480,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_W_BigRing_02.tex"
+    },
+    "summoner_ignite": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.124512,
+        0.12915,
+        0.873291
+      ],
+      "pxRect": [
+        264,
+        4,
+        256,
+        256
+      ],
+      "texDiv": [
+        4,
+        4
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Shared/Particles/Library/HitEffect/Firealpha.tex"
+    },
+    "summoner_recall": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.12915,
+        0.183838
+      ],
+      "pxRect": [
+        264,
+        1544,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Base_Q3_indicator_ring.tex"
+    },
+    "turret_shot": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.195557,
+        0.054932
+      ],
+      "pxRect": [
+        400,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Shared/Particles/Library/HitEffect/Hit_Spark_blue.tex"
+    },
+    "turret_impact": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.002197,
+        0.521729
+      ],
+      "pxRect": [
+        4,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Shared/Particles/Flare-Sun_30.tex"
+    },
+    "minion_ranged_bolt": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.195557,
+        0.054932
+      ],
+      "pxRect": [
+        400,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Shared/Particles/Library/HitEffect/Hit_Spark_blue.tex"
+    },
+    "minion_siege_shot": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.124512,
+        0.12915,
+        0.873291
+      ],
+      "pxRect": [
+        264,
+        4,
+        256,
+        256
+      ],
+      "texDiv": [
+        4,
+        4
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Shared/Particles/Library/HitEffect/Firealpha.tex"
+    },
+    "shared_spark": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.574463,
+        0.119385
+      ],
+      "pxRect": [
+        1176,
+        1676,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_E_Sparks.tex"
+    },
+    "yasuo_q3_tornado_swirl": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.7229,
+        0.521729
+      ],
+      "pxRect": [
+        1480,
+        820,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Q_tornado_blast.tex"
+    },
+    "yasuo_w_wall_veil": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.002197,
+        0.119385
+      ],
+      "pxRect": [
+        4,
+        1676,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_W_windwall_main.tex"
+    },
+    "yasuo_w_wall_veil_2": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.12915,
+        0.119385
+      ],
+      "pxRect": [
+        264,
+        1676,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_W_windwall_main_02.tex"
+    },
+    "yasuo_w_wall_base": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.763916,
+        0.183838
+      ],
+      "pxRect": [
+        1564,
+        1544,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_W_windwall_indicator.tex"
+    },
+    "yasuo_w_wall_ground": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.636963,
+        0.183838
+      ],
+      "pxRect": [
+        1304,
+        1544,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Base_W_windwall_groud_crack.tex"
+    },
+    "yasuo_eq_ring": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.763916,
+        0.312744
+      ],
+      "pxRect": [
+        1564,
+        1280,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_wind_blow_01.tex"
+    },
+    "yasuo_r_slash": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.51001,
+        0.183838
+      ],
+      "pxRect": [
+        1044,
+        1544,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_base_r_wind_blast.tex"
+    },
+    "yasuo_q3_dust": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.093262,
+        0.093262,
+        0.767822,
+        0.777588
+      ],
+      "pxRect": [
+        1572,
+        264,
+        192,
+        192
+      ],
+      "texDiv": [
+        2,
+        2
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Yasuo/Skins/Base/Particles/Yasuo_Q_smoke.tex"
+    },
+    "leesin_q1_trail": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.767822,
+        0.119385
+      ],
+      "pxRect": [
+        1572,
+        1676,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Leesin_Base_Z_Trail_Soft.tex"
+    },
+    "leesin_q2_dash": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.12915,
+        0.377197
+      ],
+      "pxRect": [
+        264,
+        1148,
+        256,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_Q_smokeTrail_02.tex"
+    },
+    "leesin_w1_shield": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.642822,
+        0.601807
+      ],
+      "pxRect": [
+        1316,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_W_Shield_1.tex"
+    },
+    "leesin_e1_dragon_glow": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.273682,
+        0.69751
+      ],
+      "pxRect": [
+        560,
+        460,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Base_Leesin_E_MagicDragon_Highlights.tex"
+    },
+    "leesin_r_impact": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.402588,
+        0.601807
+      ],
+      "pxRect": [
+        824,
+        656,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_E_Impact_Flash.tex"
+    },
+    "leesin_r_bolts": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.062012,
+        0.383057,
+        0.377197
+      ],
+      "pxRect": [
+        784,
+        1148,
+        256,
+        128
+      ],
+      "texDiv": [
+        4,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/Leesin_Base_R_Hit_Bolts.tex"
+    },
+    "leesin_aa_hit": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.896729,
+        0.119385
+      ],
+      "pxRect": [
+        1836,
+        1676,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/LeeSin/Skins/Base/Particles/LeeSin_Base_Flare_Building.tex"
+    },
+    "zed_w_shadow_smoke": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.124512,
+        0.124512,
+        0.636963,
+        0.873291
+      ],
+      "pxRect": [
+        1304,
+        4,
+        256,
+        256
+      ],
+      "texDiv": [
+        4,
+        4
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Particles/zed_shadowwisps.tex"
+    },
+    "zed_w_foot_ring": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.883057,
+        0.44165
+      ],
+      "pxRect": [
+        1808,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/zed_w_groundshadow_proj.tex"
+    },
+    "zed_r_mark_x": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.062012,
+        0.062012,
+        0.517822,
+        0.054932
+      ],
+      "pxRect": [
+        1060,
+        1808,
+        128,
+        128
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "AlphaBlend",
+      "isFullColor": true,
+      "synthesizedAlpha": false,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/Zed_Base_R_PreImpactMarker.tex"
+    },
+    "zed_r_detonation": {
+      "atlasIndex": 0,
+      "uvRect": [
+        0.077637,
+        0.077637,
+        0.642822,
+        0.44165
+      ],
+      "pxRect": [
+        1316,
+        984,
+        160,
+        160
+      ],
+      "texDiv": [
+        1,
+        1
+      ],
+      "blendMode": "Additive",
+      "isFullColor": true,
+      "synthesizedAlpha": true,
+      "riotPath": "ASSETS/Characters/Zed/Skins/Base/Particles/blast_nova_10.tex"
+    }
+  }
+}

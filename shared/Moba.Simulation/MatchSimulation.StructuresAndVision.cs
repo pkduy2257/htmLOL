@@ -326,6 +326,48 @@ namespace Moba.Simulation
             return false;
         }
 
+        /// <summary>
+        /// Returns true if a world point (e.g. a flying enemy projectile) is visible to <paramref name="viewerTeam"/>
+        /// under the same river-brush Fog-of-War rules used for units [STEP-06B].
+        /// </summary>
+        public bool IsPointVisibleToTeam(Vec2 point, Team viewerTeam)
+        {
+            if (viewerTeam == Team.Neutral)
+            {
+                return true;
+            }
+            int brush = MapLayout.BrushIndexAt(point);
+            if (brush == 0)
+            {
+                return true;
+            }
+            for (int i = 0; i < units.Count; i++)
+            {
+                Unit observer = units[i];
+                if (observer.Team != viewerTeam || !observer.IsAlive)
+                {
+                    continue;
+                }
+                if (observer.Kind == UnitKind.Champion || observer.Kind == UnitKind.Minion || observer.Kind == UnitKind.Shadow)
+                {
+                    if (MapLayout.BrushIndexAt(observer.Position) == brush)
+                    {
+                        return true;
+                    }
+                }
+                else if (observer.Kind == UnitKind.Ward)
+                {
+                    float detectRadius = observer.IsControlWard ? ItemCatalog.ControlWardRadius : WardBrushDetectRadius;
+                    if (MapLayout.BrushIndexAt(observer.Position) == brush
+                        || Vec2.Distance(observer.Position, point) <= detectRadius)
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
         private void RevealAttackerInBrush(Unit attacker)
         {
             if (attacker != null && MapLayout.BrushIndexAt(attacker.Position) > 0)

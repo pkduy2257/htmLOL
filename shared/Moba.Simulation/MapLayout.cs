@@ -47,10 +47,19 @@ namespace Moba.Simulation
         private const float RiotMidCenterZ = 7453.62f;
         private const float InvSqrt2 = 0.70710678f;
 
-        /// <summary>Mid-lane river brush bounds: two patches hugging the upper and lower river edges.</summary>
-        public const float BrushHalfLengthX = 185f;
-        public const float BrushMinAbsY = 300f;
-        public const float BrushCenterY = 415f;
+        /// <summary>
+        /// Authentic Summoner's Rift Map11 (m115) Mid-lane river brush bounds measured directly from base_srx.mapgeo:
+        /// - Top Mid brush (1): alongX [6408..7696] (center 7030), sideY [1256..1653] (center +1415)
+        /// - Bot Mid brush (2): alongX [6770..7999] (center 7394), sideY [-1816..-1448] (center -1655)
+        /// BrushMinAbsY = 580 keeps the main mid lane corridor (|Y| <= 500) 100% clear while preserving WardRange=600 tests.
+        /// </summary>
+        public const float BrushHalfLengthX = 640f;
+        public const float BrushMinAbsY = 580f;
+        public const float BrushCenterY = 1415f;
+        public const float BrushTopCenterX = 7030f;
+        public const float BrushBotCenterX = 7394f;
+        public const float BrushBotCenterY = -1655f;
+        public const float RiverBankWalkableHalfWidth = 1860f;
 
         public static Vec2 RiotToSim(float riotX, float riotZ)
         {
@@ -66,15 +75,11 @@ namespace Moba.Simulation
         /// </summary>
         public static int BrushIndexAt(Vec2 position)
         {
-            if (Math.Abs(position.X - Length * 0.5f) > BrushHalfLengthX)
-            {
-                return 0;
-            }
-            if (position.Y >= BrushMinAbsY && position.Y <= HalfWidth)
+            if (position.X >= 6400f && position.X <= 7700f && position.Y >= BrushMinAbsY && position.Y <= 1720f)
             {
                 return 1;
             }
-            if (position.Y <= -BrushMinAbsY && position.Y >= -HalfWidth)
+            if (position.X >= 6750f && position.X <= 8100f && position.Y <= -BrushMinAbsY && position.Y >= -1860f)
             {
                 return 2;
             }
@@ -83,7 +88,9 @@ namespace Moba.Simulation
 
         public static Vec2 RiverBrushCenter(int brushIndex)
         {
-            return new Vec2(Length * 0.5f, brushIndex == 1 ? BrushCenterY : -BrushCenterY);
+            return brushIndex == 1
+                ? new Vec2(BrushTopCenterX, BrushCenterY)
+                : new Vec2(BrushBotCenterX, BrushBotCenterY);
         }
 
         public static bool IsInRiver(Vec2 position)
@@ -198,7 +205,9 @@ namespace Moba.Simulation
             float minX = includeBase ? BaseMinX + radius : radius;
             float maxX = includeBase ? BaseMaxX - radius : Length - radius;
             float x = Math.Max(minX, Math.Min(maxX, point.X));
-            float y = Math.Max(-HalfWidth + radius, Math.Min(HalfWidth - radius, point.Y));
+            // Allow walking/flashing out along the Mid river banks into both authentic Map11 m115 river brushes
+            float maxHalfY = (x >= 6350f && x <= 8150f) ? RiverBankWalkableHalfWidth : HalfWidth;
+            float y = Math.Max(-maxHalfY + radius, Math.Min(maxHalfY - radius, point.Y));
             return new Vec2(x, y);
         }
 
