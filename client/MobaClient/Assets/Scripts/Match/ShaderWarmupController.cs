@@ -15,6 +15,15 @@ namespace Moba.Client.Match
         private static bool warmedThisSession;
         private int framesRemaining = 2;
         private GameObject stagingRoot;
+        private readonly List<Material> transientWarmupMats = new List<Material>(8);
+
+        private static readonly string[] VfxModeWarmupKeywords = new string[]
+        {
+            null,                    // Default
+            "_MODE_MASK_EROSION",    // Mask + smoothstep erosion + V-edge fade
+            "_MODE_DISTORTION_ONLY", // Pure OpaqueTexture refraction
+            "_MODE_DARK_INK"         // Pure ink-black Zed shadow smoke
+        };
 
         public static void RunOnce(Transform parent, Camera mainCamera)
         {
@@ -56,9 +65,57 @@ namespace Moba.Client.Match
             };
 
             Shader riverShd = Resources.Load<Shader>("Shaders/MobaRiftRiver");
-            if (riverShd != null) mats.Add(new Material(riverShd));
+            if (riverShd != null)
+            {
+                Material rm = new Material(riverShd);
+                transientWarmupMats.Add(rm);
+                mats.Add(rm);
+            }
             Shader bushShd = Resources.Load<Shader>("Shaders/MobaRiftBush");
-            if (bushShd != null) mats.Add(new Material(bushShd));
+            if (bushShd != null)
+            {
+                Material bm = new Material(bushShd);
+                transientWarmupMats.Add(bm);
+                mats.Add(bm);
+            }
+            RiotVfxAtlas.CollectWarmupMaterials(mats);
+
+            // Warm up all 4 static keyword variants of MobaVfxStylized.shader (Default, _MODE_MASK_EROSION, _MODE_DISTORTION_ONLY, _MODE_DARK_INK)
+            Shader vfxShd = RiotVfxAtlas.VfxShaderPublic != null
+                ? RiotVfxAtlas.VfxShaderPublic
+                : Resources.Load<Shader>("Shaders/MobaVfxStylized");
+            if (vfxShd != null)
+            {
+                Texture2D atlasTex = RiotVfxAtlas.GetAtlasTexturePublic(0);
+                for (int k = 0; k < VfxModeWarmupKeywords.Length; k++)
+                {
+                    string kw = VfxModeWarmupKeywords[k];
+                    Material vm = new Material(vfxShd);
+                    vm.name = "Warmup_MobaVfxStylized_" + (string.IsNullOrEmpty(kw) ? "Default" : kw);
+                    if (atlasTex != null) vm.SetTexture("_BaseMap", atlasTex);
+                    vm.SetFloat("_Alpha", 0.5f);
+                    vm.SetFloat("_SoftParticleFade", 1.25f);
+                    vm.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                    vm.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                    vm.SetFloat("_CullMode", (float)CullMode.Off);
+                    if (!string.IsNullOrEmpty(kw))
+                    {
+                        vm.EnableKeyword(kw);
+                        if (kw == "_MODE_DISTORTION_ONLY")
+                        {
+                            vm.SetFloat("_RefractionStrength", 0.02f);
+                        }
+                        else if (kw == "_MODE_MASK_EROSION")
+                        {
+                            vm.SetFloat("_Erosion", 0.2f);
+                            vm.SetFloat("_ErosionSoftness", 0.2f);
+                            vm.SetFloat("_VFadeEdge", 0.2f);
+                        }
+                    }
+                    transientWarmupMats.Add(vm);
+                    mats.Add(vm);
+                }
+            }
 
             // Add 1 brief dim point light so URP _ADDITIONAL_LIGHTS PSO variants compile up front
             GameObject lightGo = new GameObject("WarmupPointLight");
@@ -97,6 +154,14 @@ namespace Moba.Client.Match
                     Destroy(stagingRoot);
                     stagingRoot = null;
                 }
+                for (int i = 0; i < transientWarmupMats.Count; i++)
+                {
+                    if (transientWarmupMats[i] != null)
+                    {
+                        Destroy(transientWarmupMats[i]);
+                    }
+                }
+                transientWarmupMats.Clear();
                 Destroy(gameObject);
             }
         }

@@ -46,12 +46,14 @@ Shader "Moba/Sprite"
             {
                 float4 positionOS : POSITION;
                 float2 uv : TEXCOORD0;
+                half4 color : COLOR;
             };
 
             struct Varyings
             {
                 float4 positionCS : SV_POSITION;
                 float2 uv : TEXCOORD0;
+                half4 color : TEXCOORD1;
             };
 
             Varyings Vert(Attributes input)
@@ -60,19 +62,20 @@ Shader "Moba/Sprite"
                 VertexPositionInputs position = GetVertexPositionInputs(input.positionOS.xyz);
                 output.positionCS = position.positionCS;
                 output.uv = TRANSFORM_TEX(input.uv, _MainTex);
+                output.color = input.color;
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
                 half4 texel = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
-                half alpha = texel.a * (1.0h - saturate(_Dither));
+                half alpha = texel.a * input.color.a * (1.0h - saturate(_Dither));
                 if (alpha < 0.004h)
                 {
                     discard;
                 }
 
-                half3 color = lerp(texel.rgb, _Tint.rgb, saturate(_TintAmount));
+                half3 color = lerp(texel.rgb, _Tint.rgb, saturate(_TintAmount)) * input.color.rgb;
                 color = lerp(color, half3(1, 1, 1), saturate(_Flash));
                 return half4(color, alpha);
             }

@@ -612,6 +612,14 @@ namespace Moba.Client.Audio
         /// <summary>Voiceline khi tung chiêu cuối (R) hoặc hạ gục đối thủ.</summary>
         public static SoundCue ChampionUltVo(ChampionId champion)
         {
+            if (champion == ChampionId.Yasuo)
+            {
+                return new SoundCue { Clip = "vo_yasuo_r", Volume = 0.95f, Bus = SoundBus.Voice };
+            }
+            if (champion == ChampionId.LeeSin)
+            {
+                return new SoundCue { Clip = "vo_leesin_r", Volume = 0.95f, Bus = SoundBus.Voice };
+            }
             string slug = ChampionAudioSlug(champion);
             if (string.IsNullOrEmpty(slug))
             {
@@ -621,6 +629,17 @@ namespace Moba.Client.Audio
             {
                 Clip = "vo_" + slug + "_ult",
                 Volume = 0.95f,
+                Bus = SoundBus.Voice
+            };
+        }
+
+        /// <summary>Yasuo Q3 signature wind battle cry ("Hasagi!").</summary>
+        public static SoundCue YasuoQ3Shout()
+        {
+            return new SoundCue
+            {
+                Clip = "vo_yasuo_q3",
+                Volume = 0.92f,
                 Bus = SoundBus.Voice
             };
         }

@@ -43,6 +43,7 @@ namespace Moba.Client.Match
         private static readonly Dictionary<string, Texture2D> textureCache = new Dictionary<string, Texture2D>();
         private static readonly Dictionary<string, bool> textureHasAlpha = new Dictionary<string, bool>();
         private static Shader cachedBushShader;
+        private static Shader cachedMapShader;
 
         private const float InvSqrt2 = 0.70710678f;
         private const float BatchCellSize = 32f;
@@ -264,6 +265,14 @@ namespace Moba.Client.Match
                     cachedBushShader = Shader.Find("Moba/RiftBush");
                 }
             }
+            if (cachedMapShader == null)
+            {
+                cachedMapShader = Resources.Load<Shader>("Shaders/MobaRiotMap");
+                if (cachedMapShader == null)
+                {
+                    cachedMapShader = Shader.Find("Moba/RiotMap");
+                }
+            }
 
             Dictionary<string, Material> matPool = new Dictionary<string, Material>();
             Material sharedBushMaterial = null;
@@ -323,12 +332,30 @@ namespace Moba.Client.Match
                         {
                             mat = new Material(cachedBushShader);
                             if (loadedTex != null) mat.SetTexture("_BaseMap", loadedTex);
+                            mat.SetFloat("_OpaqueMode", 0.0f);
+                            mat.SetColor("_BaseColor", new Color(0.76f, 0.86f, 0.64f, 1f));
+                            mat.SetFloat("_Cutoff", 0.24f);
+                        }
+                        else if (cachedMapShader != null)
+                        {
+                            // STEP-06D: Authentic Riot Map11 matte hand-painted shader + soft Fog of War
+                            mat = new Material(cachedMapShader);
+                            if (loadedTex != null) mat.SetTexture("_BaseMap", loadedTex);
+                            if (hasAlpha)
+                            {
+                                mat.EnableKeyword("_ALPHATEST_ON");
+                                mat.renderQueue = (int)RenderQueue.AlphaTest;
+                            }
+                            mat.SetColor("_BaseColor", Color.white);
+                            mat.SetColor("_ShadeColor", isGround ? riftGroundShade : riftPropShade);
+                            mat.SetFloat("_Cutoff", hasAlpha ? 0.45f : (isGround ? 0.01f : 0.40f));
+                            mat.SetFloat("_ShadowDepth", isGround ? 0.44f : 0.50f);
+                            mat.SetFloat("_RiverBedEnhance", isGround ? 1.0f : 0.0f);
+                            mat.SetFloat("_VertexColorWeight", 0.0f);
+                            mat.enableInstancing = true;
                         }
                         else
                         {
-                            // 1-Pass Moba/ToonEnv eliminates redundant InkingOutline & XRaySilhouette passes on static Map11 geometry.
-                            // Enable _ALPHATEST_ON strictly on alpha-cutout atlases and sort them into RenderQueue.AlphaTest (2450)
-                            // so URP draws all Early-Z Opaque geometry first in 1 SetPass, then AlphaTest in 1 SetPass (zero ping-pong).
                             mat = new Material(ToonMaterials.ToonEnv);
                             if (loadedTex != null) mat.SetTexture("_BaseMap", loadedTex);
                             if (hasAlpha)
@@ -339,12 +366,9 @@ namespace Moba.Client.Match
                             mat.SetColor("_BaseColor", Color.white);
                             mat.SetColor("_ShadeColor", isGround ? riftGroundShade : riftPropShade);
                             mat.SetFloat("_Cutoff", hasAlpha ? 0.48f : (isGround ? 0.01f : 0.42f));
-                            mat.SetFloat("_ShadowDepth", isGround ? 0.56f : 0.62f);
-                            mat.SetFloat("_DetailBump", isGround ? 0.28f : 0.40f);
-                            mat.SetFloat("_CavityStrength", isGround ? 0.24f : 0.32f);
-                            mat.SetFloat("_RimStrength", isGround ? 0.0f : 0.08f);
-                            mat.SetFloat("_SpecularStrength", isGround ? 0.12f : 0.20f);
-                            mat.SetFloat("_MossStrength", isGround ? 0.48f : 0.74f);
+                            mat.SetFloat("_ShadowDepth", isGround ? 0.50f : 0.54f);
+                            mat.SetFloat("_RimStrength", 0.0f);
+                            mat.SetFloat("_SpecularStrength", 0.0f);
                             mat.SetFloat("_RiverBedEnhance", isGround ? 1.0f : 0.0f);
                             mat.enableInstancing = true;
                         }
@@ -658,8 +682,8 @@ namespace Moba.Client.Match
                 tex.wrapMode = TextureWrapMode.Repeat;
             }
             tex.filterMode = FilterMode.Trilinear;
-            tex.anisoLevel = 4;
-            tex.mipMapBias = -0.10f;
+            tex.anisoLevel = 8;
+            tex.mipMapBias = -0.35f;
             // Free CPU-side pixel buffer immediately (makeNoLongerReadable: true) to save WASM Heap RAM!
             tex.Apply(true, true);
             textureCache[matName] = tex;

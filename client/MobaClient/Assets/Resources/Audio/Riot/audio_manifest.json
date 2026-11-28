@@ -1,0 +1,579 @@
+{
+  "format": "OGG_VORBIS_MONO_24KHZ",
+  "clipCount": 57,
+  "totalBytes": 700466,
+  "totalMB": 0.668,
+  "budgetMaxMB": 8.0,
+  "clips": [
+    {
+      "clipName": "sfx_yasuo_aa",
+      "file": "sfx_yasuo_aa.ogg",
+      "resourcePath": "Audio/Riot/sfx_yasuo_aa",
+      "bytes": 11387,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1095,
+      "source": "Yasuo.wad.client:Play_sfx_Yasuo_YasuoBasicAttack_OnHit"
+    },
+    {
+      "clipName": "sfx_yasuo_crit",
+      "file": "sfx_yasuo_crit.ogg",
+      "resourcePath": "Audio/Riot/sfx_yasuo_crit",
+      "bytes": 9706,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 886,
+      "source": "Yasuo.wad.client:Play_sfx_Yasuo_YasuoCritAttack_OnHit"
+    },
+    {
+      "clipName": "sfx_yasuo_q",
+      "file": "sfx_yasuo_q.ogg",
+      "resourcePath": "Audio/Riot/sfx_yasuo_q",
+      "bytes": 9922,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1044,
+      "source": "Yasuo.wad.client:Play_sfx_Yasuo_YasuoQW_OnCast"
+    },
+    {
+      "clipName": "sfx_yasuo_q_hit",
+      "file": "sfx_yasuo_q_hit.ogg",
+      "resourcePath": "Audio/Riot/sfx_yasuo_q_hit",
+      "bytes": 11793,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1200,
+      "source": "Yasuo.wad.client:Play_sfx_Yasuo_YasuoQ_hit"
+    },
+    {
+      "clipName": "sfx_yasuo_q3",
+      "file": "sfx_yasuo_q3.ogg",
+      "resourcePath": "Audio/Riot/sfx_yasuo_q3",
+      "bytes": 10221,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1151,
+      "source": "Yasuo.wad.client:Play_sfx_Yasuo_YasuoQ3W_OnCast"
+    },
+    {
+      "clipName": "sfx_yasuo_w",
+      "file": "sfx_yasuo_w.ogg",
+      "resourcePath": "Audio/Riot/sfx_yasuo_w",
+      "bytes": 11823,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1256,
+      "source": "Yasuo.wad.client:Play_sfx_Yasuo_YasuoWMovingWall_OnCast"
+    },
+    {
+      "clipName": "sfx_yasuo_w_hit",
+      "file": "sfx_yasuo_w_hit.ogg",
+      "resourcePath": "Audio/Riot/sfx_yasuo_w_hit",
+      "bytes": 10644,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1200,
+      "source": "Yasuo.wad.client:Play_sfx_Yasuo_YasuoWMovingWall_hit"
+    },
+    {
+      "clipName": "sfx_yasuo_e",
+      "file": "sfx_yasuo_e.ogg",
+      "resourcePath": "Audio/Riot/sfx_yasuo_e",
+      "bytes": 10697,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1200,
+      "source": "Yasuo.wad.client:Play_sfx_Yasuo_YasuoDashWrapper_cast"
+    },
+    {
+      "clipName": "sfx_yasuo_r",
+      "file": "sfx_yasuo_r.ogg",
+      "resourcePath": "Audio/Riot/sfx_yasuo_r",
+      "bytes": 16498,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2186,
+      "source": "Yasuo.wad.client:Play_sfx_Yasuo_YasuoRDummySpell_OnCast"
+    },
+    {
+      "clipName": "vo_yasuo_q3",
+      "file": "vo_yasuo_q3.ogg",
+      "resourcePath": "Audio/Riot/vo_yasuo_q3",
+      "bytes": 5629,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 327,
+      "source": "Yasuo.vi_VN.wad.client:Play_vo_Yasuo_YasuoCritAttack2_cast3D"
+    },
+    {
+      "clipName": "vo_yasuo_r",
+      "file": "vo_yasuo_r.ogg",
+      "resourcePath": "Audio/Riot/vo_yasuo_r",
+      "bytes": 9490,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 889,
+      "source": "Yasuo.vi_VN.wad.client:Play_vo_Yasuo_YasuoR_cast3D"
+    },
+    {
+      "clipName": "vo_yasuo_select",
+      "file": "vo_yasuo_select.ogg",
+      "resourcePath": "Audio/Riot/vo_yasuo_select",
+      "bytes": 21288,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2906,
+      "source": "Yasuo.vi_VN.wad.client:Play_vo_Yasuo_Move2DStandard"
+    },
+    {
+      "clipName": "vo_yasuo_death",
+      "file": "vo_yasuo_death.ogg",
+      "resourcePath": "Audio/Riot/vo_yasuo_death",
+      "bytes": 17716,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2500,
+      "source": "Yasuo.vi_VN.wad.client:Play_vo_Yasuo_Death3D"
+    },
+    {
+      "clipName": "sfx_leesin_aa",
+      "file": "sfx_leesin_aa.ogg",
+      "resourcePath": "Audio/Riot/sfx_leesin_aa",
+      "bytes": 6678,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 510,
+      "source": "LeeSin.wad.client:Play_sfx_LeeSin_LeeSinBasicAttack_OnHit"
+    },
+    {
+      "clipName": "sfx_leesin_crit",
+      "file": "sfx_leesin_crit.ogg",
+      "resourcePath": "Audio/Riot/sfx_leesin_crit",
+      "bytes": 6201,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 423,
+      "source": "LeeSin.wad.client:Play_sfx_LeeSin_LeeSinCritAttack_OnHit"
+    },
+    {
+      "clipName": "sfx_leesin_q1",
+      "file": "sfx_leesin_q1.ogg",
+      "resourcePath": "Audio/Riot/sfx_leesin_q1",
+      "bytes": 9138,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 876,
+      "source": "LeeSin.wad.client:Play_sfx_LeeSin_LeeSinQOne_OnCast"
+    },
+    {
+      "clipName": "sfx_leesin_q1_hit",
+      "file": "sfx_leesin_q1_hit.ogg",
+      "resourcePath": "Audio/Riot/sfx_leesin_q1_hit",
+      "bytes": 11685,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1300,
+      "source": "LeeSin.wad.client:Play_sfx_LeeSin_LeeSinQOne_OnHit"
+    },
+    {
+      "clipName": "sfx_leesin_q2",
+      "file": "sfx_leesin_q2.ogg",
+      "resourcePath": "Audio/Riot/sfx_leesin_q2",
+      "bytes": 12480,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1500,
+      "source": "LeeSin.wad.client:Play_sfx_LeeSin_LeeSinQTwo_OnCast"
+    },
+    {
+      "clipName": "sfx_leesin_w",
+      "file": "sfx_leesin_w.ogg",
+      "resourcePath": "Audio/Riot/sfx_leesin_w",
+      "bytes": 14202,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1600,
+      "source": "LeeSin.wad.client:Play_sfx_LeeSin_LeeSinWOne_OnCast"
+    },
+    {
+      "clipName": "sfx_leesin_e",
+      "file": "sfx_leesin_e.ogg",
+      "resourcePath": "Audio/Riot/sfx_leesin_e",
+      "bytes": 6584,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 485,
+      "source": "LeeSin.wad.client:Play_sfx_LeeSin_LeeSinEOne_OnCast"
+    },
+    {
+      "clipName": "sfx_leesin_r",
+      "file": "sfx_leesin_r.ogg",
+      "resourcePath": "Audio/Riot/sfx_leesin_r",
+      "bytes": 10683,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1191,
+      "source": "LeeSin.wad.client:Play_sfx_LeeSin_LeeSinR_OnCast"
+    },
+    {
+      "clipName": "sfx_leesin_r_hit",
+      "file": "sfx_leesin_r_hit.ogg",
+      "resourcePath": "Audio/Riot/sfx_leesin_r_hit",
+      "bytes": 13954,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1729,
+      "source": "LeeSin.wad.client:Play_sfx_LeeSin_LeeSinR_OnHit"
+    },
+    {
+      "clipName": "vo_leesin_r",
+      "file": "vo_leesin_r.ogg",
+      "resourcePath": "Audio/Riot/vo_leesin_r",
+      "bytes": 9589,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 941,
+      "source": "LeeSin.vi_VN.wad.client:Play_vo_LeeSin_LeeSinR_cast3D"
+    },
+    {
+      "clipName": "vo_leesin_select",
+      "file": "vo_leesin_select.ogg",
+      "resourcePath": "Audio/Riot/vo_leesin_select",
+      "bytes": 24098,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2936,
+      "source": "LeeSin.vi_VN.wad.client:Play_vo_LeeSin_Move2DStandard"
+    },
+    {
+      "clipName": "vo_leesin_death",
+      "file": "vo_leesin_death.ogg",
+      "resourcePath": "Audio/Riot/vo_leesin_death",
+      "bytes": 7913,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 675,
+      "source": "LeeSin.vi_VN.wad.client:Play_vo_LeeSin_Death3D"
+    },
+    {
+      "clipName": "sfx_zed_aa",
+      "file": "sfx_zed_aa.ogg",
+      "resourcePath": "Audio/Riot/sfx_zed_aa",
+      "bytes": 7462,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 565,
+      "source": "Zed.wad.client:Play_sfx_Zed_ZedBasicAttack_OnHit"
+    },
+    {
+      "clipName": "sfx_zed_passive",
+      "file": "sfx_zed_passive.ogg",
+      "resourcePath": "Audio/Riot/sfx_zed_passive",
+      "bytes": 8345,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 746,
+      "source": "Zed.wad.client:Play_sfx_Zed_ZedCritAttack_OnHit"
+    },
+    {
+      "clipName": "sfx_zed_q",
+      "file": "sfx_zed_q.ogg",
+      "resourcePath": "Audio/Riot/sfx_zed_q",
+      "bytes": 9670,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 962,
+      "source": "Zed.wad.client:Play_sfx_Zed_ZedQ_OnCast"
+    },
+    {
+      "clipName": "sfx_zed_q_hit",
+      "file": "sfx_zed_q_hit.ogg",
+      "resourcePath": "Audio/Riot/sfx_zed_q_hit",
+      "bytes": 8666,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 712,
+      "source": "Zed.wad.client:Play_sfx_Zed_ZedShurikenMisOne_hit"
+    },
+    {
+      "clipName": "sfx_zed_w",
+      "file": "sfx_zed_w.ogg",
+      "resourcePath": "Audio/Riot/sfx_zed_w",
+      "bytes": 9099,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 921,
+      "source": "Zed.wad.client:Play_sfx_Zed_ZedShadowDashMissile_OnMissileLaunch"
+    },
+    {
+      "clipName": "sfx_zed_w2",
+      "file": "sfx_zed_w2.ogg",
+      "resourcePath": "Audio/Riot/sfx_zed_w2",
+      "bytes": 10498,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1170,
+      "source": "Zed.wad.client:Play_sfx_Zed_ZedW2_OnCast"
+    },
+    {
+      "clipName": "sfx_zed_e",
+      "file": "sfx_zed_e.ogg",
+      "resourcePath": "Audio/Riot/sfx_zed_e",
+      "bytes": 10292,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1142,
+      "source": "Zed.wad.client:Play_sfx_Zed_ZedE_cast"
+    },
+    {
+      "clipName": "sfx_zed_r",
+      "file": "sfx_zed_r.ogg",
+      "resourcePath": "Audio/Riot/sfx_zed_r",
+      "bytes": 10259,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1115,
+      "source": "Zed.wad.client:Play_sfx_Zed_ZedR_OnCast"
+    },
+    {
+      "clipName": "sfx_zed_r_pop",
+      "file": "sfx_zed_r_pop.ogg",
+      "resourcePath": "Audio/Riot/sfx_zed_r_pop",
+      "bytes": 10080,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 883,
+      "source": "Zed.wad.client:Play_sfx_Zed_ZedUltExecute_buffdeactivate"
+    },
+    {
+      "clipName": "vo_zed_cast_r",
+      "file": "vo_zed_cast_r.ogg",
+      "resourcePath": "Audio/Riot/vo_zed_cast_r",
+      "bytes": 9587,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 946,
+      "source": "Zed.vi_VN.wad.client:Play_vo_Zed_ZedR_cast3D"
+    },
+    {
+      "clipName": "vo_zed_select",
+      "file": "vo_zed_select.ogg",
+      "resourcePath": "Audio/Riot/vo_zed_select",
+      "bytes": 18306,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2191,
+      "source": "Zed.vi_VN.wad.client:Play_vo_Zed_Move2DStandard"
+    },
+    {
+      "clipName": "vo_zed_death",
+      "file": "vo_zed_death.ogg",
+      "resourcePath": "Audio/Riot/vo_zed_death",
+      "bytes": 9610,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2400,
+      "source": "Zed.vi_VN.wad.client:Play_vo_Zed_Death3D"
+    },
+    {
+      "clipName": "sfx_summoner_flash",
+      "file": "sfx_summoner_flash.ogg",
+      "resourcePath": "Audio/Riot/sfx_summoner_flash",
+      "bytes": 12938,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1600,
+      "source": "Common.wad.client:Play_sfx_SummonerFlash_OnCast"
+    },
+    {
+      "clipName": "sfx_summoner_ignite_burn",
+      "file": "sfx_summoner_ignite_burn.ogg",
+      "resourcePath": "Audio/Riot/sfx_summoner_ignite_burn",
+      "bytes": 17247,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2400,
+      "source": "Common.wad.client:Play_sfx_SummonerDot_OnBuffActivate"
+    },
+    {
+      "clipName": "sfx_summoner_heal",
+      "file": "sfx_summoner_heal.ogg",
+      "resourcePath": "Audio/Riot/sfx_summoner_heal",
+      "bytes": 16821,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2000,
+      "source": "Common.wad.client:Play_sfx_SummonerHeal_OnCast"
+    },
+    {
+      "clipName": "sfx_turret_shot",
+      "file": "sfx_turret_shot.ogg",
+      "resourcePath": "Audio/Riot/sfx_turret_shot",
+      "bytes": 10428,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1103,
+      "source": "Map11.wad.client:Play_sfx_Env_Bloom_Blue_TurretChampionBasicAttack_missilelaunch"
+    },
+    {
+      "clipName": "sfx_turret_hit",
+      "file": "sfx_turret_hit.ogg",
+      "resourcePath": "Audio/Riot/sfx_turret_hit",
+      "bytes": 9468,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 955,
+      "source": "Map11.wad.client:Play_sfx_Env_Bloom_Blue_TurretChampionBasicAttack_hit"
+    },
+    {
+      "clipName": "sfx_turret_destroy",
+      "file": "sfx_turret_destroy.ogg",
+      "resourcePath": "Audio/Riot/sfx_turret_destroy",
+      "bytes": 18515,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2500,
+      "source": "Map11.wad.client:Play_sfx_Env_Bloom_Turret_death"
+    },
+    {
+      "clipName": "ann_welcome",
+      "file": "ann_welcome.ogg",
+      "resourcePath": "Audio/Riot/ann_welcome",
+      "bytes": 19238,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2456,
+      "source": "Map11.vi_VN.wad.client:Play_vo_Tutorial2_Intro_Welcome"
+    },
+    {
+      "clipName": "ann_minions",
+      "file": "ann_minions.ogg",
+      "resourcePath": "Audio/Riot/ann_minions",
+      "bytes": 17087,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2208,
+      "source": "Map11.vi_VN.wad.client:Play_vo_Announcer_Female1_MinionSpawn"
+    },
+    {
+      "clipName": "ann_first_blood",
+      "file": "ann_first_blood.ogg",
+      "resourcePath": "Audio/Riot/ann_first_blood",
+      "bytes": 17874,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2394,
+      "source": "Map11.vi_VN.wad.client:Play_vo_Announcer_Female1_FirstBloodYouYourTeam"
+    },
+    {
+      "clipName": "ann_kill",
+      "file": "ann_kill.ogg",
+      "resourcePath": "Audio/Riot/ann_kill",
+      "bytes": 18575,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2541,
+      "source": "Map11.vi_VN.wad.client:Play_vo_Announcer_Female1_KillChampionYouHeroYourTeam"
+    },
+    {
+      "clipName": "ann_turret",
+      "file": "ann_turret.ogg",
+      "resourcePath": "Audio/Riot/ann_turret",
+      "bytes": 19852,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2570,
+      "source": "Map11.vi_VN.wad.client:Play_vo_Announcer_Female1_TurretLostRed"
+    },
+    {
+      "clipName": "ann_victory",
+      "file": "ann_victory.ogg",
+      "resourcePath": "Audio/Riot/ann_victory",
+      "bytes": 13164,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1598,
+      "source": "Map11.vi_VN.wad.client:Play_vo_Announcer_Global_Female1_OnVictory"
+    },
+    {
+      "clipName": "ann_defeat",
+      "file": "ann_defeat.ogg",
+      "resourcePath": "Audio/Riot/ann_defeat",
+      "bytes": 12117,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1377,
+      "source": "Map11.vi_VN.wad.client:Play_vo_Announcer_Global_Female1_OnDefeat"
+    },
+    {
+      "clipName": "sfx_summoner_ignite_hit",
+      "file": "sfx_summoner_ignite_hit.ogg",
+      "resourcePath": "Audio/Riot/sfx_summoner_ignite_hit",
+      "bytes": 13155,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1600,
+      "source": "existing_riot_wav:sfx_summoner_ignite_hit.bytes"
+    },
+    {
+      "clipName": "sfx_recall_cast",
+      "file": "sfx_recall_cast.ogg",
+      "resourcePath": "Audio/Riot/sfx_recall_cast",
+      "bytes": 18139,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 2400,
+      "source": "existing_riot_wav:sfx_recall_cast.bytes"
+    },
+    {
+      "clipName": "sfx_recall_finish",
+      "file": "sfx_recall_finish.ogg",
+      "resourcePath": "Audio/Riot/sfx_recall_finish",
+      "bytes": 13418,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1611,
+      "source": "existing_riot_wav:sfx_recall_finish.bytes"
+    },
+    {
+      "clipName": "sfx_gold_coin",
+      "file": "sfx_gold_coin.ogg",
+      "resourcePath": "Audio/Riot/sfx_gold_coin",
+      "bytes": 10185,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1000,
+      "source": "existing_riot_wav:sfx_gold_coin.bytes"
+    },
+    {
+      "clipName": "sfx_turret_aggro",
+      "file": "sfx_turret_aggro.ogg",
+      "resourcePath": "Audio/Riot/sfx_turret_aggro",
+      "bytes": 7431,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 758,
+      "source": "existing_riot_wav:sfx_turret_aggro.bytes"
+    },
+    {
+      "clipName": "sfx_level_up",
+      "file": "sfx_level_up.ogg",
+      "resourcePath": "Audio/Riot/sfx_level_up",
+      "bytes": 15159,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 1959,
+      "source": "existing_riot_wav:sfx_level_up.bytes"
+    },
+    {
+      "clipName": "sfx_ward_place",
+      "file": "sfx_ward_place.ogg",
+      "resourcePath": "Audio/Riot/sfx_ward_place",
+      "bytes": 7762,
+      "sampleRate": 24000,
+      "channels": 1,
+      "durationMs": 697,
+      "source": "existing_riot_wav:sfx_ward_place.bytes"
+    }
+  ]
+}

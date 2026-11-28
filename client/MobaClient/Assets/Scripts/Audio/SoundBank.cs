@@ -13,7 +13,8 @@ namespace Moba.Client.Audio
     /// </summary>
     public sealed class SoundBank : MonoBehaviour
     {
-        private const int VoiceCount = 32;
+        // Fixed 12-voice zero-GC AudioSource pool [STEP-06C-FINAL] to prevent WebGL clipping & CPU overhead
+        private const int VoiceCount = 12;
         private const float DefaultFadeOutSeconds = 0.25f;
 
         /// <summary>Camera-centric attenuation distances: full volume within 10m of camera ground focus, silent beyond 30m (3000u).</summary>
@@ -41,6 +42,7 @@ namespace Moba.Client.Audio
             public float FadeInSeconds;
             public float FadeOutStartsAt = -1f;
             public float FadeOutSeconds = DefaultFadeOutSeconds;
+            public Handle ReusableHandle;
         }
 
         /// <summary>Tay cầm một tiếng đang phát (tiếng lặp) để tắt sớm.</summary>
@@ -67,6 +69,8 @@ namespace Moba.Client.Audio
 
         /// <summary>Số lần đã phát và tên đoạn phát gần nhất; để smoke test kiểm tra sự kiện có kéo theo tiếng.</summary>
         public static int PlayCount { get; private set; }
+        public static int MissingClipCount { get; private set; }
+        public static int LoadedRiotOggCount { get; private set; }
 
         public static string LastClip { get; private set; }
 
@@ -276,13 +280,19 @@ namespace Moba.Client.Audio
             voice.Source.pitch = Mathf.Clamp(cue.Pitch * pitchJitter, 0.5f, 2.0f);
             voice.Source.panStereo = ComputeStereoPan(voice);
             voice.Source.volume = EnvelopeVolume(voice, Time.unscaledTime);
-            voice.Source.Play();
+            try
+            {
+                voice.Source.Play();
+            }
+            catch (Exception)
+            {
+                // Safe guard for WebGL AudioContext autoplay unlock before first user gesture
+                return null;
+            }
             PlayCount++;
             LastClip = cue.Clip;
             LastVolume = voice.Source.volume;
-            Handle handle = new Handle();
-            handle.Voice = voice;
-            return handle;
+            return voice.ReusableHandle;
         }
 
         private static void EnsureInstance()
@@ -300,6 +310,7 @@ namespace Moba.Client.Audio
                 voice.Source = root.AddComponent<AudioSource>();
                 voice.Source.playOnAwake = false;
                 voice.Source.spatialBlend = 0f;
+                voice.ReusableHandle = new Handle { Voice = voice };
                 instance.voices.Add(voice);
             }
         }
@@ -429,10 +440,25 @@ namespace Moba.Client.Audio
             {
                 return clip;
             }
+
+            // Priority 1 [STEP-06C-FINAL]: Authentic Riot Mono 24kHz Vorbis OGG AudioClip in Resources/Audio/Riot/
+            if (cue.StartSeconds <= 0.001f && cue.LengthSeconds <= 0.001f && cue.LowPassHz <= 0.001f)
+            {
+                AudioClip riotOgg = Resources.Load<AudioClip>("Audio/Riot/" + cue.Clip);
+                if (riotOgg != null)
+                {
+                    LoadedRiotOggCount++;
+                    clips[key] = riotOgg;
+                    return riotOgg;
+                }
+            }
+
+            // Priority 2: Legacy mono 16-bit WAV .bytes in Resources/Audio/ (e.g. Champ Select music / rune procs)
             TextAsset asset = Resources.Load<TextAsset>("Audio/" + cue.Clip);
             if (asset == null)
             {
-                Debug.LogWarning("Thiếu âm thanh Audio/" + cue.Clip);
+                MissingClipCount++;
+                Debug.LogWarning("Thiếu âm thanh Audio/Riot/" + cue.Clip + " và Audio/" + cue.Clip);
                 clips[key] = null;
                 return null;
             }

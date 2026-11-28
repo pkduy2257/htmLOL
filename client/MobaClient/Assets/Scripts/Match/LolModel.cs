@@ -20,6 +20,7 @@ namespace Moba.Client.Match
         private static readonly int OutlineGlowId = Shader.PropertyToID("_OutlineGlow");
         private static readonly int XRayColorId = Shader.PropertyToID("_XRayColor");
         private static readonly int XRayAlphaId = Shader.PropertyToID("_XRayAlpha");
+        private static readonly int BrushConcealId = Shader.PropertyToID("_BrushConceal");
 
         private const float MinionAnimStepSec = 1f / 60f;
 
@@ -32,9 +33,12 @@ namespace Moba.Client.Match
         private string critClip;
         private bool attackClipsScanned;
         private readonly List<Renderer> modelRenderers = new List<Renderer>();
+        private readonly Dictionary<string, Transform> boneMap = new Dictionary<string, Transform>();
+        private bool bonesIndexed;
         private string current;
         private Color stateTint = Color.white;
         private float stateFlash;
+        private float stateBrushConceal;
         private Color stateOutlineColor = new Color(1f, 0.14f, 0.10f, 1f);
         private float stateOutlineStrength;
         private Color stateXRayColor = new Color(0.18f, 0.68f, 1f, 1f);
@@ -67,21 +71,21 @@ namespace Moba.Client.Match
             if (tex != null)
             {
                 tex.filterMode = FilterMode.Trilinear;
-                tex.anisoLevel = 4;
-                tex.mipMapBias = -0.10f;
+                tex.anisoLevel = 8;
+                tex.mipMapBias = -0.25f;
             }
             if (tex == null)
             {
                 TextAsset asset = Resources.Load<TextAsset>("ModelTextures/" + name);
                 if (asset != null && asset.bytes != null && asset.bytes.Length > 0)
                 {
-                    tex = new Texture2D(2, 2, TextureFormat.RGBA32, true);
+                    tex = new Texture2D(2, 2, TextureFormat.RGBA32, true, false);
                     tex.name = name;
                     if (ImageConversion.LoadImage(tex, asset.bytes, false))
                     {
                         tex.filterMode = FilterMode.Trilinear;
-                        tex.anisoLevel = 4;
-                        tex.mipMapBias = -0.10f;
+                        tex.anisoLevel = 8;
+                        tex.mipMapBias = -0.25f;
                         tex.wrapMode = TextureWrapMode.Clamp;
                         tex.Apply(true, true);
                     }
@@ -110,13 +114,11 @@ namespace Moba.Client.Match
             }
 
             Texture2D tex = LoadTexture(name);
-            // Tailor micro-relief detail, specular sheen, shadow depth, inverted-hull Inking & League character shading by unit class
             bool isStructure = name.Contains("turret") || name.Contains("inhibitor") || name.Contains("nexus") || name.Contains("rubble");
             bool isMinion = name.StartsWith("minion") || name.StartsWith("super");
             bool isDummy = name.Contains("dummy");
-            // WAVE 1C: Use 1-Pass Moba/ToonEnv for Structures, Minions & Dummies to eliminate 2 redundant passes per draw call.
-            // Keep 3-Pass Moba/Toon (InkingOutline + XRaySilhouette) strictly for Champions.
-            Material baseTemplate = (isStructure || isMinion || isDummy) ? ToonMaterials.ToonEnv : ToonMaterials.Toon;
+            // STEP-06D: Unified authentic League Matte Hand-Painted shader (Moba/RiotCharacter: Specular=0, Smoothness=0, 0 white Fresnel)
+            Material baseTemplate = ToonMaterials.RiotCharacter;
             mat = new Material(baseTemplate);
             mat.name = "Mat_" + name;
             if (tex != null)
@@ -126,40 +128,27 @@ namespace Moba.Client.Match
             }
             if (isStructure)
             {
-                // Bright Petricite marble + gilded gold filigree + luminous Order/Chaos crystal
                 mat.SetColor("_ShadeColor", new Color(0.42f, 0.48f, 0.58f, 1f));
-                mat.SetFloat("_ShadowDepth", 0.54f);
-                mat.SetFloat("_DetailBump", 0.56f);
-                mat.SetFloat("_CavityStrength", 0.28f);
-                mat.SetFloat("_SpecularStrength", 0.44f);
-                mat.SetFloat("_RimStrength", 0.22f);
-                mat.SetFloat("_IsCharacter", 0f);
+                mat.SetFloat("_ShadowDepth", 0.36f);
+                mat.SetFloat("_XRayAlpha", 0f);
+                mat.SetFloat("_StencilRef", 0f);
             }
             else if (isMinion || isDummy)
             {
-                // Minions & Training Dummy: 1-Pass League Forward character lighting (zero extra Inking/XRay passes)
                 mat.SetColor("_ShadeColor", new Color(0.38f, 0.44f, 0.56f, 1f));
-                mat.SetFloat("_ShadowDepth", 0.34f);
-                mat.SetFloat("_DetailBump", 0.38f);
-                mat.SetFloat("_CavityStrength", 0.22f);
-                mat.SetFloat("_SpecularStrength", 0.28f);
-                mat.SetFloat("_RimStrength", 0.32f);
-                mat.SetFloat("_IsCharacter", 1f);
+                mat.SetFloat("_ShadowDepth", 0.28f);
+                mat.SetFloat("_XRayAlpha", 0f);
+                mat.SetFloat("_StencilRef", 0f);
             }
             else
             {
-                // Champions: League Character Shader + Stencil Ref 2 so X-Ray ONLY draws when occluded by turrets/walls (zero self-occlusion!)
-                mat.SetColor("_ShadeColor", new Color(0.36f, 0.42f, 0.56f, 1f));
-                mat.SetFloat("_ShadowDepth", 0.26f);
-                mat.SetFloat("_DetailBump", 0.42f);
-                mat.SetFloat("_CavityStrength", 0.24f);
-                mat.SetFloat("_SpecularStrength", 0.36f);
-                mat.SetFloat("_RimStrength", 0.44f);
-                mat.SetFloat("_IsCharacter", 1f);
-                mat.SetFloat("_InkWidth", 0.020f);
+                // Champions: Matte Hand-Painted + Stencil Ref 2 so X-Ray ONLY draws behind turrets/walls
+                mat.SetColor("_ShadeColor", new Color(0.36f, 0.42f, 0.54f, 1f));
+                mat.SetFloat("_ShadowDepth", 0.24f);
                 mat.SetFloat("_XRayAlpha", 0.72f);
                 mat.SetFloat("_StencilRef", 2f);
             }
+            mat.SetFloat(BrushConcealId, 0f);
             mat.enableInstancing = true;
             materials[name] = mat;
             return mat;
@@ -896,6 +885,115 @@ namespace Moba.Client.Match
             ApplyVariantMaterial();
         }
 
+        /// <summary>Sets Brush Conceal darkening/dither when standing inside Summoner's Rift brush.</summary>
+        public void SetBrushConceal(float amount)
+        {
+            float q = amount > 0.25f ? 0.75f : 0f;
+            if (Mathf.Approximately(stateBrushConceal, q))
+            {
+                return;
+            }
+            stateBrushConceal = q;
+            ApplyVariantMaterial();
+        }
+
+        /// <summary>
+        /// Resolves authentic Riot .skl bone Transform sockets cached from the FBX rig
+        /// (Weapon, L_Hand, R_Hand, L_Foot, R_Foot, Head, Overhead, Chest, Root, or exact Buffbone_* name).
+        /// </summary>
+        public Transform ResolveBone(string socketName)
+        {
+            if (string.IsNullOrEmpty(socketName))
+            {
+                return null;
+            }
+            EnsureBonesIndexed();
+            string key = socketName.Trim().ToLowerInvariant();
+            Transform exact;
+            if (boneMap.TryGetValue(key, out exact) && exact != null)
+            {
+                return exact;
+            }
+
+            string[] fallbacks = null;
+            switch (key)
+            {
+                case "weapon":
+                case "buffbone_glb_weapon_1":
+                    fallbacks = new[] { "buffbone_glb_weapon_1", "weapon", "buffbone_weapon_tip", "blade", "sword", "r_hand" };
+                    break;
+                case "weapon_tip":
+                case "buffbone_weapon_tip":
+                    fallbacks = new[] { "buffbone_weapon_tip", "blade", "buffbone_glb_weapon_1", "weapon" };
+                    break;
+                case "l_hand":
+                case "l_buffbone_glb_hand_loc":
+                    fallbacks = new[] { "l_buffbone_glb_hand_loc", "l_hand", "l_buffbone_glb_ability_loc", "l_arm_blade1" };
+                    break;
+                case "r_hand":
+                case "r_buffbone_glb_hand_loc":
+                    fallbacks = new[] { "r_buffbone_glb_hand_loc", "r_hand", "r_buffbone_glb_ability_loc", "r_arm_blade1" };
+                    break;
+                case "l_foot":
+                case "l_buffbone_glb_foot_loc":
+                    fallbacks = new[] { "l_buffbone_glb_foot_loc", "l_foot" };
+                    break;
+                case "r_foot":
+                case "r_buffbone_glb_foot_loc":
+                    fallbacks = new[] { "r_buffbone_glb_foot_loc", "r_foot" };
+                    break;
+                case "head":
+                case "c_buffbone_glb_head_loc":
+                    fallbacks = new[] { "c_buffbone_glb_head_loc", "head", "neck" };
+                    break;
+                case "overhead":
+                case "c_buffbone_glb_overhead_loc":
+                    fallbacks = new[] { "c_buffbone_glb_overhead_loc", "c_buffbone_glb_head_loc", "head" };
+                    break;
+                case "chest":
+                case "c_buffbone_glb_chest_loc":
+                case "c_buffbone_glb_center_loc":
+                    fallbacks = new[] { "c_buffbone_glb_chest_loc", "c_buffbone_glb_center_loc", "chest", "spine", "pelvis" };
+                    break;
+                case "root":
+                case "buffbone_glb_ground_loc":
+                    fallbacks = new[] { "buffbone_glb_ground_loc", "root", "pelvis" };
+                    break;
+            }
+            if (fallbacks != null)
+            {
+                for (int i = 0; i < fallbacks.Length; i++)
+                {
+                    if (boneMap.TryGetValue(fallbacks[i], out exact) && exact != null)
+                    {
+                        return exact;
+                    }
+                }
+            }
+            return null;
+        }
+
+        private void EnsureBonesIndexed()
+        {
+            if (bonesIndexed) return;
+            bonesIndexed = true;
+            boneMap.Clear();
+            Transform[] all = GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                Transform t = all[i];
+                if (t == null) continue;
+                string n = t.name;
+                int bar = n.LastIndexOf('|');
+                if (bar >= 0 && bar + 1 < n.Length) n = n.Substring(bar + 1);
+                string low = n.ToLowerInvariant();
+                if (!boneMap.ContainsKey(low))
+                {
+                    boneMap[low] = t;
+                }
+            }
+        }
+
         private static bool ColorsClose(Color a, Color b)
         {
             return Mathf.Abs(a.r - b.r) < 0.02f
@@ -927,6 +1025,7 @@ namespace Moba.Client.Match
             bool isHero = modelKey == "yasuo" || modelKey == "leesin" || modelKey == "zed";
             bool isDefault = ColorsClose(stateTint, Color.white)
                 && stateFlash <= 0.01f
+                && stateBrushConceal <= 0.01f
                 && (!isHero || (stateOutlineStrength <= 0.01f && ColorsClose(stateXRayColor, new Color(0.18f, 0.68f, 1f, 1f)) && Mathf.Abs(stateXRayAlpha - 0.72f) < 0.05f));
 
             Material targetMat;
@@ -938,19 +1037,21 @@ namespace Moba.Client.Match
             {
                 int tintKey = ColorKey(stateTint);
                 int flashKey = Mathf.RoundToInt(stateFlash * 10f);
-                int outKey = isHero && stateOutlineStrength > 0.1f ? ColorKey(stateOutlineColor) : -1;
+                int bushKey = stateBrushConceal > 0.1f ? 1 : 0;
+                int outKey = stateOutlineStrength > 0.1f ? ColorKey(stateOutlineColor) : -1;
                 int xrKey = isHero ? ((ColorKey(stateXRayColor) << 4) | Mathf.Clamp(Mathf.RoundToInt(stateXRayAlpha * 10f), 0, 10)) : 0;
-                string vKey = modelKey + "|" + tintKey + "|" + flashKey + "|" + outKey + "|" + xrKey;
+                string vKey = modelKey + "|" + tintKey + "|" + flashKey + "|" + bushKey + "|" + outKey + "|" + xrKey;
                 if (!sharedVariants.TryGetValue(vKey, out targetMat) || targetMat == null)
                 {
                     targetMat = new Material(baseMat);
-                    targetMat.name = "Mat_" + modelKey + "_V" + flashKey;
+                    targetMat.name = "Mat_" + modelKey + "_V" + flashKey + "_" + bushKey;
                     targetMat.SetColor(BaseColorId, stateTint);
                     targetMat.SetFloat(FlashId, stateFlash);
+                    targetMat.SetFloat(BrushConcealId, stateBrushConceal);
+                    targetMat.SetColor(OutlineColorId, stateOutlineColor);
+                    targetMat.SetFloat(OutlineGlowId, stateOutlineStrength);
                     if (isHero)
                     {
-                        targetMat.SetColor(OutlineColorId, stateOutlineColor);
-                        targetMat.SetFloat(OutlineGlowId, stateOutlineStrength);
                         targetMat.SetColor(XRayColorId, stateXRayColor);
                         targetMat.SetFloat(XRayAlphaId, stateXRayAlpha);
                     }

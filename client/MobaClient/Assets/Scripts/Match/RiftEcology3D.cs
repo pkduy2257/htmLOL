@@ -150,29 +150,8 @@ namespace Moba.Client.Match
                 }
             }
 
-            // 3. Subtle damp jungle cliff-base weeds, 3D stone moss cushions & riverbank reeds
-            // (strictly kept off Mid/Top/Bot roads & paved plazas — zero scattered tufts on lanes!)
-            if (cachedEcologyMesh != null && cachedEcologyMesh.vertexCount > 0)
-            {
-                if (cachedFoliageShader == null)
-                {
-                    cachedFoliageShader = Resources.Load<Shader>("Shaders/MobaRiftFoliage");
-                    if (cachedFoliageShader == null) cachedFoliageShader = Shader.Find("Moba/RiftFoliage");
-                }
-                if (cachedFoliageShader != null)
-                {
-                    GameObject ecoObj = new GameObject("FullMapWildVegetation");
-                    ecoObj.layer = 2;
-                    ecoObj.transform.SetParent(ecoRoot.transform, false);
-                    ecoObj.AddComponent<MeshFilter>().sharedMesh = cachedEcologyMesh;
-                    MeshRenderer mr = ecoObj.AddComponent<MeshRenderer>();
-                    Material ecoMat = new Material(cachedFoliageShader);
-                    ecoMat.enableInstancing = true;
-                    mr.sharedMaterial = ecoMat;
-                    mr.shadowCastingMode = ShadowCastingMode.Off;
-                    mr.receiveShadows = false;
-                }
-            }
+            // STEP-06D Zero-Procedural Rule: Do NOT generate procedural wild vegetation or chunky grass meshes when
+            // authentic Riot Map11 m115 brushes are active. Only mount the authentic 4-texture Riot River Water surface.
         }
 
         private static void EnsureWaterTexturesLoaded()
@@ -210,13 +189,9 @@ namespace Moba.Client.Match
             {
                 cachedRiverMesh = BuildFullMapRiverMesh(sourceChunks);
             }
-            if (cachedChunkyBrushMesh == null)
+            if (GameConfigService.Current.featureFlags.useChunkyStylizedBrush && cachedChunkyBrushMesh == null)
             {
                 BuildStylizedChunkyBrushes(sourceChunks, out cachedChunkyBrushMesh, out cachedBrushBaseMesh);
-            }
-            if (cachedEcologyMesh == null)
-            {
-                cachedEcologyMesh = BuildFullMapWildEcologyMesh(sourceChunks);
             }
         }
 

@@ -43,87 +43,66 @@ namespace Moba.Client.UI
 
         public static Texture2D Ability(ChampionId champion, AbilitySlot slot)
         {
+            return Ability(champion, slot, 0);
+        }
+
+        /// <summary>
+        /// Authentic Riot multi-state ability icons loaded from Resources/UI/RiotIcons (Apply(true, true), 0 CPU RAM).
+        /// stateVariant = 1 activates Q3 (Yasuo), Q2/W2/E2 (Lee Sin ASU), W2/R2 (Zed).
+        /// </summary>
+        public static Texture2D Ability(ChampionId champion, AbilitySlot slot, int stateVariant)
+        {
+            bool recast = stateVariant >= 1;
             if (champion == ChampionId.Yasuo)
             {
-                if (slot == AbilitySlot.Q)
-                {
-                    return Pick("spell_YasuoQ1Wrapper");
-                }
-                if (slot == AbilitySlot.W)
-                {
-                    return Pick("spell_YasuoW");
-                }
-                if (slot == AbilitySlot.E)
-                {
-                    return Pick("spell_YasuoE");
-                }
-                return Pick("spell_YasuoR");
+                if (slot == AbilitySlot.Q) return RiotMultiState(recast ? "yasuo_q3" : "yasuo_q1", "spell_YasuoQ1Wrapper");
+                if (slot == AbilitySlot.W) return RiotMultiState("yasuo_w", "spell_YasuoW");
+                if (slot == AbilitySlot.E) return RiotMultiState("yasuo_e", "spell_YasuoE");
+                return RiotMultiState("yasuo_r", "spell_YasuoR");
             }
             if (champion == ChampionId.Zed)
             {
-                if (slot == AbilitySlot.Q)
-                {
-                    return Pick("spell_ZedQ");
-                }
-                if (slot == AbilitySlot.W)
-                {
-                    return Pick("spell_ZedW");
-                }
-                if (slot == AbilitySlot.E)
-                {
-                    return Pick("spell_ZedE");
-                }
-                return Pick("spell_ZedR");
+                if (slot == AbilitySlot.Q) return RiotMultiState("zed_q", "spell_ZedQ");
+                if (slot == AbilitySlot.W) return RiotMultiState(recast ? "zed_w2" : "zed_w1", "spell_ZedW");
+                if (slot == AbilitySlot.E) return RiotMultiState("zed_e", "spell_ZedE");
+                return RiotMultiState(recast ? "zed_r2" : "zed_r1", "spell_ZedR");
             }
             if (champion != ChampionId.LeeSin)
             {
                 return null;
             }
-            if (slot == AbilitySlot.Q)
-            {
-                return Pick("spell_LeeSinQOne");
-            }
-            if (slot == AbilitySlot.W)
-            {
-                return Pick("spell_LeeSinWOne");
-            }
-            if (slot == AbilitySlot.E)
-            {
-                return Pick("spell_LeeSinEOne");
-            }
-            return Pick("spell_LeeSinR");
+            if (slot == AbilitySlot.Q) return RiotMultiState(recast ? "leesin_q2" : "leesin_q1", "spell_LeeSinQOne");
+            if (slot == AbilitySlot.W) return RiotMultiState(recast ? "leesin_w2" : "leesin_w1", "spell_LeeSinWOne");
+            if (slot == AbilitySlot.E) return RiotMultiState(recast ? "leesin_e2" : "leesin_e1", "spell_LeeSinEOne");
+            return RiotMultiState("leesin_r", "spell_LeeSinR");
         }
 
         public static Texture2D Passive(ChampionId champion)
         {
-            if (champion == ChampionId.Yasuo)
-            {
-                return Pick("passive_Yasuo");
-            }
-            if (champion == ChampionId.Zed)
-            {
-                return Pick("passive_Zed");
-            }
-            if (champion != ChampionId.LeeSin)
-            {
-                return null;
-            }
-            return Pick("passive_LeeSin");
+            if (champion == ChampionId.Yasuo) return RiotMultiState("yasuo_p", "passive_Yasuo");
+            if (champion == ChampionId.Zed) return RiotMultiState("zed_p", "passive_Zed");
+            if (champion != ChampionId.LeeSin) return null;
+            return RiotMultiState("leesin_p", "passive_LeeSin");
         }
 
         public static Texture2D Flash()
         {
-            return Pick("spell_SummonerFlash");
+            return RiotMultiState("summoner_flash", "spell_SummonerFlash");
         }
 
         public static Texture2D Ignite()
         {
-            return Pick("spell_SummonerDot");
+            return RiotMultiState("summoner_ignite", "spell_SummonerDot");
         }
 
         public static Texture2D Heal()
         {
-            return Pick("spell_SummonerHeal");
+            return RiotMultiState("summoner_heal", "spell_SummonerHeal");
+        }
+
+        public static Texture2D Recall()
+        {
+            return RiotMultiState("summoner_recall", "spell_SummonerFlash");
         }
 
         /// <summary>Biểu tượng của một phép bổ trợ theo mã; mã lạ trả null.</summary>
@@ -243,6 +222,36 @@ namespace Moba.Client.UI
             return Original(name);
         }
 
+        /// <summary>Loads an authentic 64x64 Riot multi-state icon from Resources/UI/RiotIcons with Apply(true, true) (0 CPU RAM).</summary>
+        private static Texture2D RiotMultiState(string riotIconId, string fallbackLegacyName)
+        {
+            if (UseOriginal)
+            {
+                string cacheKey = "rioticon_" + riotIconId;
+                Texture2D texture;
+                if (originals.TryGetValue(cacheKey, out texture) && texture != null)
+                {
+                    return texture;
+                }
+                TextAsset asset = Resources.Load<TextAsset>("UI/RiotIcons/" + riotIconId);
+                if (asset != null && asset.bytes != null && asset.bytes.Length > 0)
+                {
+                    texture = new Texture2D(2, 2, TextureFormat.RGBA32, true);
+                    texture.name = riotIconId;
+                    if (ImageConversion.LoadImage(texture, asset.bytes, false))
+                    {
+                        texture.filterMode = FilterMode.Trilinear;
+                        texture.wrapMode = TextureWrapMode.Clamp;
+                        texture.Apply(true, true);
+                        originals[cacheKey] = texture;
+                        return texture;
+                    }
+                    Object.Destroy(texture);
+                }
+            }
+            return Pick(fallbackLegacyName);
+        }
+
         /// <summary>Nạp ảnh gốc của Riot từ Resources/Icons (PNG đuôi .bytes), lọc tam tuyến tính có mip để thu nhỏ không bị răng cưa.</summary>
         private static Texture2D Original(string name)
         {
@@ -265,6 +274,7 @@ namespace Moba.Client.UI
             }
             texture.filterMode = FilterMode.Trilinear;
             texture.wrapMode = TextureWrapMode.Clamp;
+            texture.Apply(true, true);
             originals[name] = texture;
             return texture;
         }

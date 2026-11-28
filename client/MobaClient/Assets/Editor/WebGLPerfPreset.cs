@@ -19,16 +19,42 @@ namespace Moba.Client.Editor
 
         private const string PcRendererPath = "Assets/Settings/PC_Renderer.asset";
 
-        [MenuItem("Moba/Apply WebGL Performance Preset (Default WebGL)")]
+        [MenuItem("Moba/Apply WebGL Performance Preset (Full Quality PC)")]
         public static void ApplyDefaultWebGLPreset()
         {
-            for (int i = 0; i < RpAssetPaths.Length; i++)
-            {
-                ApplyToRpAsset(RpAssetPaths[i]);
-            }
+            ApplyFullQualityToPcAsset("Assets/Settings/PC_RPAsset.asset");
+            ApplyToRpAsset("Assets/Settings/Mobile_RPAsset.asset");
             DisableSsaoOnRenderer(PcRendererPath);
             AssetDatabase.SaveAssets();
-            Debug.Log("[WebGLPerfPreset] Applied Default WebGL URP 17.3.0 preset (Shadow 1024/1-Cascade/Low, Depth=Off, Opaque=Off, HDR=Off, MSAA=1x, LUT=16, SRPBatcher=On, SSAO=Off).");
+            Debug.Log("[WebGLPerfPreset] Applied WebGL Full Quality URP 17.3.0 preset to PC_RPAsset (Depth=On, Opaque=On/2xBilinear, HDR=On, ColorGrading=HDR/32, Shadow=1024/34m/LowSoft, SRPBatcher=On).");
+        }
+
+        private static void ApplyFullQualityToPcAsset(string assetPath)
+        {
+            UniversalRenderPipelineAsset asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(assetPath);
+            if (asset == null)
+            {
+                Debug.LogWarning("[WebGLPerfPreset] Missing RP asset: " + assetPath);
+                return;
+            }
+
+            SerializedObject so = new SerializedObject(asset);
+            SetInt(so, "m_MainLightShadowmapResolution", 1024);
+            SetFloat(so, "m_ShadowDistance", 34f);
+            SetInt(so, "m_ShadowCascadeCount", 1);
+            SetInt(so, "m_SoftShadowQuality", 1); // Low Soft
+            SetInt(so, "m_RequireDepthTexture", 1);
+            SetInt(so, "m_RequireOpaqueTexture", 1);
+            SetInt(so, "m_OpaqueDownsampling", 2); // 2x Bilinear
+            SetInt(so, "m_SupportsHDR", 1);
+            SetInt(so, "m_MSAA", 1);
+            SetInt(so, "m_ColorGradingMode", 1); // HDR
+            SetInt(so, "m_ColorGradingLutSize", 32);
+            SetInt(so, "m_UseSRPBatcher", 1);
+            SetInt(so, "m_AdditionalLightsPerObjectLimit", 4);
+            SetInt(so, "m_AdditionalLightShadowsSupported", 0);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(asset);
         }
 
         private static void ApplyToRpAsset(string assetPath)
@@ -95,6 +121,19 @@ namespace Moba.Client.Editor
             else if (prop.propertyType == SerializedPropertyType.Integer || prop.propertyType == SerializedPropertyType.Enum)
             {
                 prop.intValue = value;
+            }
+        }
+
+        private static void SetFloat(SerializedObject so, string propName, float value)
+        {
+            SerializedProperty prop = so.FindProperty(propName);
+            if (prop == null)
+            {
+                return;
+            }
+            if (prop.propertyType == SerializedPropertyType.Float)
+            {
+                prop.floatValue = value;
             }
         }
     }

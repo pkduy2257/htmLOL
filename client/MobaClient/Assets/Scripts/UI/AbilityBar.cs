@@ -121,6 +121,7 @@ namespace Moba.Client.UI
         private int lastBuffTopPx = int.MinValue;
         private int lastFlowPctShown = int.MinValue;
         private int lastStatsHash = int.MinValue;
+        private readonly int[] lastSlotIconVariant = new int[4] { -1, -1, -1, -1 };
 
         public AbilityBar(HudTooltip tooltip)
         {
@@ -614,7 +615,8 @@ namespace Moba.Client.UI
             PixelIcons.Apply(buffUltIcon, PixelIcons.Ability(champion, AbilitySlot.R));
             for (int index = 0; index < 4; index++)
             {
-                PixelIcons.Apply(tiles[index].Icon, PixelIcons.Ability(champion, (AbilitySlot)index));
+                lastSlotIconVariant[index] = 0;
+                PixelIcons.Apply(tiles[index].Icon, PixelIcons.Ability(champion, (AbilitySlot)index, 0));
             }
         }
 
@@ -771,7 +773,16 @@ namespace Moba.Client.UI
                 ranks[index] = (byte)rank;
                 Tile tile = tiles[index];
                 tile.Icon.style.opacity = IconOpacity(rank > 0);
-                tile.Frame.EnableInClassList("hud-tile-frame--recast", (me.RecastMask & (1 << index)) != 0);
+                bool isRecast = (me.RecastMask & (1 << index)) != 0;
+                int iconVariant = (champion == ChampionId.Yasuo && index == (int)AbilitySlot.Q)
+                    ? (me.WindStacks >= YasuoKit.QMaxStacks ? 1 : 0)
+                    : (isRecast ? 1 : 0);
+                if (iconVariant != lastSlotIconVariant[index])
+                {
+                    lastSlotIconVariant[index] = iconVariant;
+                    PixelIcons.Apply(tile.Icon, PixelIcons.Ability(champion, (AbilitySlot)index, iconVariant));
+                }
+                tile.Frame.EnableInClassList("hud-tile-frame--recast", isRecast || (champion == ChampionId.Yasuo && index == 0 && iconVariant == 1));
                 for (int pip = 0; pip < tile.Pips.Count; pip++)
                 {
                     tile.Pips[pip].EnableInClassList("hud-pip--on", pip < rank);
