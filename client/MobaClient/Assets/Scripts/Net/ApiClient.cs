@@ -43,9 +43,18 @@ namespace Moba.Client.Net
             return SendAsync<RealtimeTicket>("POST", "/api/v1/auth/realtime-ticket", null);
         }
 
-        public async Task<List<RoomSummary>> ListRoomsAsync()
+        public async Task<List<RoomSummary>> ListRoomsAsync(string search = null, string mode = null)
         {
-            string json = await SendRawAsync("GET", "/api/v1/rooms", null);
+            string query = string.Empty;
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                query += "?search=" + UnityWebRequest.EscapeURL(search.Trim());
+            }
+            if (!string.IsNullOrWhiteSpace(mode) && mode != "ALL")
+            {
+                query += (query.Length == 0 ? "?" : "&") + "mode=" + UnityWebRequest.EscapeURL(mode.Trim());
+            }
+            string json = await SendRawAsync("GET", "/api/v1/rooms" + query, null);
             RoomSummaryList list = JsonUtility.FromJson<RoomSummaryList>(WrapArray(json));
             return list.items;
         }
@@ -81,9 +90,40 @@ namespace Moba.Client.Net
             return SendAsync<RoomDetail>("GET", "/api/v1/rooms/" + UnityWebRequest.EscapeURL(code), null);
         }
 
-        public Task<RoomDetail> JoinRoomAsync(string code)
+        public Task<RoomDetail> JoinRoomAsync(string code, string password = null, string team = null)
         {
-            return SendAsync<RoomDetail>("POST", "/api/v1/rooms/" + UnityWebRequest.EscapeURL(code.Trim()) + "/join", null);
+            string json = null;
+            if (!string.IsNullOrEmpty(password) || !string.IsNullOrEmpty(team))
+            {
+                JoinRoomBody body = new JoinRoomBody();
+                body.password = password ?? string.Empty;
+                body.team = team ?? string.Empty;
+                json = JsonUtility.ToJson(body);
+            }
+            return SendAsync<RoomDetail>("POST", "/api/v1/rooms/" + UnityWebRequest.EscapeURL(code.Trim()) + "/join", json);
+        }
+
+        public Task<RoomDetail> AddBotAsync(string code, string team, string champion, bool fillAll)
+        {
+            AddBotBody body = new AddBotBody();
+            body.team = team ?? string.Empty;
+            body.champion = champion ?? string.Empty;
+            body.fillAll = fillAll;
+            return SendAsync<RoomDetail>("POST", "/api/v1/rooms/" + UnityWebRequest.EscapeURL(code) + "/bots", JsonUtility.ToJson(body));
+        }
+
+        public Task<RoomDetail> SwitchTeamAsync(string code, string team = null)
+        {
+            SwitchTeamBody body = new SwitchTeamBody();
+            body.team = team ?? string.Empty;
+            return SendAsync<RoomDetail>("POST", "/api/v1/rooms/" + UnityWebRequest.EscapeURL(code) + "/team", JsonUtility.ToJson(body));
+        }
+
+        public Task<RoomDetail> StartRoomAsync(string code, bool fillBots)
+        {
+            StartRoomBody body = new StartRoomBody();
+            body.fillBots = fillBots;
+            return SendAsync<RoomDetail>("POST", "/api/v1/rooms/" + UnityWebRequest.EscapeURL(code) + "/start", JsonUtility.ToJson(body));
         }
 
         public async Task LeaveRoomAsync(string code)

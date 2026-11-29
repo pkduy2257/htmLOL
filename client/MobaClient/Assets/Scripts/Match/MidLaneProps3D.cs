@@ -24,6 +24,7 @@ namespace Moba.Client.Match
             public string Name;
             public string MatName;
             public byte Flags; // bit0 = isGround (no shadow cast), bit1 = isBush (RiftBush shader, no shadow cast)
+            public bool HasVertexColors;
             public Mesh Mesh;
         }
 
@@ -44,6 +45,7 @@ namespace Moba.Client.Match
         private static readonly Dictionary<string, bool> textureHasAlpha = new Dictionary<string, bool>();
         private static Shader cachedBushShader;
         private static Shader cachedMapShader;
+        private static Shader cachedMapCutoutShader;
 
         private const float InvSqrt2 = 0.70710678f;
         private const float BatchCellSize = 32f;
@@ -273,6 +275,14 @@ namespace Moba.Client.Match
                     cachedMapShader = Shader.Find("Moba/RiotMap");
                 }
             }
+            if (cachedMapCutoutShader == null)
+            {
+                cachedMapCutoutShader = Resources.Load<Shader>("Shaders/MobaRiotMapCutout");
+                if (cachedMapCutoutShader == null)
+                {
+                    cachedMapCutoutShader = Shader.Find("Moba/RiotMapCutout");
+                }
+            }
 
             Dictionary<string, Material> matPool = new Dictionary<string, Material>();
             Material sharedBushMaterial = null;
@@ -338,8 +348,10 @@ namespace Moba.Client.Match
                         }
                         else if (cachedMapShader != null)
                         {
-                            // STEP-06D: Authentic Riot Map11 matte hand-painted shader + soft Fog of War
-                            mat = new Material(cachedMapShader);
+                            // STEP-06D + STAGE4: Use Early-Z pure opaque Moba/RiotMap for opaque ground/architecture,
+                            // and Moba/RiotMapCutout only for real alpha-cutout decals/foliage.
+                            Shader chosenMapShader = (hasAlpha && cachedMapCutoutShader != null) ? cachedMapCutoutShader : cachedMapShader;
+                            mat = new Material(chosenMapShader);
                             if (loadedTex != null) mat.SetTexture("_BaseMap", loadedTex);
                             if (hasAlpha)
                             {
@@ -348,10 +360,10 @@ namespace Moba.Client.Match
                             }
                             mat.SetColor("_BaseColor", Color.white);
                             mat.SetColor("_ShadeColor", isGround ? riftGroundShade : riftPropShade);
-                            mat.SetFloat("_Cutoff", hasAlpha ? 0.45f : (isGround ? 0.01f : 0.40f));
+                            mat.SetFloat("_Cutoff", hasAlpha ? 0.45f : 0.0f);
                             mat.SetFloat("_ShadowDepth", isGround ? 0.44f : 0.50f);
                             mat.SetFloat("_RiverBedEnhance", isGround ? 1.0f : 0.0f);
-                            mat.SetFloat("_VertexColorWeight", 0.0f);
+                            mat.SetFloat("_VertexColorWeight", chunk.HasVertexColors ? (isGround ? 0.85f : 0.82f) : 0.0f);
                             mat.enableInstancing = true;
                         }
                         else
@@ -503,9 +515,11 @@ namespace Moba.Client.Match
                 using (BinaryReader br = new BinaryReader(raw))
                 {
                     byte[] magic = br.ReadBytes(4);
-                    if (magic[0] != 'S' || magic[1] != 'R' || magic[2] != '3' || magic[3] != 'G')
+                    bool isSr3g = magic.Length == 4 && magic[0] == 'S' && magic[1] == 'R' && magic[2] == '3' && magic[3] == 'G';
+                    bool isSr3c = magic.Length == 4 && magic[0] == 'S' && magic[1] == 'R' && magic[2] == '3' && magic[3] == 'C';
+                    if (!isSr3g && !isSr3c)
                     {
-                        Debug.LogWarning("MidLaneProps3D: Invalid SR3G header");
+                        Debug.LogWarning("MidLaneProps3D: Invalid SR3G/SR3C header");
                         return false;
                     }
 
@@ -526,6 +540,7 @@ namespace Moba.Client.Match
                         Vector3[] vertices = new Vector3[vertCount];
                         Vector3[] normals = new Vector3[vertCount];
                         Vector2[] uvs = new Vector2[vertCount];
+                        Color32[] colors = isSr3c ? new Color32[vertCount] : null;
                         for (int i = 0; i < vertCount; i++)
                         {
                             float px = br.ReadSingle();
@@ -539,6 +554,14 @@ namespace Moba.Client.Match
                             vertices[i] = new Vector3(px, py, pz);
                             normals[i] = new Vector3(nx, ny, nz);
                             uvs[i] = new Vector2(u, v);
+                            if (isSr3c)
+                            {
+                                byte cr = br.ReadByte();
+                                byte cg = br.ReadByte();
+                                byte cb = br.ReadByte();
+                                byte ca = br.ReadByte();
+                                colors[i] = new Color32(cr, cg, cb, ca);
+                            }
                         }
 
                         int[] indices = new int[indexCount];
@@ -560,6 +583,10 @@ namespace Moba.Client.Match
                         mesh.vertices = vertices;
                         mesh.normals = normals;
                         mesh.uv = uvs;
+                        if (isSr3c)
+                        {
+                            mesh.colors32 = colors;
+                        }
                         mesh.SetTriangles(indices, 0, true);
                         mesh.RecalculateBounds();
 
@@ -568,6 +595,7 @@ namespace Moba.Client.Match
                             Name = chunkName,
                             MatName = matName,
                             Flags = flags,
+                            HasVertexColors = isSr3c,
                             Mesh = mesh
                         });
                     }

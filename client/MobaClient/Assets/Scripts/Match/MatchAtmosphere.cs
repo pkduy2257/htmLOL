@@ -39,6 +39,8 @@ namespace Moba.Client.Match
 
         private static MatchAtmosphere active;
         private Light sunLight;
+        private LightShadows preferredSunShadows = LightShadows.Soft;
+        private bool governorShadowsSuppressed;
         private Bloom bloomEffect;
         private ColorAdjustments colorGrading;
         private LiftGammaGain liftGammaGain;
@@ -102,11 +104,11 @@ namespace Moba.Client.Match
             // STEP-06D: Authentic Map11 MapSunProperties lighting (decoded from base_srx.materials.bin):
             // sunDirection = (-0.25, 0.75, -0.05), skyLightScale = 1.0, lightMapColorScale = 0.60,
             // fogColor = (0.447, 0.737, 0.780), fogAlternateColor = (0.302, 0.427, 0.369)
-            RenderSettings.ambientSkyColor = new Color(0.46f, 0.56f, 0.68f);
-            RenderSettings.ambientEquatorColor = new Color(0.32f, 0.41f, 0.49f);
-            RenderSettings.ambientGroundColor = new Color(0.20f, 0.27f, 0.34f);
-            Shader.SetGlobalColor("_MobaAmbientSky", new Color(0.46f, 0.56f, 0.68f, 1f));
-            Shader.SetGlobalColor("_MobaAmbientGround", new Color(0.20f, 0.27f, 0.34f, 1f));
+            RenderSettings.ambientSkyColor = new Color(0.44f, 0.55f, 0.68f);
+            RenderSettings.ambientEquatorColor = new Color(0.30f, 0.39f, 0.48f);
+            RenderSettings.ambientGroundColor = new Color(0.17f, 0.24f, 0.32f);
+            Shader.SetGlobalColor("_MobaAmbientSky", new Color(0.44f, 0.55f, 0.68f, 1f));
+            Shader.SetGlobalColor("_MobaAmbientGround", new Color(0.17f, 0.24f, 0.32f, 1f));
             Shader.SetGlobalVector("_MobaMap11SunDir", new Vector4(Map11SunDirectionToLight.x, Map11SunDirectionToLight.y, Map11SunDirectionToLight.z, 0f));
             Shader.SetGlobalFloat("_MobaMap11LightmapScale", Map11LightmapColorScale);
             Shader.SetGlobalColor("_MobaMap11FogColor", new Color(0.447f, 0.737f, 0.780f, 1f));
@@ -122,9 +124,11 @@ namespace Moba.Client.Match
             sunLight = sun;
             sun.type = LightType.Directional;
             sun.color = new Color(1.0f, 0.96f, 0.90f);
-            sun.intensity = 1.05f;
-            sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = 0.58f;
+            sun.intensity = 1.12f;
+            preferredSunShadows = LightShadows.Soft;
+            governorShadowsSuppressed = false;
+            sun.shadows = preferredSunShadows;
+            sun.shadowStrength = 0.64f;
             sun.shadowBias = 0.025f;
             sun.shadowNormalBias = 0.24f;
 
@@ -139,8 +143,8 @@ namespace Moba.Client.Match
                     originalAaMode = camData.antialiasing;
                     originalAaQuality = camData.antialiasingQuality;
                     camData.renderPostProcessing = true;
-                    camData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
-                    camData.antialiasingQuality = AntialiasingQuality.Medium;
+                    camData.antialiasing = AntialiasingMode.None;
+                    camData.antialiasingQuality = AntialiasingQuality.Low;
                 }
             }
             SetupPostProcessing();
@@ -175,16 +179,17 @@ namespace Moba.Client.Match
             bloom.intensity.Override(0.42f);
             bloom.scatter.Override(0.56f);
             bloom.clamp.Override(4.5f);
-            bloom.maxIterations.Override(4);
+            bloom.downscale.Override(BloomDownscaleMode.Quarter);
+            bloom.maxIterations.Override(1);
             bloom.highQualityFiltering.Override(false);
             // STEP-06D Full Graphics Unlocked: HDR Bloom active for glowing Q1 core, Yasuo electric steel, Zed R X, and brazier fires
             bloom.active = true;
 
             ColorAdjustments grading = runtimeProfile.Add<ColorAdjustments>(true);
             colorGrading = grading;
-            grading.postExposure.Override(0.05f);
-            grading.contrast.Override(7f);
-            grading.saturation.Override(5f);
+            grading.postExposure.Override(0.04f);
+            grading.contrast.Override(9f);
+            grading.saturation.Override(6f);
 
             LiftGammaGain lgg = runtimeProfile.Add<LiftGammaGain>(true);
             liftGammaGain = lgg;
@@ -252,12 +257,12 @@ namespace Moba.Client.Match
             float gammaDelta = ((customGamma - 50f) / 50f) * 0.45f;
 
             float deathDesat = GameConfigService.Current.fountainAndDeath.deathDesaturationAmount * 100f;
-            float baseSat = deathDesaturated ? -Mathf.Clamp(deathDesat, 55f, 85f) : (4f + satAdjust);
+            float baseSat = deathDesaturated ? -Mathf.Clamp(deathDesat, 55f, 85f) : (6f + satAdjust);
             float baseEv = deathDesaturated ? (-0.20f + evAdjust * 0.5f) : (0.04f + evAdjust);
 
             colorGrading.saturation.Override(Mathf.Clamp(baseSat, -100f, 100f));
             colorGrading.postExposure.Override(Mathf.Clamp(baseEv, -1.5f, 1.5f));
-            colorGrading.contrast.Override(Mathf.Clamp(8f + contrastAdjust, -50f, 50f));
+            colorGrading.contrast.Override(Mathf.Clamp(9f + contrastAdjust, -50f, 50f));
             if (liftGammaGain != null)
             {
                 liftGammaGain.gamma.Override(new Vector4(1f, 1f, 1f, Mathf.Clamp(gammaDelta, -0.55f, 0.55f)));
@@ -291,7 +296,8 @@ namespace Moba.Client.Match
             }
             if (active.sunLight != null)
             {
-                active.sunLight.shadows = shadowQuality <= 0 ? LightShadows.None : (shadowQuality <= 1 ? LightShadows.Hard : LightShadows.Soft);
+                active.preferredSunShadows = shadowQuality <= 0 ? LightShadows.None : (shadowQuality <= 1 ? LightShadows.Hard : LightShadows.Soft);
+                active.sunLight.shadows = active.governorShadowsSuppressed ? LightShadows.None : active.preferredSunShadows;
                 active.sunLight.shadowStrength = shadowQuality <= 0 ? 0f : Mathf.Lerp(0.45f, 0.88f, (shadowQuality - 1) / 3f);
             }
             if (active.bloomEffect != null)
@@ -305,7 +311,7 @@ namespace Moba.Client.Match
                 {
                     camData.renderPostProcessing = true;
                     camData.antialiasing = antiAliasing ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.None;
-                    camData.antialiasingQuality = AntialiasingQuality.Medium;
+                    camData.antialiasingQuality = AntialiasingQuality.Low;
                 }
             }
             if (active.pipelineAsset != null)
@@ -313,6 +319,20 @@ namespace Moba.Client.Match
                 // Lock MSAA to 1x on Default WebGL (avoids 4x bandwidth & resolve penalty on WebGL2)
                 active.pipelineAsset.msaaSampleCount = 1;
             }
+        }
+
+        /// <summary>
+        /// Runtime-only Main Light ShadowMap suppression invoked by AutoPerformanceGovernor during iGPU overload
+        /// so 3D renderScale stays crisp (>= 0.90) while ContactShadowBatcher (1-DC) &amp; Map11 Vertex AO preserve grounded shadows.
+        /// </summary>
+        public static void SetGovernorShadowsSuppressed(bool suppressed)
+        {
+            if (active == null || active.sunLight == null || active.governorShadowsSuppressed == suppressed)
+            {
+                return;
+            }
+            active.governorShadowsSuppressed = suppressed;
+            active.sunLight.shadows = suppressed ? LightShadows.None : active.preferredSunShadows;
         }
 
         private void Update()

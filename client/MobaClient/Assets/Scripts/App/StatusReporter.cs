@@ -17,7 +17,10 @@ namespace Moba.Client.App
         public long roundTripMs;
         public string roomCode;
         public string roomState;
+        public string roomMode;
+        public bool roomHasPassword;
         public int roomPlayers;
+        public int openRoomCount;
         public List<string> roomChampions = new List<string>();
         public string lastChat;
         public string lastError;

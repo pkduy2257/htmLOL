@@ -326,6 +326,108 @@ namespace Moba.Client.Match
             CommandSimple(kind);
         }
 
+        private float nextHeroBudgetUpdateTime;
+        private readonly List<UnitView> heroBudgetScratch = new List<UnitView>(12);
+        private readonly List<float> heroBudgetDistSq = new List<float>(12);
+
+        /// <summary>
+        /// Applies 24m offscreen distance culling to heroes &amp; minions (eliminates WASM CPU skinning + tris outside camera),
+        /// caps realtime URP ShadowMap casters to at most 2 nearest heroes in crowded 5v5 matches (always including local hero),
+        /// and switches secondary 5v5 heroes to SkinQuality.Bone2 + 60Hz stepped Legacy Animation while keeping
+        /// 1-DrawCall ContactShadowBatcher active on 100% of visible units.
+        /// </summary>
+        private void UpdateHeroShadowAndSkinBudget()
+        {
+            float now = Time.unscaledTime;
+            if (now < nextHeroBudgetUpdateTime)
+            {
+                return;
+            }
+            nextHeroBudgetUpdateTime = now + 0.12f;
+
+            heroBudgetScratch.Clear();
+            heroBudgetDistSq.Clear();
+
+            Vector3 focusPos = Vector3.zero;
+            bool hasFocus = false;
+            if (hasMinimapPan)
+            {
+                focusPos = minimapPanFocus;
+                hasFocus = true;
+            }
+            else if (views.TryGetValue(started.MyUnitId, out UnitView myHero) && myHero != null)
+            {
+                focusPos = myHero.transform.position;
+                hasFocus = true;
+            }
+
+            const float CullRadiusSq = 24f * 24f;
+            foreach (UnitView v in views.Values)
+            {
+                if (v == null)
+                {
+                    continue;
+                }
+                if (v.Kind == UnitKind.Champion)
+                {
+                    Vector3 p = v.transform.position;
+                    float dx = p.x - focusPos.x;
+                    float dz = p.z - focusPos.z;
+                    float d2 = hasFocus ? (dx * dx + dz * dz) : 0f;
+                    heroBudgetScratch.Add(v);
+                    heroBudgetDistSq.Add(d2);
+                }
+                else if (v.Kind == UnitKind.Minion && hasFocus)
+                {
+                    Vector3 p = v.transform.position;
+                    float dx = p.x - focusPos.x;
+                    float dz = p.z - focusPos.z;
+                    v.SetDistanceCulled((dx * dx + dz * dz) > CullRadiusSq);
+                }
+            }
+
+            int heroCount = heroBudgetScratch.Count;
+            if (heroCount == 0)
+            {
+                return;
+            }
+
+            bool crowdedMatch = heroCount > 3;
+            int nearestOther = -1;
+            float bestDist = 14f * 14f;
+
+            if (crowdedMatch)
+            {
+                for (int i = 0; i < heroCount; i++)
+                {
+                    UnitView v = heroBudgetScratch[i];
+                    if (v.UnitId == started.MyUnitId || !v.gameObject.activeInHierarchy)
+                    {
+                        continue;
+                    }
+                    float d2 = heroBudgetDistSq[i];
+                    if (d2 < bestDist)
+                    {
+                        bestDist = d2;
+                        nearestOther = i;
+                    }
+                }
+            }
+
+            for (int i = 0; i < heroCount; i++)
+            {
+                UnitView v = heroBudgetScratch[i];
+                bool isLocal = v.UnitId == started.MyUnitId;
+                bool culled = hasFocus && !isLocal && heroBudgetDistSq[i] > CullRadiusSq;
+                v.SetDistanceCulled(culled);
+                bool castRealtimeShadow = !culled && (!crowdedMatch || isLocal || i == nearestOther);
+                bool useSteppedAnim = crowdedMatch && !isLocal;
+                v.SetRealtimeShadowEnabled(castRealtimeShadow);
+                v.SetSteppedAnimation(useSteppedAnim);
+                v.SetSkinQuality((crowdedMatch && !isLocal) ? SkinQuality.Bone2 : SkinQuality.Bone4);
+            }
+        }
+
         private readonly Dictionary<int, int> attackSwingCounts = new Dictionary<int, int>();
         private readonly HashSet<long> tickCritPairs = new HashSet<long>();
         private readonly HashSet<long> tickMagicPairs = new HashSet<long>();
@@ -1025,12 +1127,31 @@ namespace Moba.Client.Match
             {
                 if (variant == 0)
                 {
-                    effects.CastCharge(casterTf, new Vector3(0.28f, 1.05f, 0.45f), wind, 0.13f, 0.85f);
-                    effects.Schedule(0.11f, () =>
+                    UnitView myView = null;
+                    bool useLocalCastDir = started != null
+                        && views.TryGetValue(started.MyUnitId, out myView)
+                        && source == myView
+                        && (Time.unscaledTime - lastAbilityCastAt) < 0.50f
+                        && lastAbilityCastDir.sqrMagnitude > 0.001f;
+                    Vector3 castDir = useLocalCastDir
+                        ? lastAbilityCastDir
+                        : (target != null ? (target.transform.position - casterTf.position) : casterTf.forward);
+                    castDir.y = 0f;
+                    if (castDir.sqrMagnitude < 0.0001f) castDir = casterTf.forward;
+                    castDir.y = 0f;
+                    if (castDir.sqrMagnitude < 0.0001f) castDir = Vector3.forward;
+                    castDir.Normalize();
+                    effects.CastCharge(casterTf, new Vector3(0.28f, 1.05f, 0.45f), wind, 0.09f, 0.85f);
+                    effects.Schedule(0.05f, () =>
                     {
                         if (casterTf == null) return;
-                        Vector3 f = casterTf.forward;
-                        effects.Thrust(casterTf.position, f, WorldScale.ToMeters(YasuoKit.QRange), casterTf);
+                        Vector3 f = useLocalCastDir
+                            ? castDir
+                            : (target != null ? (target.transform.position - casterTf.position) : castDir);
+                        f.y = 0f;
+                        if (f.sqrMagnitude < 0.0001f) f = castDir;
+                        f.Normalize();
+                        effects.Thrust(casterTf.position, f, WorldScale.ToMeters(YasuoKit.QRange), null);
                         effects.Burst(casterTf.position + f * 0.95f + new Vector3(0f, 1.0f, 0f), 0.95f, wind);
                     });
                 }
@@ -1089,17 +1210,18 @@ namespace Moba.Client.Match
         private void PlayZedAbility(UnitView source, UnitView target, int slot, int variant)
         {
             Transform casterTf = source.transform;
-            Color shadowPurple = new Color(0.55f, 0.16f, 0.68f);
+            // Sampled directly from tools/ref_lol Zed E/W: #9E2C25 deep crimson + #632443 shadow violet
+            Color shadowCrimson = new Color(0.62f, 0.17f, 0.15f);
             if (slot == (int)AbilitySlot.Q)
             {
-                effects.CastCharge(casterTf, new Vector3(0f, 1.1f, 0.45f), shadowPurple, 0.15f, 0.9f);
+                effects.CastCharge(casterTf, new Vector3(0f, 1.1f, 0.45f), shadowCrimson, 0.15f, 0.9f);
                 List<Transform> shadowTfs = new List<Transform>();
                 foreach (UnitView other in views.Values)
                 {
                     if (other.Kind == UnitKind.Shadow && other.Side == source.Side)
                     {
                         other.PlayCast((int)AbilitySlot.Q, 0, 0);
-                        effects.CastCharge(other.transform, new Vector3(0f, 1.1f, 0.45f), shadowPurple, 0.15f, 0.85f);
+                        effects.CastCharge(other.transform, new Vector3(0f, 1.1f, 0.45f), shadowCrimson, 0.15f, 0.85f);
                         shadowTfs.Add(other.transform);
                     }
                 }
@@ -1107,13 +1229,13 @@ namespace Moba.Client.Match
                 {
                     if (casterTf != null)
                     {
-                        effects.Burst(casterTf.position + casterTf.forward * 0.7f + new Vector3(0f, 1.05f, 0f), 1.1f, shadowPurple);
+                        effects.Burst(casterTf.position + casterTf.forward * 0.7f + new Vector3(0f, 1.05f, 0f), 1.1f, shadowCrimson);
                     }
                     foreach (Transform stf in shadowTfs)
                     {
                         if (stf != null)
                         {
-                            effects.Burst(stf.position + stf.forward * 0.7f + new Vector3(0f, 1.05f, 0f), 0.95f, shadowPurple);
+                            effects.Burst(stf.position + stf.forward * 0.7f + new Vector3(0f, 1.05f, 0f), 0.95f, shadowCrimson);
                         }
                     }
                 });
@@ -1122,11 +1244,14 @@ namespace Moba.Client.Match
             {
                 float radius = WorldScale.ToMeters(ZedKit.ERadius);
                 List<Transform> spinUnits = new List<Transform> { casterTf };
+                // Anticipation phase (0.06s) gathering dark crimson shadow around Zed & active Living Shadows
+                effects.CastCharge(casterTf, new Vector3(0f, 0.85f, 0f), shadowCrimson, 0.08f, 0.95f);
                 foreach (UnitView other in views.Values)
                 {
                     if (other.Kind == UnitKind.Shadow && other.Side == source.Side)
                     {
                         other.PlayCast((int)AbilitySlot.E, 0, 0);
+                        effects.CastCharge(other.transform, new Vector3(0f, 0.85f, 0f), shadowCrimson, 0.08f, 0.90f);
                         spinUnits.Add(other.transform);
                     }
                 }
@@ -1153,7 +1278,7 @@ namespace Moba.Client.Match
                 }
                 else
                 {
-                    effects.CastCharge(casterTf, new Vector3(0f, 1.1f, 0.55f), shadowPurple, 0.16f, 1.05f);
+                    effects.CastCharge(casterTf, new Vector3(0f, 1.1f, 0.55f), shadowCrimson, 0.16f, 1.05f);
                 }
             }
             else
@@ -2088,11 +2213,33 @@ namespace Moba.Client.Match
             realtime.SendCommand(command);
         }
 
+        private Vector3 lastAbilityCastDir = Vector3.forward;
+        private float lastAbilityCastAt = -10f;
+
         /// <summary>
         /// Dùng kỹ năng: point là điểm nhắm theo tọa độ luật chơi, targetId là mục tiêu (0 nếu không có).
         /// </summary>
         public void CommandAbility(AbilitySlot slot, Vector2 point, int targetId)
         {
+            UnitView myView = null;
+            if (started != null && views.TryGetValue(started.MyUnitId, out myView) && myView != null)
+            {
+                Vector3 aimWorld = WorldScale.ToWorld(point.x, point.y);
+                UnitView tgtView = null;
+                if (targetId > 0 && views.TryGetValue(targetId, out tgtView) && tgtView != null)
+                {
+                    aimWorld = tgtView.transform.position;
+                }
+                Vector3 dir = aimWorld - myView.transform.position;
+                dir.y = 0f;
+                if (dir.sqrMagnitude > 0.001f)
+                {
+                    dir.Normalize();
+                    lastAbilityCastDir = dir;
+                    lastAbilityCastAt = Time.unscaledTime;
+                    myView.SetLocalPreviewFacing(Quaternion.LookRotation(dir, Vector3.up), 0.22f);
+                }
+            }
             CommandMessage command = new CommandMessage();
             command.Kind = (byte)CommandKind.Ability;
             command.Slot = (byte)slot;
@@ -2971,11 +3118,11 @@ namespace Moba.Client.Match
                     ChampionId champId = (ChampionId)unit.Variant;
                     if (champId == ChampionId.Yasuo)
                     {
-                        // Authentic League Yasuo Flow bar: silver-white (#C8CCD0) while charging, bright white (#FFFFFF) when full (100%)
+                        // Authentic League Yasuo Flow bar: cool silver (#C8CCD0) while charging, bright silver-white (#CCD4DC) when full (avoids harsh pure #FFFFFF HUD blowout)
                         energyRatio = Mathf.Clamp01(stats.Flow / YasuoKit.MaxFlow);
                         resourceColor = stats.Flow >= 99.5f
-                            ? new Color(1.0f, 1.0f, 1.0f)
-                            : new Color(0.784f, 0.800f, 0.816f);
+                            ? new Color(0.80f, 0.83f, 0.86f)
+                            : new Color(0.74f, 0.77f, 0.80f);
                         view.SetYasuoQ3Aura(alive && stats.WindStacks >= YasuoKit.QMaxStacks);
                     }
                     else if (stats.MaxEnergy > 0f)
@@ -3086,6 +3233,8 @@ namespace Moba.Client.Match
                     hud.Abilities.ShowDeathTimer(isDead, unit.TimerRemaining);
                 }
             }
+
+            UpdateHeroShadowAndSkinBudget();
 
             // Cập nhật Khung Mục Tiêu (Target Frame góc trên trái) nếu đang chọn hoặc đánh đơn vị địch
             UnitSnapshot inspected = null;

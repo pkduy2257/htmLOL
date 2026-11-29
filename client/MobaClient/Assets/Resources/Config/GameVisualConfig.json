@@ -15,9 +15,9 @@
     "enableF5HudReferenceOverlay": true,
     "useStep5MutedBrushAndShallowRiver": true,
     "useMap11TextureAtlas": true,
-    "enableAuto144Governor": false,
+    "enableAuto144Governor": true,
     "enableShaderPsoWarmup": true,
-    "enableVfxOverdrawBudgeter": false
+    "enableVfxOverdrawBudgeter": true
   },
   "unitsConvention": {
     "unitsPerMeter": 100.0,

@@ -18,6 +18,25 @@ namespace Moba.Client.App
             {
                 return fromPage.TrimEnd('/');
             }
+
+            string pageUrl = Application.absoluteURL;
+            if (!string.IsNullOrEmpty(pageUrl) && Uri.TryCreate(pageUrl, UriKind.Absolute, out Uri uri))
+            {
+                bool isHttp = string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
+                if (isHttp)
+                {
+                    // Keep split dev static server (localhost:8080 -> localhost:5080) compatible with dev.ps1 up/smoke.
+                    bool isSplitDevStatic = uri.Port == 8080
+                        && (string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(uri.Host, "127.0.0.1", StringComparison.OrdinalIgnoreCase));
+                    if (!isSplitDevStatic)
+                    {
+                        return uri.GetLeftPart(UriPartial.Authority).TrimEnd('/');
+                    }
+                }
+            }
+
             return DefaultServerUrl;
         }
 
