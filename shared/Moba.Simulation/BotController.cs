@@ -30,7 +30,7 @@ namespace Moba.Simulation
 
         public void Think(MatchSimulation sim)
         {
-            if (sim.IsFinished || sim.Tick % DecisionIntervalTicks != 0)
+            if (sim.IsFinished || (sim.Tick + UnitId) % DecisionIntervalTicks != 0)
             {
                 return;
             }
@@ -406,14 +406,21 @@ namespace Moba.Simulation
 
         private static Unit FindVisibleEnemyChampion(MatchSimulation sim, Unit bot)
         {
+            Unit closest = null;
+            float bestDist = float.MaxValue;
             foreach (Unit unit in sim.Units)
             {
                 if (unit.Kind == UnitKind.Champion && unit.Team != bot.Team && unit.IsAlive && sim.IsVisibleToTeam(unit, bot.Team))
                 {
-                    return unit;
+                    float dist = Vec2.Distance(bot.Position, unit.Position);
+                    if (dist < bestDist)
+                    {
+                        bestDist = dist;
+                        closest = unit;
+                    }
                 }
             }
-            return null;
+            return closest;
         }
 
         private static Unit FindDangerousEnemyTower(MatchSimulation sim, Unit bot)

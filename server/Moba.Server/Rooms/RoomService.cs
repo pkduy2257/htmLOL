@@ -5,8 +5,8 @@ using Moba.Simulation;
 namespace Moba.Server.Rooms;
 
 /// <summary>
-/// Quản lý phòng 1v1 trong bộ nhớ. Mọi thay đổi chạy dưới một khóa duy nhất: số phòng nhỏ, thao tác ngắn,
-/// nên một khóa đơn giản và chắc chắn hơn khóa từng phòng. Thông báo cho client gửi sau khi đã nhả khóa.
+/// Quản lý phòng trong bộ nhớ (Solo 1v1, Đấu với Máy AI, Phòng Tập, và Tùy chọn 5v5, hỗ trợ mật khẩu & Room Browser).
+/// Mọi thay đổi chạy dưới một khóa duy nhất; thông báo cho client gửi sau khi đã nhả khóa.
 /// </summary>
 public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
 {
@@ -15,6 +15,14 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
     public static readonly TimeSpan FailedJoinWindow = TimeSpan.FromMinutes(1);
     public const int MaxFailedJoinsPerWindow = 10;
     public const int MaxRoomNameLength = 32;
+    public const int MaxPasswordLength = 32;
+
+    private static readonly ChampionId[] BotRoster = new ChampionId[]
+    {
+        ChampionId.Yasuo,
+        ChampionId.Zed,
+        ChampionId.LeeSin
+    };
 
     private readonly object gate = new object();
     private readonly Dictionary<string, Room> rooms = new Dictionary<string, Room>();
@@ -22,29 +30,51 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
     private readonly Dictionary<Guid, List<DateTimeOffset>> failedJoinsByUser = new Dictionary<Guid, List<DateTimeOffset>>();
 
     /// <summary>
-    /// Tạo phòng và cho người tạo làm chủ phòng.
-    /// Lỗi: ROOM_ALREADY_IN_ROOM (đang ở phòng khác), VALIDATION_FAILED (tên quá dài, không bật điều kiện thắng nào).
+    /// Overload tương thích ngược cho 1v1 mặc định (không mật khẩu).
     /// </summary>
     public RoomDetailResponse Create(CurrentPlayer player, string? name, bool isPrivate, WinConditions winConditions)
     {
-        if (!winConditions.HasAny())
+        return Create(player, name, isPrivate, winConditions, "1V1", null, false);
+    }
+
+    /// <summary>
+    /// Tạo phòng với chế độ chơi ("1V1", "BOT", "5V5"), tùy chọn mật khẩu bảo vệ và tùy chọn bù Bot AI.
+    /// Phòng công khai có mật khẩu vẫn hiển thị trong danh sách phòng với trạng thái HasPassword=true.
+    /// </summary>
+    public RoomDetailResponse Create(
+        CurrentPlayer player,
+        string? name,
+        bool isPrivate,
+        WinConditions winConditions,
+        string? mode,
+        string? password,
+        bool fillBots = false)
+    {
+        string normalizedMode = NormalizeCustomMode(mode);
+        if (normalizedMode == "1V1" && !winConditions.HasAny())
         {
             throw Validation("Cần bật ít nhất một điều kiện thắng.");
         }
 
-        string roomName = string.Empty;
-        if (name != null)
-        {
-            roomName = name.Trim();
-        }
+        string roomName = (name ?? string.Empty).Trim();
         if (roomName.Length == 0)
         {
-            roomName = "Phòng của " + player.UserName;
+            roomName = normalizedMode == "5V5"
+                ? "Phòng 5v5 của " + player.UserName
+                : (normalizedMode == "BOT" ? "Đấu Máy của " + player.UserName : "Phòng của " + player.UserName);
         }
         if (roomName.Length > MaxRoomNameLength)
         {
             throw Validation("Tên phòng tối đa " + MaxRoomNameLength + " ký tự.");
         }
+
+        string trimmedPassword = (password ?? string.Empty).Trim();
+        if (trimmedPassword.Length > MaxPasswordLength)
+        {
+            throw Validation("Mật khẩu phòng tối đa " + MaxPasswordLength + " ký tự.");
+        }
+
+        int capacity = normalizedMode == "5V5" ? Room.MaxCustomCapacity : Room.DefaultCapacity;
 
         RoomDetailResponse result;
         lock (gate)
@@ -56,17 +86,41 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
             {
                 Code = GenerateUniqueCode(),
                 Name = roomName,
+                Mode = normalizedMode,
+                Capacity = capacity,
                 IsPrivate = isPrivate,
+                IsBotMatch = normalizedMode == "BOT",
                 HostUserId = player.UserId,
                 WinConditions = winConditions.Copy(),
                 CreatedAt = now,
                 LastActivityAt = now
             };
-            room.Players.Add(new RoomPlayer { UserId = player.UserId, UserName = player.UserName, JoinedAt = now });
+            room.SetPassword(trimmedPassword);
+            room.Players.Add(new RoomPlayer
+            {
+                UserId = player.UserId,
+                UserName = player.UserName,
+                Team = Team.Blue,
+                JoinedAt = now
+            });
 
+            if (fillBots || normalizedMode == "BOT")
+            {
+                if (normalizedMode == "BOT")
+                {
+                    AddSingleBotLocked(room, Team.Red, ChampionId.Yasuo, now);
+                }
+                else if (fillBots)
+                {
+                    FillBotsLocked(room, now);
+                }
+                room.IsBotMatch = room.HasAnyBot();
+            }
+
+            room.State = room.Players.Count >= room.Capacity ? RoomState.Full : RoomState.Waiting;
             rooms[room.Code] = room;
             roomCodeByUser[player.UserId] = room.Code;
-            result = room.ToDetail();
+            result = room.ToDetail(player.UserId);
         }
 
         if (!isPrivate)
@@ -110,6 +164,8 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
             {
                 Code = GenerateUniqueCode(),
                 Name = isPractice ? "Phòng Tập" : "Đấu với Máy (1v1 AI)",
+                Mode = normalizedMode,
+                Capacity = isPractice ? 1 : Room.DefaultCapacity,
                 IsPrivate = true,
                 IsBotMatch = isBot,
                 IsPracticeMode = isPractice,
@@ -130,6 +186,7 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
                 UserId = player.UserId,
                 UserName = player.UserName,
                 Champion = ChampionId.LeeSin,
+                Team = Team.Blue,
                 JoinedAt = now
             });
 
@@ -142,6 +199,7 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
                     Champion = botChamp,
                     SpellD = SummonerSpell.Flash,
                     SpellF = SummonerSpell.Ignite,
+                    Team = Team.Red,
                     IsReady = true,
                     IsBot = true,
                     JoinedAt = now
@@ -150,31 +208,52 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
 
             rooms[room.Code] = room;
             roomCodeByUser[player.UserId] = room.Code;
-            result = room.ToDetail();
+            result = room.ToDetail(player.UserId);
         }
 
         return result;
     }
 
     /// <summary>
-    /// Phòng công khai còn chỗ, mới nhất trước. Phòng riêng tư không bao giờ hiện ở đây.
+    /// Danh sách phòng công khai còn chỗ (mới nhất trước), hỗ trợ lọc theo từ khóa tìm kiếm và chế độ chơi.
+    /// Phòng riêng tư (IsPrivate=true) không hiện ở đây; phòng công khai có mật khẩu vẫn hiện với HasPassword=true.
     /// </summary>
-    public List<RoomSummaryResponse> ListOpenPublicRooms()
+    public List<RoomSummaryResponse> ListOpenPublicRooms(string? search = null, string? modeFilter = null)
     {
+        string q = (search ?? string.Empty).Trim();
+        string mf = (modeFilter ?? string.Empty).Trim().ToUpperInvariant();
         List<Room> open = new List<Room>();
         lock (gate)
         {
             foreach (Room room in rooms.Values)
             {
-                if (!room.IsPrivate && room.State == RoomState.Waiting)
+                if (room.IsPrivate || room.State != RoomState.Waiting || room.Players.Count >= room.Capacity)
                 {
-                    open.Add(room);
+                    continue;
                 }
+                if (mf.Length > 0 && mf != "ALL" && !string.Equals(room.Mode, mf, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                if (q.Length > 0)
+                {
+                    RoomPlayer? host = room.FindPlayer(room.HostUserId);
+                    string hostName = host?.UserName ?? string.Empty;
+                    bool matches = room.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+                        || room.Code.Contains(q, StringComparison.OrdinalIgnoreCase)
+                        || hostName.Contains(q, StringComparison.OrdinalIgnoreCase)
+                        || room.Mode.Contains(q, StringComparison.OrdinalIgnoreCase);
+                    if (!matches)
+                    {
+                        continue;
+                    }
+                }
+                open.Add(room);
             }
 
             open.Sort(CompareNewestFirst);
 
-            List<RoomSummaryResponse> result = new List<RoomSummaryResponse>();
+            List<RoomSummaryResponse> result = new List<RoomSummaryResponse>(open.Count);
             foreach (Room room in open)
             {
                 result.Add(room.ToSummary());
@@ -190,12 +269,11 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
     {
         lock (gate)
         {
-            string? code;
-            if (!roomCodeByUser.TryGetValue(player.UserId, out code))
+            if (!roomCodeByUser.TryGetValue(player.UserId, out string? code))
             {
                 return null;
             }
-            return rooms[code].ToDetail();
+            return rooms[code].ToDetail(player.UserId);
         }
     }
 
@@ -207,15 +285,23 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
         lock (gate)
         {
             Room room = FindMemberRoom(player.UserId, code);
-            return room.ToDetail();
+            return room.ToDetail(player.UserId);
         }
     }
 
     /// <summary>
-    /// Vào phòng bằng mã (gõ tay hoặc bấm từ danh sách). Vào lại đúng phòng đang ở thì trả về phòng đó.
-    /// Lỗi: ROOM_JOIN_RATE_LIMITED (sai mã quá nhiều), ROOM_NOT_FOUND, ROOM_ALREADY_IN_ROOM, ROOM_IN_GAME, ROOM_FULL.
+    /// Overload tương thích ngược cho Join không truyền mật khẩu.
     /// </summary>
     public RoomDetailResponse Join(CurrentPlayer player, string code)
+    {
+        return Join(player, code, null, null);
+    }
+
+    /// <summary>
+    /// Vào phòng bằng mã hoặc từ danh sách phòng, có xác thực mật khẩu phòng (nếu phòng có đặt mật khẩu)
+    /// và tự động xếp phe cân bằng (hoặc phe chỉ định còn chỗ).
+    /// </summary>
+    public RoomDetailResponse Join(CurrentPlayer player, string code, string? password, string? preferredTeam = null)
     {
         string normalized = RoomCodeGenerator.Normalize(code);
         RoomDetailResponse result;
@@ -227,19 +313,17 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
             DateTimeOffset now = time.GetUtcNow();
             EnsureJoinNotRateLimited(player.UserId, now);
 
-            Room? room;
-            if (!rooms.TryGetValue(normalized, out room))
+            if (!rooms.TryGetValue(normalized, out Room? room))
             {
                 RecordFailedJoin(player.UserId, now);
                 throw new GameException(StatusCodes.Status404NotFound, ErrorCode.ROOM_NOT_FOUND, "Không tìm thấy phòng với mã này.");
             }
 
-            string? currentCode;
-            if (roomCodeByUser.TryGetValue(player.UserId, out currentCode))
+            if (roomCodeByUser.TryGetValue(player.UserId, out string? currentCode))
             {
                 if (currentCode == room.Code)
                 {
-                    return room.ToDetail();
+                    return room.ToDetail(player.UserId);
                 }
                 throw AlreadyInRoom();
             }
@@ -248,17 +332,29 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
             {
                 throw new GameException(StatusCodes.Status409Conflict, ErrorCode.ROOM_IN_GAME, "Phòng đang vào trận.");
             }
-            if (room.Players.Count >= Room.Capacity)
+            if (room.Players.Count >= room.Capacity)
             {
                 throw new GameException(StatusCodes.Status409Conflict, ErrorCode.ROOM_FULL, "Phòng đã đủ người.");
             }
+            if (room.HasPassword && !room.VerifyPassword(password))
+            {
+                RecordFailedJoin(player.UserId, now);
+                throw new GameException(StatusCodes.Status403Forbidden, ErrorCode.ROOM_INVALID_PASSWORD, "Mật khẩu phòng không chính xác.");
+            }
 
-            room.Players.Add(new RoomPlayer { UserId = player.UserId, UserName = player.UserName, JoinedAt = now });
-            room.State = RoomState.Full;
+            Team assignedTeam = ChooseTeamForJoin(room, preferredTeam);
+            room.Players.Add(new RoomPlayer
+            {
+                UserId = player.UserId,
+                UserName = player.UserName,
+                Team = assignedTeam,
+                JoinedAt = now
+            });
+            room.State = room.Players.Count >= room.Capacity ? RoomState.Full : RoomState.Waiting;
             room.LastActivityAt = now;
             roomCodeByUser[player.UserId] = room.Code;
 
-            result = room.ToDetail();
+            result = room.ToDetail(player.UserId);
             members = room.MemberIds();
             publicRoom = !room.IsPrivate;
         }
@@ -272,9 +368,206 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
     }
 
     /// <summary>
-    /// Rời phòng. Chủ phòng rời thì người còn lại thành chủ; phòng hết người thì đóng.
-    /// Đang trong trận mà rời thì đóng luôn phòng (bản đầu chưa có kết nối lại).
-    /// Lỗi: ROOM_NOT_FOUND, ROOM_NOT_MEMBER.
+    /// Chủ phòng thêm 1 Bot AI hoặc lấp đầy Bot vào các slot trống (hỗ trợ 1v1, BOT, 5v5).
+    /// </summary>
+    public RoomDetailResponse AddBot(CurrentPlayer player, string code, string? teamName, string? championName, bool fillAll)
+    {
+        RoomDetailResponse result;
+        List<Guid> members;
+        bool publicRoom;
+
+        lock (gate)
+        {
+            Room room = FindMemberRoom(player.UserId, code);
+            EnsureNotStarted(room);
+            EnsureHost(room, player.UserId);
+            if (room.IsPracticeMode)
+            {
+                throw Validation("Phòng Tập không hỗ trợ thêm Bot.");
+            }
+
+            DateTimeOffset now = time.GetUtcNow();
+            if (fillAll)
+            {
+                FillBotsLocked(room, now);
+            }
+            else
+            {
+                if (room.Players.Count >= room.Capacity)
+                {
+                    throw new GameException(StatusCodes.Status409Conflict, ErrorCode.ROOM_FULL, "Phòng đã đủ người.");
+                }
+                Team targetTeam = ChooseTeamForJoin(room, teamName);
+                ChampionId champ = ParseBotChampion(championName, room.Players.Count);
+                AddSingleBotLocked(room, targetTeam, champ, now);
+            }
+
+            room.IsBotMatch = room.HasAnyBot();
+            room.State = room.Players.Count >= room.Capacity ? RoomState.Full : RoomState.Waiting;
+            room.LastActivityAt = now;
+            UpdateCountdown(room, now);
+
+            result = room.ToDetail(player.UserId);
+            members = room.MemberIds();
+            publicRoom = !room.IsPrivate;
+        }
+
+        notifier.RoomChanged(members);
+        if (publicRoom)
+        {
+            notifier.RoomListChanged();
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Chủ phòng gỡ 1 Bot AI khỏi phòng chờ.
+    /// </summary>
+    public RoomDetailResponse RemoveBot(CurrentPlayer player, string code, Guid botUserId)
+    {
+        RoomDetailResponse result;
+        List<Guid> members;
+        bool publicRoom;
+
+        lock (gate)
+        {
+            Room room = FindMemberRoom(player.UserId, code);
+            EnsureNotStarted(room);
+            EnsureHost(room, player.UserId);
+
+            RoomPlayer? bot = room.FindPlayer(botUserId);
+            if (bot == null || !bot.IsBot)
+            {
+                throw Validation("Không tìm thấy Bot này trong phòng.");
+            }
+
+            room.Players.Remove(bot);
+            room.IsBotMatch = room.HasAnyBot();
+            room.State = room.Players.Count >= room.Capacity ? RoomState.Full : RoomState.Waiting;
+            room.CountdownEndsAt = null;
+            room.LastActivityAt = time.GetUtcNow();
+
+            result = room.ToDetail(player.UserId);
+            members = room.MemberIds();
+            publicRoom = !room.IsPrivate;
+        }
+
+        notifier.RoomChanged(members);
+        if (publicRoom)
+        {
+            notifier.RoomListChanged();
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Người chơi đổi phe Blue <-> Red trong phòng chờ nếu phe đích còn chỗ.
+    /// </summary>
+    public RoomDetailResponse SwitchTeam(CurrentPlayer player, string code, string? targetTeamName)
+    {
+        RoomDetailResponse result;
+        List<Guid> members;
+
+        lock (gate)
+        {
+            Room room = FindMemberRoom(player.UserId, code);
+            EnsureNotStarted(room);
+            if (room.IsPracticeMode)
+            {
+                throw Validation("Phòng Tập không hỗ trợ đổi phe.");
+            }
+
+            RoomPlayer member = room.FindPlayer(player.UserId)!;
+            Team desired = ParseTeam(targetTeamName) ?? (member.Team == Team.Blue ? Team.Red : Team.Blue);
+            if (member.Team != desired)
+            {
+                if (room.CountTeam(desired) >= room.TeamCapacity)
+                {
+                    throw new GameException(StatusCodes.Status409Conflict, ErrorCode.ROOM_FULL, "Phe này đã đủ người.");
+                }
+                member.Team = desired;
+                member.IsReady = false;
+                room.LastActivityAt = time.GetUtcNow();
+            }
+
+            result = room.ToDetail(player.UserId);
+            members = room.MemberIds();
+        }
+
+        notifier.RoomChanged(members);
+        return result;
+    }
+
+    /// <summary>
+    /// Chủ phòng chủ động bắt đầu trận linh hoạt (đặc biệt cho 5v5 chưa đủ 10 người hoặc phòng có Bot):
+    /// có thể bật fillBots=true để tự lấp Bot AI vào các slot còn trống, rồi đếm ngược vào trận ngay.
+    /// </summary>
+    public RoomDetailResponse HostStartMatch(CurrentPlayer player, string code, bool fillBots)
+    {
+        RoomDetailResponse result;
+        List<Guid> members;
+        bool publicRoom;
+
+        lock (gate)
+        {
+            Room room = FindMemberRoom(player.UserId, code);
+            EnsureNotStarted(room);
+            EnsureHost(room, player.UserId);
+
+            DateTimeOffset now = time.GetUtcNow();
+            RoomPlayer host = room.FindPlayer(player.UserId)!;
+            if (host.Champion == ChampionId.None)
+            {
+                host.Champion = ChampionId.Yasuo;
+            }
+            host.IsReady = true;
+
+            if (fillBots)
+            {
+                FillBotsLocked(room, now);
+            }
+            else if (!room.IsPracticeMode)
+            {
+                // Ensure both sides have at least 1 champion so match is playable without queue deadlock
+                if (room.CountTeam(Team.Blue) == 0)
+                {
+                    AddSingleBotLocked(room, Team.Blue, ParseBotChampion(null, room.Players.Count), now);
+                }
+                if (room.CountTeam(Team.Red) == 0)
+                {
+                    AddSingleBotLocked(room, Team.Red, ParseBotChampion(null, room.Players.Count), now);
+                }
+            }
+
+            foreach (RoomPlayer member in room.Players)
+            {
+                if (member.Champion == ChampionId.None)
+                {
+                    member.Champion = ChampionId.LeeSin;
+                }
+                member.IsReady = true;
+            }
+
+            room.IsBotMatch = room.HasAnyBot();
+            room.State = RoomState.Countdown;
+            room.CountdownEndsAt = now.Add(CountdownDuration);
+            room.LastActivityAt = now;
+
+            result = room.ToDetail(player.UserId);
+            members = room.MemberIds();
+            publicRoom = !room.IsPrivate;
+        }
+
+        notifier.RoomChanged(members);
+        if (publicRoom)
+        {
+            notifier.RoomListChanged();
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Rời phòng. Chủ phòng rời thì người thật còn lại thành chủ; phòng hết người thật thì đóng.
     /// </summary>
     public void Leave(CurrentPlayer player, string code)
     {
@@ -296,7 +589,6 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
 
     /// <summary>
     /// Chọn tướng. Đổi tướng thì bỏ trạng thái sẵn sàng của chính người đó.
-    /// Lỗi: ROOM_NOT_FOUND, ROOM_NOT_MEMBER, ROOM_IN_GAME, VALIDATION_FAILED (tên tướng sai), ROOM_CHAMPION_LOCKED.
     /// </summary>
     public RoomDetailResponse Pick(CurrentPlayer player, string code, string championName)
     {
@@ -325,7 +617,7 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
             }
             room.LastActivityAt = time.GetUtcNow();
 
-            result = room.ToDetail();
+            result = room.ToDetail(player.UserId);
             members = room.MemberIds();
         }
 
@@ -334,8 +626,7 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
     }
 
     /// <summary>
-    /// Đặt trang ngọc cho trận. Đổi trang thì bỏ trạng thái sẵn sàng của chính người đó, như khi đổi tướng.
-    /// Lỗi: ROOM_NOT_FOUND, ROOM_NOT_MEMBER, ROOM_IN_GAME, VALIDATION_FAILED (trang ngọc hoặc mảnh ngọc sai luật).
+    /// Đặt trang ngọc cho trận. Đổi trang thì bỏ trạng thái sẵn sàng của chính người đó.
     /// </summary>
     public RoomDetailResponse SetRunes(CurrentPlayer player, string code, int primaryTree, int secondaryTree, int[] runes, int[] shards)
     {
@@ -358,7 +649,7 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
             member.IsReady = false;
             room.LastActivityAt = time.GetUtcNow();
 
-            result = room.ToDetail();
+            result = room.ToDetail(player.UserId);
             members = room.MemberIds();
         }
 
@@ -367,8 +658,7 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
     }
 
     /// <summary>
-    /// Chọn phép bổ trợ cho hai ô D và F (FLASH, IGNITE, HEAL; hai ô phải khác nhau). Đổi phép thì bỏ trạng thái sẵn sàng của chính người đó, như khi đổi tướng.
-    /// Lỗi: ROOM_NOT_FOUND, ROOM_NOT_MEMBER, ROOM_IN_GAME, VALIDATION_FAILED (tên phép lạ hoặc hai ô trùng nhau).
+    /// Chọn phép bổ trợ cho hai ô D và F (FLASH, IGNITE, HEAL; hai ô phải khác nhau).
     /// </summary>
     public RoomDetailResponse SetSpells(CurrentPlayer player, string code, string spellD, string spellF)
     {
@@ -399,7 +689,7 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
             }
             room.LastActivityAt = time.GetUtcNow();
 
-            result = room.ToDetail();
+            result = room.ToDetail(player.UserId);
             members = room.MemberIds();
         }
 
@@ -408,8 +698,7 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
     }
 
     /// <summary>
-    /// Bật hoặc tắt sẵn sàng. Khi đủ hai người cùng sẵn sàng thì bắt đầu đếm ngược; ai bỏ sẵn sàng lúc đếm thì hủy đếm.
-    /// Lỗi: ROOM_NOT_FOUND, ROOM_NOT_MEMBER, ROOM_IN_GAME, VALIDATION_FAILED (chưa chọn tướng).
+    /// Bật hoặc tắt sẵn sàng. Khi đủ người (hoặc 2 bên đều có ít nhất 1 người và tất cả cùng sẵn sàng ở chế độ 5v5/1v1) thì bắt đầu đếm ngược.
     /// </summary>
     public RoomDetailResponse SetReady(CurrentPlayer player, string code, bool ready)
     {
@@ -434,7 +723,7 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
             room.LastActivityAt = now;
             UpdateCountdown(room, now);
 
-            result = room.ToDetail();
+            result = room.ToDetail(player.UserId);
             members = room.MemberIds();
         }
 
@@ -442,18 +731,13 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
         return result;
     }
 
-    /// <summary>
-    /// Người chơi mất kết nối WebSocket. Chưa vào trận thì cho rời phòng để phòng không bị giữ chỗ;
-    /// đang trong trận thì giữ nguyên (bản sau thêm thời gian chờ kết nối lại).
-    /// </summary>
     public void HandleDisconnect(Guid userId)
     {
         List<Guid>? notify = null;
         bool listChanged = false;
         lock (gate)
         {
-            string? code;
-            if (!roomCodeByUser.TryGetValue(userId, out code))
+            if (!roomCodeByUser.TryGetValue(userId, out string? code))
             {
                 return;
             }
@@ -475,15 +759,11 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
         }
     }
 
-    /// <summary>
-    /// Mã phòng người chơi đang ở, hoặc null. Dùng để định tuyến chat kênh phòng.
-    /// </summary>
     public string? FindRoomCodeOf(Guid userId)
     {
         lock (gate)
         {
-            string? code;
-            if (roomCodeByUser.TryGetValue(userId, out code))
+            if (roomCodeByUser.TryGetValue(userId, out string? code))
             {
                 return code;
             }
@@ -491,15 +771,11 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
         }
     }
 
-    /// <summary>
-    /// Danh sách người trong phòng, hoặc danh sách rỗng nếu phòng không còn.
-    /// </summary>
     public List<Guid> MembersOf(string code)
     {
         lock (gate)
         {
-            Room? room;
-            if (rooms.TryGetValue(code, out room))
+            if (rooms.TryGetValue(code, out Room? room))
             {
                 return room.MemberIds();
             }
@@ -507,17 +783,13 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
         }
     }
 
-    /// <summary>
-    /// Trận của phòng đã kết thúc: phòng về trạng thái đủ người, cả hai bỏ sẵn sàng để chọn đấu lại hoặc rời phòng.
-    /// Phòng đã đóng (ai đó rời giữa trận) thì bỏ qua.
-    /// </summary>
     public void FinishMatch(string code)
     {
         List<Guid> members;
+        bool listChanged;
         lock (gate)
         {
-            Room? room;
-            if (!rooms.TryGetValue(code, out room) || room.State != RoomState.InGame)
+            if (!rooms.TryGetValue(code, out Room? room) || room.State != RoomState.InGame)
             {
                 return;
             }
@@ -529,18 +801,19 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
                     player.IsReady = false;
                 }
             }
-            room.State = RoomState.Full;
+            room.State = room.Players.Count >= room.Capacity ? RoomState.Full : RoomState.Waiting;
             room.LastActivityAt = time.GetUtcNow();
             members = room.MemberIds();
+            listChanged = !room.IsPrivate && room.State == RoomState.Waiting;
         }
 
         notifier.RoomChanged(members);
+        if (listChanged)
+        {
+            notifier.RoomListChanged();
+        }
     }
 
-    /// <summary>
-    /// Gọi định kỳ: hết đếm ngược thì vào trận, đóng phòng chờ bỏ không quá lâu, dọn bộ đếm nhập sai mã.
-    /// Trả về các phòng vừa vào trận để bên gọi mở trận đấu.
-    /// </summary>
     public List<MatchStartRequest> Tick()
     {
         List<List<Guid>> changedRooms = new List<List<Guid>>();
@@ -598,16 +871,11 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
         {
             RoomCode = room.Code,
             WinConditions = room.WinConditions.Copy(),
-            IsBotMatch = room.IsBotMatch,
+            IsBotMatch = room.IsBotMatch || room.HasAnyBot(),
             IsPracticeMode = room.IsPracticeMode
         };
         foreach (RoomPlayer player in room.Players)
         {
-            Team team = Team.Red;
-            if (player.UserId == room.HostUserId)
-            {
-                team = Team.Blue;
-            }
             request.Players.Add(new MatchStartPlayer
             {
                 UserId = player.UserId,
@@ -616,19 +884,16 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
                 Runes = player.Runes,
                 SpellD = player.SpellD,
                 SpellF = player.SpellF,
-                Team = team,
+                Team = player.Team,
                 IsBot = player.IsBot
             });
         }
         return request;
     }
 
-    /// <summary>
-    /// Bỏ người chơi khỏi phòng (đã giữ khóa). Trả true nếu danh sách phòng công khai cần cập nhật.
-    /// </summary>
     private bool RemovePlayer(Room room, Guid userId)
     {
-        if (room.State == RoomState.InGame || room.IsBotMatch || room.IsPracticeMode || room.Players.Count <= 1)
+        if (room.State == RoomState.InGame || room.IsPracticeMode || room.CountHumans() <= 1)
         {
             CloseRoom(room);
             return !room.IsPrivate;
@@ -641,10 +906,26 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
         }
         roomCodeByUser.Remove(userId);
 
-        RoomPlayer remaining = room.Players[0];
-        remaining.IsReady = false;
-        room.HostUserId = remaining.UserId;
-        room.State = RoomState.Waiting;
+        if (room.HostUserId == userId)
+        {
+            foreach (RoomPlayer candidate in room.Players)
+            {
+                if (!candidate.IsBot)
+                {
+                    room.HostUserId = candidate.UserId;
+                    break;
+                }
+            }
+        }
+
+        foreach (RoomPlayer p in room.Players)
+        {
+            if (!p.IsBot)
+            {
+                p.IsReady = false;
+            }
+        }
+        room.State = room.Players.Count >= room.Capacity ? RoomState.Full : RoomState.Waiting;
         room.CountdownEndsAt = null;
         room.LastActivityAt = time.GetUtcNow();
         return !room.IsPrivate;
@@ -664,8 +945,22 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
 
     private static void UpdateCountdown(Room room, DateTimeOffset now)
     {
-        int requiredPlayers = room.IsPracticeMode ? 1 : Room.Capacity;
-        bool everyoneReady = room.Players.Count >= requiredPlayers;
+        bool canStart;
+        if (room.IsPracticeMode)
+        {
+            canStart = room.Players.Count >= 1;
+        }
+        else if (room.Mode == "5V5")
+        {
+            // In 5v5 custom rooms, start automatically once all slots are full and ready (or host uses HostStartMatch earlier)
+            canStart = room.Players.Count >= room.Capacity && room.CountTeam(Team.Blue) >= 1 && room.CountTeam(Team.Red) >= 1;
+        }
+        else
+        {
+            canStart = room.Players.Count >= room.Capacity;
+        }
+
+        bool everyoneReady = canStart;
         foreach (RoomPlayer player in room.Players)
         {
             if (!player.IsReady)
@@ -674,23 +969,125 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
             }
         }
 
-        if (everyoneReady && room.State == RoomState.Full)
+        if (everyoneReady && (room.State == RoomState.Full || room.State == RoomState.Waiting))
         {
             room.State = RoomState.Countdown;
             room.CountdownEndsAt = now.Add(CountdownDuration);
         }
         else if (!everyoneReady && room.State == RoomState.Countdown)
         {
-            room.State = RoomState.Full;
+            room.State = room.Players.Count >= room.Capacity ? RoomState.Full : RoomState.Waiting;
             room.CountdownEndsAt = null;
+        }
+    }
+
+    private static string NormalizeCustomMode(string? mode)
+    {
+        string normalized = (mode ?? "1V1").Trim().ToUpperInvariant();
+        if (normalized == "1V1" || normalized == "SOLO" || normalized == "SOLO_1V1")
+        {
+            return "1V1";
+        }
+        if (normalized == "BOT" || normalized == "COOP" || normalized == "AI")
+        {
+            return "BOT";
+        }
+        if (normalized == "5V5" || normalized == "5VS5" || normalized == "CUSTOM_5V5")
+        {
+            return "5V5";
+        }
+        throw Validation("Chế độ chơi không hợp lệ (hỗ trợ: 1V1, BOT, 5V5).");
+    }
+
+    private static Team? ParseTeam(string? teamName)
+    {
+        if (string.IsNullOrWhiteSpace(teamName))
+        {
+            return null;
+        }
+        string t = teamName.Trim().ToUpperInvariant();
+        if (t == "BLUE") return Team.Blue;
+        if (t == "RED") return Team.Red;
+        return null;
+    }
+
+    private static Team ChooseTeamForJoin(Room room, string? preferredTeam)
+    {
+        Team? wanted = ParseTeam(preferredTeam);
+        if (wanted.HasValue && room.CountTeam(wanted.Value) < room.TeamCapacity)
+        {
+            return wanted.Value;
+        }
+        int blue = room.CountTeam(Team.Blue);
+        int red = room.CountTeam(Team.Red);
+        if (blue <= red && blue < room.TeamCapacity)
+        {
+            return Team.Blue;
+        }
+        return Team.Red;
+    }
+
+    private static ChampionId ParseBotChampion(string? championName, int seed)
+    {
+        if (!string.IsNullOrWhiteSpace(championName))
+        {
+            ChampionId parsed = ChampionCatalog.FromApiName(championName);
+            if (parsed != ChampionId.None && ChampionCatalog.IsPlayable(parsed))
+            {
+                return parsed;
+            }
+        }
+        return BotRoster[Math.Abs(seed) % BotRoster.Length];
+    }
+
+    private static void AddSingleBotLocked(Room room, Team team, ChampionId champ, DateTimeOffset now)
+    {
+        if (room.Players.Count >= room.Capacity || room.CountTeam(team) >= room.TeamCapacity)
+        {
+            return;
+        }
+        int botIndex = 1;
+        for (int i = 0; i < room.Players.Count; i++)
+        {
+            if (room.Players[i].IsBot) botIndex++;
+        }
+        room.Players.Add(new RoomPlayer
+        {
+            UserId = Guid.NewGuid(),
+            UserName = $"Bot #{botIndex} ({ChampionCatalog.ToApiName(champ)})",
+            Champion = champ,
+            SpellD = SummonerSpell.Flash,
+            SpellF = SummonerSpell.Ignite,
+            Team = team,
+            IsReady = true,
+            IsBot = true,
+            JoinedAt = now
+        });
+    }
+
+    private static void FillBotsLocked(Room room, DateTimeOffset now)
+    {
+        int safety = room.Capacity;
+        while (room.Players.Count < room.Capacity && safety-- > 0)
+        {
+            Team team = ChooseTeamForJoin(room, null);
+            ChampionId champ = ParseBotChampion(null, room.Players.Count);
+            AddSingleBotLocked(room, team, champ, now);
+        }
+    }
+
+    private static void EnsureHost(Room room, Guid userId)
+    {
+        if (room.HostUserId != userId)
+        {
+            throw new GameException(StatusCodes.Status403Forbidden, ErrorCode.ROOM_HOST_ONLY, "Chỉ chủ phòng mới có quyền thực hiện thao tác này.");
         }
     }
 
     private Room FindMemberRoom(Guid userId, string code)
     {
         string normalized = RoomCodeGenerator.Normalize(code);
-        Room? room;
-        if (!rooms.TryGetValue(normalized, out room))
+        if (!rooms.TryGetValue(normalized, out Room? room))
         {
             throw new GameException(StatusCodes.Status404NotFound, ErrorCode.ROOM_NOT_FOUND, "Không tìm thấy phòng với mã này.");
         }
@@ -719,8 +1116,7 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
 
     private void EnsureJoinNotRateLimited(Guid userId, DateTimeOffset now)
     {
-        List<DateTimeOffset>? failures;
-        if (!failedJoinsByUser.TryGetValue(userId, out failures))
+        if (!failedJoinsByUser.TryGetValue(userId, out List<DateTimeOffset>? failures))
         {
             return;
         }
@@ -735,14 +1131,13 @@ public sealed class RoomService(IRoomNotifier notifier, TimeProvider time)
         }
         if (recent >= MaxFailedJoinsPerWindow)
         {
-            throw new GameException(StatusCodes.Status429TooManyRequests, ErrorCode.ROOM_JOIN_RATE_LIMITED, "Nhập sai mã quá nhiều lần, thử lại sau một phút.");
+            throw new GameException(StatusCodes.Status429TooManyRequests, ErrorCode.ROOM_JOIN_RATE_LIMITED, "Nhập sai mã/mật khẩu quá nhiều lần, thử lại sau một phút.");
         }
     }
 
     private void RecordFailedJoin(Guid userId, DateTimeOffset now)
     {
-        List<DateTimeOffset>? failures;
-        if (!failedJoinsByUser.TryGetValue(userId, out failures))
+        if (!failedJoinsByUser.TryGetValue(userId, out List<DateTimeOffset>? failures))
         {
             failures = new List<DateTimeOffset>();
             failedJoinsByUser[userId] = failures;

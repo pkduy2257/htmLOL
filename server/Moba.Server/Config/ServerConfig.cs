@@ -46,6 +46,7 @@ public static class ServerConfig
 
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<TokenService>();
+        services.AddSingleton<AuthSecurityGuard>();
         services.AddScoped<AccountService>();
         services.AddScoped<InviteService>();
         services.AddScoped<MatchHistoryService>();

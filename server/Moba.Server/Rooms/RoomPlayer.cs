@@ -22,5 +22,7 @@ public sealed class RoomPlayer
 
     public bool IsBot { get; set; }
 
+    public Team Team { get; set; } = Team.Blue;
+
     public DateTimeOffset JoinedAt { get; set; }
 }

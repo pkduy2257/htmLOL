@@ -11,22 +11,27 @@ namespace Moba.Server.Controllers;
 public sealed class AuthController(AccountService accountService, RealtimeTicketStore ticketStore) : ControllerBase
 {
     /// <summary>
-    /// Đăng ký bằng mã mời, trả token để dùng ngay.
+    /// Đăng ký tài khoản mới (không cần mã mời), trả token để dùng ngay.
     /// </summary>
     [HttpPost("register")]
     [ProducesResponseType<AuthResult>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public Task<AuthResult> Register(RegisterRequest request, CancellationToken ct)
     {
-        return accountService.RegisterAsync(request.UserName, request.Password, request.InviteCode, ct);
+        Response.Headers.CacheControl = "no-store";
+        string? clientIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+        return accountService.RegisterAsync(request.UserName, request.Password, request.InviteCode, ct, clientIp);
     }
 
     [HttpPost("login")]
     [ProducesResponseType<AuthResult>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public Task<AuthResult> Login(LoginRequest request, CancellationToken ct)
     {
+        Response.Headers.CacheControl = "no-store";
         return accountService.LoginAsync(request.UserName, request.Password, ct);
     }
 

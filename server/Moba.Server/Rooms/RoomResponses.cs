@@ -11,6 +11,12 @@ public sealed class RoomSummaryResponse
 
     public string HostName { get; set; } = string.Empty;
 
+    /// <summary>Chế độ chơi: "1V1", "BOT", hoặc "5V5".</summary>
+    public string Mode { get; set; } = "1V1";
+
+    /// <summary>True nếu phòng được bảo vệ bằng mật khẩu.</summary>
+    public bool HasPassword { get; set; }
+
     public int PlayerCount { get; set; }
 
     public int Capacity { get; set; }
@@ -27,7 +33,17 @@ public sealed class RoomDetailResponse
 
     public string Name { get; set; } = string.Empty;
 
+    /// <summary>Chế độ chơi: "1V1", "BOT", "PRACTICE", hoặc "5V5".</summary>
+    public string Mode { get; set; } = "1V1";
+
+    public int Capacity { get; set; } = 2;
+
     public bool IsPrivate { get; set; }
+
+    public bool HasPassword { get; set; }
+
+    /// <summary>Chỉ gửi cho chủ phòng để sao chép mời bạn bè; rỗng với người không phải chủ phòng.</summary>
+    public string InvitePassword { get; set; } = string.Empty;
 
     /// <summary>WAITING, FULL, COUNTDOWN hoặc IN_GAME.</summary>
     public string State { get; set; } = string.Empty;
@@ -54,6 +70,11 @@ public sealed class RoomPlayerResponse
     public string SpellD { get; set; } = string.Empty;
 
     public string SpellF { get; set; } = string.Empty;
+
+    /// <summary>"BLUE" hoặc "RED".</summary>
+    public string Team { get; set; } = "BLUE";
+
+    public bool IsBot { get; set; }
 
     public bool IsReady { get; set; }
 }

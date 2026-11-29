@@ -8,31 +8,39 @@ using Moba.Server.Errors;
 namespace Moba.Server.Accounts;
 
 /// <summary>
-/// Đăng ký bằng mã mời và đăng nhập bằng tên với mật khẩu. Mật khẩu băm bằng PasswordHasher của ASP.NET Core.
+/// Đăng ký tự do và đăng nhập bằng tên với mật khẩu.
+/// Bảo mật tối thiểu: PasswordHasher (PBKDF2-SHA512), chống brute-force lockout, chống timing user enumeration,
+/// kiểm tra độ mạnh mật khẩu tối thiểu (chữ + số, không trùng tên) và rate limit đăng ký theo IP.
 /// </summary>
-public sealed partial class AccountService(GameDbContext dbContext, TokenService tokenService, TimeProvider time)
+public sealed partial class AccountService(
+    GameDbContext dbContext,
+    TokenService tokenService,
+    TimeProvider time,
+    AuthSecurityGuard securityGuard)
 {
     public const int MinPasswordLength = 8;
 
     private readonly PasswordHasher<User> passwordHasher = new PasswordHasher<User>();
+    private static readonly User DummyUser = new User { UserName = "__dummy__", NormalizedUserName = "__DUMMY__" };
+    private static readonly string DummyPasswordHash = new PasswordHasher<User>().HashPassword(DummyUser, "DummyTimingGuard!2026");
 
     /// <summary>
-    /// Tạo tài khoản và dùng hết mã mời trong cùng một lần lưu.
-    /// Lỗi: VALIDATION_FAILED (tên hoặc mật khẩu sai quy tắc), AUTH_INVITE_INVALID (mã không có hoặc đã dùng),
-    /// AUTH_USERNAME_TAKEN (tên đã có người dùng).
+    /// Tạo tài khoản mới (đăng ký tự do, không cần mã mời).
+    /// Lỗi: VALIDATION_FAILED (tên hoặc mật khẩu sai quy tắc), AUTH_USERNAME_TAKEN (tên đã có người dùng),
+    /// AUTH_TOO_MANY_ATTEMPTS (đăng ký quá nhanh từ cùng IP).
     /// </summary>
-    public async Task<AuthResult> RegisterAsync(string userName, string password, string inviteCode, CancellationToken ct)
+    public async Task<AuthResult> RegisterAsync(string userName, string password, string? inviteCode, CancellationToken ct, string? clientIp = null)
     {
         string trimmedName = userName.Trim();
         ValidateUserName(trimmedName);
-        ValidatePassword(password);
+        ValidatePassword(password, trimmedName);
 
-        string normalizedInvite = inviteCode.Trim().ToUpperInvariant();
-        InviteCode? invite = await dbContext.Set<InviteCode>()
-            .FirstOrDefaultAsync(item => item.Code == normalizedInvite, ct);
-        if (invite == null || invite.UsedAt != null)
+        if (!securityGuard.TryConsumeRegistrationQuota(clientIp))
         {
-            throw new GameException(StatusCodes.Status400BadRequest, ErrorCode.AUTH_INVITE_INVALID, "Mã mời không đúng hoặc đã được dùng.");
+            throw new GameException(
+                StatusCodes.Status429TooManyRequests,
+                ErrorCode.AUTH_TOO_MANY_ATTEMPTS,
+                "Bạn đã tạo quá nhiều tài khoản trong thời gian ngắn. Vui lòng thử lại sau ít phút.");
         }
 
         string normalizedName = trimmedName.ToUpperInvariant();
@@ -51,8 +59,6 @@ public sealed partial class AccountService(GameDbContext dbContext, TokenService
         };
         user.PasswordHash = passwordHasher.HashPassword(user, password);
 
-        invite.UsedAt = now;
-        invite.UsedByUserId = user.Id;
         dbContext.Set<User>().Add(user);
 
         try
@@ -61,29 +67,50 @@ public sealed partial class AccountService(GameDbContext dbContext, TokenService
         }
         catch (DbUpdateException)
         {
-            // Hai người đăng ký cùng tên hoặc cùng mã mời trong cùng lúc: chỉ index unique chặn được.
-            throw new GameException(StatusCodes.Status409Conflict, ErrorCode.AUTH_USERNAME_TAKEN, "Tên hoặc mã mời vừa được người khác dùng.");
+            // Hai người đăng ký cùng tên trong cùng lúc: chỉ index unique chặn được.
+            throw new GameException(StatusCodes.Status409Conflict, ErrorCode.AUTH_USERNAME_TAKEN, "Tên này vừa được người khác dùng.");
         }
 
         return BuildResult(user);
     }
 
     /// <summary>
-    /// Lỗi: AUTH_INVALID_CREDENTIALS khi sai tên hoặc mật khẩu (không nói rõ sai phần nào).
+    /// Lỗi: AUTH_INVALID_CREDENTIALS khi sai tên hoặc mật khẩu (không nói rõ sai phần nào),
+    /// AUTH_TOO_MANY_ATTEMPTS khi nhập sai mật khẩu quá 5 lần liên tiếp.
     /// </summary>
     public async Task<AuthResult> LoginAsync(string userName, string password, CancellationToken ct)
     {
         string normalizedName = userName.Trim().ToUpperInvariant();
+        if (securityGuard.TryGetLoginLockoutRemaining(normalizedName, out TimeSpan remaining))
+        {
+            int waitSeconds = Math.Max(1, (int)Math.Ceiling(remaining.TotalSeconds));
+            throw new GameException(
+                StatusCodes.Status429TooManyRequests,
+                ErrorCode.AUTH_TOO_MANY_ATTEMPTS,
+                $"Nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau {waitSeconds} giây.");
+        }
+
         User? user = await dbContext.Set<User>()
             .FirstOrDefaultAsync(item => item.NormalizedUserName == normalizedName, ct);
         if (user == null)
         {
+            // Constant-work verification prevents timing-based username enumeration.
+            passwordHasher.VerifyHashedPassword(DummyUser, DummyPasswordHash, password);
+            securityGuard.RecordFailedLogin(normalizedName);
             throw InvalidCredentials();
         }
 
         PasswordVerificationResult verification = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
         if (verification == PasswordVerificationResult.Failed)
         {
+            bool lockedNow = securityGuard.RecordFailedLogin(normalizedName);
+            if (lockedNow)
+            {
+                throw new GameException(
+                    StatusCodes.Status429TooManyRequests,
+                    ErrorCode.AUTH_TOO_MANY_ATTEMPTS,
+                    "Nhập sai mật khẩu quá nhiều lần. Tài khoản tạm khóa 2 phút để bảo vệ.");
+            }
             throw InvalidCredentials();
         }
         if (verification == PasswordVerificationResult.SuccessRehashNeeded)
@@ -92,6 +119,7 @@ public sealed partial class AccountService(GameDbContext dbContext, TokenService
             await dbContext.SaveChangesAsync(ct);
         }
 
+        securityGuard.ClearLoginFailures(normalizedName);
         return BuildResult(user);
     }
 
@@ -115,11 +143,27 @@ public sealed partial class AccountService(GameDbContext dbContext, TokenService
         }
     }
 
-    private static void ValidatePassword(string password)
+    private static void ValidatePassword(string password, string userName)
     {
         if (password.Length < MinPasswordLength)
         {
             throw new GameException(StatusCodes.Status400BadRequest, ErrorCode.VALIDATION_FAILED, "Mật khẩu cần ít nhất " + MinPasswordLength + " ký tự.");
+        }
+        bool hasLetter = false;
+        bool hasDigit = false;
+        for (int i = 0; i < password.Length; i++)
+        {
+            char c = password[i];
+            if (char.IsLetter(c)) hasLetter = true;
+            else if (char.IsDigit(c)) hasDigit = true;
+        }
+        if (!hasLetter || !hasDigit)
+        {
+            throw new GameException(StatusCodes.Status400BadRequest, ErrorCode.VALIDATION_FAILED, "Mật khẩu cần có ít nhất 1 chữ cái và 1 chữ số.");
+        }
+        if (string.Equals(password.Trim(), userName, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new GameException(StatusCodes.Status400BadRequest, ErrorCode.VALIDATION_FAILED, "Mật khẩu không được trùng với tên đăng nhập.");
         }
     }
 

@@ -12,7 +12,6 @@ public sealed class RegisterRequest
     [MaxLength(128, ErrorMessage = "Mật khẩu tối đa 128 ký tự.")]
     public string Password { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Cần nhập mã mời.")]
     [MaxLength(16, ErrorMessage = "Mã mời tối đa 16 ký tự.")]
-    public string InviteCode { get; set; } = string.Empty;
+    public string? InviteCode { get; set; }
 }
