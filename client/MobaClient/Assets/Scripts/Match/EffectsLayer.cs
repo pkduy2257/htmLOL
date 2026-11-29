@@ -188,7 +188,7 @@ namespace Moba.Client.Match
                 VfxPriority.GameplayCritical);
             if (orb != null)
             {
-                orb.WithVelocity(vel).WithBillboard();
+                orb.WithVelocity(vel).WithVelocityAlignedBillboard();
             }
         }
 
@@ -598,7 +598,10 @@ namespace Moba.Client.Match
             flatDir.Normalize();
             Quaternion look = Quaternion.LookRotation(flatDir, Vector3.up);
             float scaleMul = Mathf.Clamp(lengthMeters / 4.75f, 0.85f, 1.25f);
-            RiotVfxPlayer.Play("yasuo_q1_thrust", from + new Vector3(0f, 0.95f, 0f), look, caster, scaleMul, 0.48f);
+            // Do not pass caster as follow: LateUpdate overwrites sys.Position with Follow.position (y=0),
+            // sinking the horizontal chest-height thrust blade into the ground. Keep thrust fixed at chest height y=0.95m.
+            RiotVfxPlayer.Play("yasuo_q1_thrust", from + new Vector3(0f, 0.95f, 0f), look, null, scaleMul, 0.48f);
+            FakeGroundGlowDecal.Spawn(from + flatDir * 2.15f, 2.35f * scaleMul, FakeGroundGlowDecal.YasuoCyanGlow, 0.42f);
         }
 
         /// <summary>Yasuo Q3 Tornado dark-grey smoky ground dust puff left trailing along the flight path.</summary>
@@ -625,6 +628,7 @@ namespace Moba.Client.Match
         {
             if (follow == null) return;
             RiotVfxPlayer.Play("yasuo_e_dash", follow.position, follow.rotation, follow, 1f, 0.42f);
+            FakeGroundGlowDecal.Spawn(follow.position, 1.85f, FakeGroundGlowDecal.YasuoCyanGlow, 0.42f, follow);
         }
 
         /// <summary>Lee Sin E1 Tempest [STEP-06C.4]: Data-driven LeeSin_Base_E_AOE_Explosion (dragon cracks + dust + flying rocks + physical bolts, ZERO blurry orange ring!).</summary>
@@ -758,6 +762,7 @@ namespace Moba.Client.Match
             Quaternion wallRot = Quaternion.LookRotation(normal, Vector3.up);
             float scale = Mathf.Clamp(Mathf.Max(halfWidthMeters * 2f, 5.2f) / 5.4f, 0.95f, 1.25f);
             GameObject proxy = RiotVfxPlayer.PlayAsGameObject("yasuo_w_windwall", follow.position, wallRot, follow, scale);
+            FakeGroundGlowDecal.Spawn(follow.position, 3.25f * scale, FakeGroundGlowDecal.YasuoCyanGlow, 3.75f, follow);
             if (proxy != null)
             {
                 parts.Add(proxy);
@@ -810,6 +815,7 @@ namespace Moba.Client.Match
         public GameObject ZedShadowBodyWisp(Transform follow)
         {
             if (follow == null) return null;
+            FakeGroundGlowDecal.Spawn(follow.position, 1.75f, FakeGroundGlowDecal.ZedCrimsonGlow, 4.5f, follow);
             return RiotVfxPlayer.PlayAsGameObject("zed_w_shadow_idle", follow.position, Quaternion.identity, follow);
         }
 
@@ -824,6 +830,7 @@ namespace Moba.Client.Match
         {
             float scale = Mathf.Clamp(radiusMeters / 2.85f, 0.85f, 1.25f);
             RiotVfxPlayer.Play("zed_e_slash", feet, Quaternion.identity, null, scale);
+            FakeGroundGlowDecal.Spawn(feet, radiusMeters * 1.05f, FakeGroundGlowDecal.ZedCrimsonGlow, 0.50f);
         }
 
         /// <summary>Zed R Death Mark detonation [STEP-06C.4]: Authentic Zed_Base_R_Tar_pop_Kill shadow bubble + deep crimson nova + 4x4 ink wisps & blood drops.</summary>

@@ -401,6 +401,10 @@ namespace Moba.Client.Match
             {
                 return GetMesh(RiotVfxMeshKind.Ring360Slash);
             }
+            if (string.Equals(meshId, "yasuo_q1_spear_cone", StringComparison.OrdinalIgnoreCase))
+            {
+                return GetMesh(RiotVfxMeshKind.SpearThrustCone);
+            }
             Mesh m;
             if (!string.IsNullOrEmpty(meshId) && riotMeshes.TryGetValue(meshId, out m) && m != null)
             {
@@ -1287,34 +1291,51 @@ namespace Moba.Client.Match
             return mesh;
         }
 
-        /// <summary>Strip-UV 360-degree razor slash ring (U wraps circumference 0..1, V runs inner->outer) for authentic Riot slash strips (zed_e_slash, Yasuo_wind_blow_01).</summary>
+        /// <summary>Dual-tier 360-degree 3D razor slash ring (U wraps circumference 0..3, V runs inner->outer) for Zed E Shadow Slash.</summary>
         private static Mesh BuildRing360StripMesh(int segs, float innerR, float outerR, float outerLift)
         {
-            Vector3[] verts = new Vector3[(segs + 1) * 2];
-            Vector2[] uvs = new Vector2[(segs + 1) * 2];
-            Color[] cols = new Color[(segs + 1) * 2];
-            int[] tris = new int[segs * 6];
+            // Tier 0: primary wide 360 horizontal razor disc; Tier 1: elevated counter-angled slash ribbon for 3D depth
+            int vertsPerTier = (segs + 1) * 2;
+            int trisPerTier = segs * 6;
+            Vector3[] verts = new Vector3[vertsPerTier * 2];
+            Vector2[] uvs = new Vector2[vertsPerTier * 2];
+            Color[] cols = new Color[vertsPerTier * 2];
+            int[] tris = new int[trisPerTier * 2];
 
-            for (int i = 0; i <= segs; i++)
+            float inner0 = Mathf.Min(innerR, 0.36f);
+            float lift0 = Mathf.Max(outerLift, 0.22f);
+            for (int tier = 0; tier < 2; tier++)
             {
-                float f = i / (float)segs;
-                float a = f * Mathf.PI * 2f;
-                float c = Mathf.Cos(a);
-                float s = Mathf.Sin(a);
-                verts[i * 2 + 0] = new Vector3(c * innerR, 0f, s * innerR);
-                verts[i * 2 + 1] = new Vector3(c * outerR, outerLift, s * outerR);
-                uvs[i * 2 + 0] = new Vector2(f, 0f);
-                uvs[i * 2 + 1] = new Vector2(f, 1f);
-                cols[i * 2 + 0] = new Color(1f, 1f, 1f, 0.35f);
-                cols[i * 2 + 1] = new Color(1f, 1f, 1f, 1.0f);
-            }
+                int vOff = tier * vertsPerTier;
+                int tOff = tier * trisPerTier;
+                float rIn = tier == 0 ? inner0 : inner0 + 0.14f;
+                float rOut = tier == 0 ? outerR : outerR * 0.94f;
+                float yIn = tier == 0 ? 0.0f : 0.22f;
+                float yOut = tier == 0 ? lift0 : 0.44f;
+                float uvRepeat = tier == 0 ? 3.0f : 2.0f;
 
-            for (int i = 0; i < segs; i++)
-            {
-                int b = i * 2;
-                int t = i * 6;
-                tris[t + 0] = b; tris[t + 1] = b + 2; tris[t + 2] = b + 1;
-                tris[t + 3] = b + 1; tris[t + 4] = b + 2; tris[t + 5] = b + 3;
+                for (int i = 0; i <= segs; i++)
+                {
+                    float f = i / (float)segs;
+                    float a = f * Mathf.PI * 2f;
+                    float c = Mathf.Cos(a);
+                    float s = Mathf.Sin(a);
+                    float wave = tier == 1 ? Mathf.Sin(a * 2f) * 0.12f : 0f;
+                    verts[vOff + i * 2 + 0] = new Vector3(c * rIn, yIn + wave * 0.5f, s * rIn);
+                    verts[vOff + i * 2 + 1] = new Vector3(c * rOut, yOut + wave, s * rOut);
+                    uvs[vOff + i * 2 + 0] = new Vector2(f * uvRepeat, 0.10f);
+                    uvs[vOff + i * 2 + 1] = new Vector2(f * uvRepeat, 0.90f);
+                    cols[vOff + i * 2 + 0] = new Color(1f, 1f, 1f, 0.55f);
+                    cols[vOff + i * 2 + 1] = new Color(1f, 1f, 1f, 1.0f);
+                }
+
+                for (int i = 0; i < segs; i++)
+                {
+                    int b = vOff + i * 2;
+                    int t = tOff + i * 6;
+                    tris[t + 0] = b; tris[t + 1] = b + 2; tris[t + 2] = b + 1;
+                    tris[t + 3] = b + 1; tris[t + 4] = b + 2; tris[t + 5] = b + 3;
+                }
             }
 
             Mesh mesh = new Mesh { name = "VfxRing360Strip" };
@@ -1329,16 +1350,24 @@ namespace Moba.Client.Match
 
         private static Mesh BuildSpearThrustConeMesh(int radialSegs, float length, float maxRadius)
         {
-            const int zRings = 2;
-            float[] zPos = { 0f, length * 0.22f, length };
-            float[] rads = { maxRadius * 0.18f, maxRadius, 0.01f };
-            float[] alphas = { 0.08f, 0.96f, 0.90f };
+            // Layered 3D Wind-Lance (aerodynamic 5-ring tapered body + horizontal & vertical cross-blade fins)
+            // Ensures razor-sharp silhouette from isometric top-down camera without looking like a simple cone.
+            const int zRings = 4;
+            float[] zPos = { 0f, length * 0.14f, length * 0.36f, length * 0.72f, length };
+            float rMax = Mathf.Max(maxRadius, 0.30f);
+            float[] rads = { rMax * 0.22f, rMax * 0.88f, rMax * 1.05f, rMax * 0.56f, 0.012f };
+            float[] alphas = { 0.18f, 0.95f, 1.0f, 0.92f, 0.78f };
 
-            int vCount = (radialSegs + 1) * (zRings + 1);
-            Vector3[] verts = new Vector3[vCount];
-            Vector2[] uvs = new Vector2[vCount];
-            Color[] cols = new Color[vCount];
-            int[] tris = new int[radialSegs * zRings * 6];
+            int bodyVerts = (radialSegs + 1) * (zRings + 1);
+            int bodyTris = radialSegs * zRings * 6;
+            // Two crossed razor blade fins along +Z (horizontal + vertical)
+            int finVerts = 2 * 2 * (zRings + 1);
+            int finTris = 2 * zRings * 6;
+
+            Vector3[] verts = new Vector3[bodyVerts + finVerts];
+            Vector2[] uvs = new Vector2[bodyVerts + finVerts];
+            Color[] cols = new Color[bodyVerts + finVerts];
+            int[] tris = new int[bodyTris + finTris];
 
             for (int r = 0; r <= zRings; r++)
             {
@@ -1348,7 +1377,11 @@ namespace Moba.Client.Match
                     float uf = i / (float)radialSegs;
                     float ang = uf * Mathf.PI * 2f;
                     int idx = r * (radialSegs + 1) + i;
-                    verts[idx] = new Vector3(Mathf.Cos(ang) * rads[r], Mathf.Sin(ang) * rads[r], zPos[r]);
+                    float twist = vf * 1.15f;
+                    verts[idx] = new Vector3(
+                        Mathf.Cos(ang + twist) * rads[r],
+                        Mathf.Sin(ang + twist) * rads[r],
+                        zPos[r]);
                     uvs[idx] = new Vector2(vf, uf);
                     cols[idx] = new Color(1f, 1f, 1f, alphas[r]);
                 }
@@ -1361,6 +1394,33 @@ namespace Moba.Client.Match
                 {
                     int a = r * (radialSegs + 1) + i;
                     int b = (r + 1) * (radialSegs + 1) + i;
+                    tris[ti++] = a; tris[ti++] = b; tris[ti++] = a + 1;
+                    tris[ti++] = a + 1; tris[ti++] = b; tris[ti++] = b + 1;
+                }
+            }
+
+            // Cross-blade fins (horizontal fin widened for isometric readability)
+            float[] finHalfW = { rMax * 0.45f, rMax * 1.55f, rMax * 1.85f, rMax * 0.95f, 0.02f };
+            for (int fin = 0; fin < 2; fin++)
+            {
+                int vBase = bodyVerts + fin * 2 * (zRings + 1);
+                for (int r = 0; r <= zRings; r++)
+                {
+                    float vf = r / (float)zRings;
+                    float hw = finHalfW[r] * (fin == 0 ? 1.0f : 0.72f);
+                    Vector3 pL = fin == 0 ? new Vector3(-hw, 0f, zPos[r]) : new Vector3(0f, -hw, zPos[r]);
+                    Vector3 pR = fin == 0 ? new Vector3(hw, 0f, zPos[r]) : new Vector3(0f, hw, zPos[r]);
+                    verts[vBase + r * 2 + 0] = pL;
+                    verts[vBase + r * 2 + 1] = pR;
+                    uvs[vBase + r * 2 + 0] = new Vector2(vf, 0.02f);
+                    uvs[vBase + r * 2 + 1] = new Vector2(vf, 0.98f);
+                    cols[vBase + r * 2 + 0] = new Color(1f, 1f, 1f, alphas[r]);
+                    cols[vBase + r * 2 + 1] = new Color(1f, 1f, 1f, alphas[r]);
+                }
+                for (int r = 0; r < zRings; r++)
+                {
+                    int a = vBase + r * 2;
+                    int b = vBase + (r + 1) * 2;
                     tris[ti++] = a; tris[ti++] = b; tris[ti++] = a + 1;
                     tris[ti++] = a + 1; tris[ti++] = b; tris[ti++] = b + 1;
                 }
@@ -1756,6 +1816,8 @@ namespace Moba.Client.Match
         private float pulseAmp;
         private float pulseFreq;
         private bool billboardToCamera;
+        private bool velocityAlignedBillboard;
+        private static Camera cachedMainCam;
 
         public static void PreWarmPool(Transform parent, int count = 56)
         {
@@ -1852,6 +1914,7 @@ namespace Moba.Client.Match
             pulseAmp = 0f;
             pulseFreq = 0f;
             billboardToCamera = false;
+            velocityAlignedBillboard = false;
         }
 
         public StylizedVfxInstance WithScaleLerp(Vector3 fromScale, Vector3 toScale, float shrinkOutStart = 0.74f)
@@ -1894,6 +1957,14 @@ namespace Moba.Client.Match
         public StylizedVfxInstance WithBillboard()
         {
             billboardToCamera = true;
+            velocityAlignedBillboard = false;
+            return this;
+        }
+
+        public StylizedVfxInstance WithVelocityAlignedBillboard()
+        {
+            velocityAlignedBillboard = true;
+            billboardToCamera = false;
             return this;
         }
 
@@ -1975,12 +2046,28 @@ namespace Moba.Client.Match
                 transform.position += velocity * dt;
             }
 
-            if (billboardToCamera)
+            if (velocityAlignedBillboard && velocity.sqrMagnitude > 0.0001f)
             {
-                Camera cam = Camera.main;
-                if (cam != null)
+                if (cachedMainCam == null || !cachedMainCam.isActiveAndEnabled) cachedMainCam = Camera.main;
+                Vector3 dir = velocity.normalized;
+                Vector3 toCam = cachedMainCam != null ? (cachedMainCam.transform.position - transform.position) : Vector3.up;
+                Vector3 side = Vector3.Cross(dir, toCam);
+                if (side.sqrMagnitude > 0.0001f)
                 {
-                    transform.rotation = cam.transform.rotation;
+                    Vector3 face = Vector3.Cross(side.normalized, dir);
+                    transform.rotation = Quaternion.LookRotation(face, dir);
+                }
+                else
+                {
+                    transform.rotation = Quaternion.LookRotation(Vector3.forward, dir);
+                }
+            }
+            else if (billboardToCamera)
+            {
+                if (cachedMainCam == null || !cachedMainCam.isActiveAndEnabled) cachedMainCam = Camera.main;
+                if (cachedMainCam != null)
+                {
+                    transform.rotation = cachedMainCam.transform.rotation;
                 }
             }
             else if (spinDegPerSec.sqrMagnitude > 0.0001f)

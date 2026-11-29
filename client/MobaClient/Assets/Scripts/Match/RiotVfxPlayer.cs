@@ -253,6 +253,8 @@ namespace Moba.Client.Match
             public Vector3 Position;
             public Vector3 LocalRelPos;
             public Vector3 Velocity;
+            public Vector3 CastForward;
+            public Vector3 CastRight;
             public float Age;
             public float Lifetime;
             public float AngleDeg;
@@ -350,13 +352,13 @@ namespace Moba.Client.Match
                 Material.SetFloat("_VertexUvMode", 1f);
                 Material.SetColor("_CoreColor", Color.white);
                 Material.SetFloat("_Alpha", 1.0f);
-                Material.SetFloat("_Intensity", additive ? 1.18f : 1.02f);
-                Material.SetFloat("_SoftParticleFade", shaderMode == VfxShaderMode.DarkInk ? 0.25f : 1.35f);
-                Material.SetFloat("_RefractionStrength", shaderMode == VfxShaderMode.DistortionOnly ? 0.020f : 0.0f);
-                Material.SetFloat("_HdrBoost", additive ? 1.75f : 1.0f);
-                Material.SetFloat("_Erosion", shaderMode == VfxShaderMode.MaskErosion ? 0.16f : 0.04f);
-                Material.SetFloat("_ErosionSoftness", shaderMode == VfxShaderMode.MaskErosion ? 0.22f : 0.14f);
-                Material.SetFloat("_VFadeEdge", shaderMode == VfxShaderMode.MaskErosion ? 0.16f : 0.0f);
+                Material.SetFloat("_Intensity", additive ? 1.06f : 1.00f);
+                Material.SetFloat("_SoftParticleFade", shaderMode == VfxShaderMode.DarkInk ? 0.25f : 1.25f);
+                Material.SetFloat("_RefractionStrength", shaderMode == VfxShaderMode.DistortionOnly ? 0.055f : 0.0f);
+                Material.SetFloat("_HdrBoost", shaderMode == VfxShaderMode.MaskErosion ? 1.38f : (additive ? 1.32f : 1.02f));
+                Material.SetFloat("_Erosion", shaderMode == VfxShaderMode.MaskErosion ? 0.14f : (shaderMode == VfxShaderMode.DarkInk ? 0.05f : 0.04f));
+                Material.SetFloat("_ErosionSoftness", shaderMode == VfxShaderMode.MaskErosion ? 0.08f : (shaderMode == VfxShaderMode.DarkInk ? 0.10f : 0.14f));
+                Material.SetFloat("_VFadeEdge", 0.0f);
                 Material.SetFloat("_DarkInkMode", shaderMode == VfxShaderMode.DarkInk ? 1.0f : 0.0f);
                 Material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
                 Material.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
@@ -706,7 +708,7 @@ namespace Moba.Client.Match
                 RibbonSegments = Mathf.Clamp(def.ribbonSegments > 0 ? def.ribbonSegments : 14, 4, MaxRibbonPoints),
                 BindBone = def.bindBone ?? "",
                 SoftParticleFade = def.softParticleFade > 0.001f ? def.softParticleFade : 1.25f,
-                RefractionStrength = shaderMode == VfxShaderMode.DistortionOnly ? Mathf.Clamp(def.refractionStrength, 0f, 0.08f) : 0f,
+                RefractionStrength = shaderMode == VfxShaderMode.DistortionOnly ? Mathf.Clamp(def.refractionStrength, 0f, 0.12f) : 0f,
                 HdrBoost = def.hdrBoost > 0.05f ? def.hdrBoost : (isAdditive ? 1.55f : 1.0f),
                 Erosion = def.erosion > 0.001f ? Mathf.Clamp(def.erosion, 0.01f, 0.85f) : 0.04f,
                 ErosionSoftness = def.erosionSoftness > 0.001f ? Mathf.Clamp(def.erosionSoftness, 0.02f, 0.50f) : 0.14f,
@@ -807,14 +809,42 @@ namespace Moba.Client.Match
             mat.SetColor("_CoreColor", Color.white);
             mat.SetColor("_ShadowColor", Color.black);
             mat.SetColor("_MidColor", Color.white);
-            mat.SetColor("_FresnelColor", ce.FresnelMode ? new Color(0.55f, 1.0f, 0.98f, 1f) : Color.white);
-            mat.SetFloat("_FresnelPower", ce.FresnelMode ? 2.4f : 3.2f);
-            mat.SetFloat("_FresnelStrength", ce.FresnelMode ? 1.15f : 0.0f);
-            mat.SetFloat("_CenterAlphaScale", ce.FresnelMode ? 0.14f : 1.0f);
-            mat.SetFloat("_DistortStrength", (wrap || ce.ShaderMode == VfxShaderMode.DistortionOnly) ? 0.020f : 0.0f);
+            Color fresnelCol = Color.white;
+            float fresnelPow = 3.2f;
+            float fresnelStr = 0.0f;
+            float centerAlpha = 1.0f;
+            if (ce.FresnelMode)
+            {
+                if (ce.ShaderMode == VfxShaderMode.DarkInk)
+                {
+                    fresnelCol = new Color(0.95f, 0.08f, 0.18f, 1f);
+                    fresnelPow = 1.85f;
+                    fresnelStr = 1.65f;
+                    centerAlpha = 1.0f;
+                }
+                else if (ce.ShaderMode == VfxShaderMode.MaskErosion)
+                {
+                    fresnelCol = new Color(0.38f, 0.84f, 0.96f, 1f);
+                    fresnelPow = 2.45f;
+                    fresnelStr = 1.65f;
+                    centerAlpha = 0.62f;
+                }
+                else
+                {
+                    fresnelCol = new Color(0.55f, 1.0f, 0.98f, 1f);
+                    fresnelPow = 2.4f;
+                    fresnelStr = 1.15f;
+                    centerAlpha = 0.14f;
+                }
+            }
+            mat.SetColor("_FresnelColor", fresnelCol);
+            mat.SetFloat("_FresnelPower", fresnelPow);
+            mat.SetFloat("_FresnelStrength", fresnelStr);
+            mat.SetFloat("_CenterAlphaScale", centerAlpha);
+            mat.SetFloat("_DistortStrength", (wrap || ce.ShaderMode == VfxShaderMode.DistortionOnly || ce.ShaderMode == VfxShaderMode.MaskErosion) ? 0.022f : 0.0f);
             mat.SetFloat("_Erosion", ce.Erosion);
             mat.SetFloat("_ErosionSoftness", ce.ErosionSoftness);
-            mat.SetFloat("_NoiseStrength", ce.ShaderMode == VfxShaderMode.MaskErosion || ce.ShaderMode == VfxShaderMode.DarkInk ? 0.22f : 0.0f);
+            mat.SetFloat("_NoiseStrength", ce.ShaderMode == VfxShaderMode.MaskErosion || ce.ShaderMode == VfxShaderMode.DarkInk ? 0.26f : 0.0f);
             mat.SetFloat("_VFadeEdge", ce.VFadeEdge);
             mat.SetFloat("_Alpha", 1.0f);
             mat.SetFloat("_Intensity", ce.IsAdditive ? 1.15f : 1.02f);
@@ -1248,6 +1278,14 @@ namespace Moba.Client.Match
 
             float spin = em.Orientation == OrientationKind.GroundAligned ? em.SpinDeg.y : em.SpinDeg.z;
 
+            Vector3 castFwd = sysRot * Vector3.forward;
+            castFwd.y = 0f;
+            if (castFwd.sqrMagnitude < 0.0001f) castFwd = Vector3.forward;
+            else castFwd.Normalize();
+            Vector3 castRgt = Vector3.Cross(Vector3.up, castFwd);
+            if (castRgt.sqrMagnitude < 0.0001f) castRgt = Vector3.right;
+            else castRgt.Normalize();
+
             particles[idx] = new ParticleSlot
             {
                 Active = true,
@@ -1257,6 +1295,8 @@ namespace Moba.Client.Match
                 Position = sysPos + sysRot * (localSpawn * scaleMul),
                 LocalRelPos = localSpawn * scaleMul,
                 Velocity = sysRot * (localVel * scaleMul),
+                CastForward = castFwd,
+                CastRight = castRgt,
                 Age = 0f,
                 Lifetime = em.Lifetime * (0.85f + 0.30f * NextFloat01()),
                 AngleDeg = startAngle,
@@ -1395,10 +1435,14 @@ namespace Moba.Client.Match
                 if (!ms.UsesStaticMesh)
                 {
                     Color32 col = EvalColor(ms.Em.ColorKeys, tNorm);
-                    if (col.r != ms.LastAppliedColor.r || col.g != ms.LastAppliedColor.g || col.b != ms.LastAppliedColor.b || col.a != ms.LastAppliedColor.a)
+                    int dr = col.r - ms.LastAppliedColor.r; if (dr < 0) dr = -dr;
+                    int dg = col.g - ms.LastAppliedColor.g; if (dg < 0) dg = -dg;
+                    int db = col.b - ms.LastAppliedColor.b; if (db < 0) db = -db;
+                    int da = col.a - ms.LastAppliedColor.a; if (da < 0) da = -da;
+                    if (dr >= 14 || dg >= 14 || db >= 14 || da >= 14 || col.a == 0)
                     {
                         for (int v = 0; v < ms.CachedColors.Length; v++) ms.CachedColors[v] = col;
-                        ms.InstanceMesh.SetColors(ms.CachedColors);
+                        ms.InstanceMesh.SetColors(ms.CachedColors, 0, ms.CachedColors.Length, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
                         ms.LastAppliedColor = col;
                     }
                 }
@@ -1491,40 +1535,48 @@ namespace Moba.Client.Match
                 }
                 else
                 {
-                    uMin = uvRect.z;
-                    uMax = uvRect.z + uvRect.x;
-                    vMin = uvRect.w;
-                    vMax = uvRect.w + uvRect.y;
+                    float padU = uvRect.x * 0.006f;
+                    float padV = uvRect.y * 0.006f;
+                    uMin = uvRect.z + padU;
+                    uMax = uvRect.z + uvRect.x - padU;
+                    vMin = uvRect.w + padV;
+                    vMax = uvRect.w + uvRect.y - padV;
                 }
 
                 Vector3 rightAxis, upAxis;
                 if (p.Em.Orientation == OrientationKind.GroundAligned)
                 {
                     float rad = p.AngleDeg * Mathf.Deg2Rad;
+                    float c = Mathf.Cos(rad);
+                    float s = Mathf.Sin(rad);
+                    Vector3 baseFwd;
+                    Vector3 baseRgt;
                     if (ownerAlive && p.AttachToOwner)
                     {
                         ref ActiveSystemSlot owner = ref activeSystems[p.OwnerSystemIdx];
-                        Vector3 fwd = owner.Rotation * Vector3.forward;
-                        Vector3 rgt = owner.Rotation * Vector3.right;
-                        float c = Mathf.Cos(rad);
-                        float s = Mathf.Sin(rad);
-                        rightAxis = (rgt * c + fwd * s) * (scale.x * 0.5f);
-                        upAxis = (-rgt * s + fwd * c) * (scale.z * 0.5f);
+                        baseFwd = owner.Rotation * Vector3.forward;
+                        baseFwd.y = 0f;
+                        if (baseFwd.sqrMagnitude < 0.0001f) baseFwd = p.CastForward;
+                        else baseFwd.Normalize();
+                        baseRgt = Vector3.Cross(Vector3.up, baseFwd);
+                        if (baseRgt.sqrMagnitude < 0.0001f) baseRgt = p.CastRight;
+                        else baseRgt.Normalize();
                     }
                     else
                     {
-                        float c = Mathf.Cos(rad);
-                        float s = Mathf.Sin(rad);
-                        rightAxis = new Vector3(c, 0f, s) * (scale.x * 0.5f);
-                        upAxis = new Vector3(-s, 0f, c) * (scale.z * 0.5f);
+                        baseFwd = p.CastForward;
+                        baseRgt = p.CastRight;
                     }
+                    rightAxis = (baseRgt * c + baseFwd * s) * (scale.x * 0.5f);
+                    upAxis = (-baseRgt * s + baseFwd * c) * (scale.z * 0.5f);
                 }
-                else if (p.Em.Orientation == OrientationKind.DirectionAligned && p.Velocity.sqrMagnitude > 0.01f)
+                else if (p.Em.Orientation == OrientationKind.DirectionAligned)
                 {
-                    Vector3 dir = p.Velocity.normalized;
+                    // Lock forward axis strictly to flight velocity (or original cast direction when stationary) — never fallback to unconstrained billboard
+                    Vector3 dir = p.Velocity.sqrMagnitude > 0.01f ? p.Velocity.normalized : p.CastForward;
                     Vector3 viewDir = (camPos - p.Position).normalized;
                     Vector3 side = Vector3.Cross(viewDir, dir);
-                    if (side.sqrMagnitude < 0.0001f) side = camRight;
+                    if (side.sqrMagnitude < 0.0001f) side = p.CastRight;
                     side.Normalize();
                     rightAxis = side * (scale.x * 0.5f);
                     upAxis = dir * (scale.y * 0.5f);
