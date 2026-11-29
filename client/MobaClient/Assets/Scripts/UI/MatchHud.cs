@@ -1394,6 +1394,15 @@ namespace Moba.Client.UI
                 barLayerSelf.Add(parts.Root);
             }
 
+            if (visible && camera != null)
+            {
+                Vector3 vp = camera.WorldToViewportPoint(worldPosition);
+                if (vp.z <= 0.1f || vp.x < -0.10f || vp.x > 1.10f || vp.y < -0.10f || vp.y > 1.10f)
+                {
+                    visible = false;
+                }
+            }
+
             if (!visible || Root.panel == null)
             {
                 if (parts.LastVisible)

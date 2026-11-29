@@ -27,6 +27,7 @@ namespace Moba.Client.UI
 
         private const int FogGridSize = 128;
         private const float MinimapUpdateIntervalSec = 1f / 12f; // 12 Hz [WAVE-1B]
+        private const float MinimapIconIntervalSec = 1f / 24f; // 24 Hz icon/portrait refresh (0-thrash)
         private const int MaxMinionDots = 64;
         private static readonly int WorldFogTexId = Shader.PropertyToID("_WorldFogTex");
 
@@ -65,6 +66,7 @@ namespace Moba.Client.UI
         private readonly byte[] visionBuffer = new byte[FogGridSize * FogGridSize];
         private readonly Color32[] uiFogColors = new Color32[FogGridSize * FogGridSize];
         private float nextMinimapTickTime;
+        private float nextMinimapIconTime;
 
         // 0-GC Minion Dot VisualElement pool (GPU-composited style.translate with >=0.25px dirty-check)
         private readonly VisualElement[] minionDots = new VisualElement[MaxMinionDots];
@@ -80,6 +82,13 @@ namespace Moba.Client.UI
             public VisualElement HpFill;
             public VisualElement ResourceFill;
             public Label LevelLabel;
+            public Texture2D LastTex;
+            public int LastHpPermille = -1;
+            public int LastResPermille = -1;
+            public int LastLevel = -1;
+            public float LastUltOpacity = -1f;
+            public Color LastResColor;
+            public bool Visible = true;
         }
 
         private sealed class MapPing
@@ -280,11 +289,14 @@ namespace Moba.Client.UI
                     champStatsById[cs.UnitId] = cs;
                 }
             }
-            UpdateChampionPortraits();
-            UpdateMinionDots();
-
-            // Throttle Fog Texture2D upload & vector Painter2D canvas repaint to 12 Hz [WAVE-1B]
+            // Throttle icon/portrait updates to 24 Hz and Fog/Painter2D repaint to 12 Hz (eliminates 144Hz UI thrash in 5v5)
             float now = Time.unscaledTime;
+            if (now >= nextMinimapIconTime)
+            {
+                nextMinimapIconTime = now + MinimapIconIntervalSec;
+                UpdateChampionPortraits();
+                UpdateMinionDots();
+            }
             if (now >= nextMinimapTickTime)
             {
                 nextMinimapTickTime = now + MinimapUpdateIntervalSec;
@@ -322,7 +334,6 @@ namespace Moba.Client.UI
                     badge.style.borderBottomWidth = 1.5f;
                     badge.style.borderLeftWidth = 1.5f;
                     badge.style.borderRightWidth = 1.5f;
-                    badge.style.overflow = Overflow.Hidden;
                     badge.style.backgroundColor = new Color(0.03f, 0.05f, 0.08f);
                     badge.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
                     champIconLayer.Add(badge);
@@ -380,9 +391,10 @@ namespace Moba.Client.UI
             }
             foreach (KeyValuePair<int, PortraitCard> pair in portraitCards)
             {
-                if (!activeChampIds.Contains(pair.Key) || pair.Key == myUnitId)
+                if ((!activeChampIds.Contains(pair.Key) || pair.Key == myUnitId) && pair.Value.Visible)
                 {
                     pair.Value.Root.style.display = DisplayStyle.None;
+                    pair.Value.Visible = false;
                 }
             }
         }
@@ -511,6 +523,7 @@ namespace Moba.Client.UI
                 card.Avatar = new VisualElement();
                 card.Avatar.AddToClassList("minimap-champ-avatar");
                 card.Avatar.pickingMode = PickingMode.Ignore;
+                card.Avatar.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
                 ring.Add(card.Avatar);
 
                 VisualElement ringFrame = new VisualElement();
@@ -563,40 +576,74 @@ namespace Moba.Client.UI
                 portraitCards[unit.Id] = card;
             }
 
-            if (portrait != null)
+            if (portrait != null && card.LastTex != portrait)
             {
+                card.LastTex = portrait;
                 card.Avatar.style.backgroundImage = new StyleBackground(portrait);
-                card.Avatar.style.unityBackgroundScaleMode = ScaleMode.ScaleAndCrop;
             }
             float hpRatio = unit.MaxHealth > 0f ? Mathf.Clamp01(unit.Health / unit.MaxHealth) : 1f;
-            card.HpFill.style.width = Length.Percent(hpRatio * 100f);
+            int hpPermille = Mathf.RoundToInt(hpRatio * 1000f);
+            if (hpPermille != card.LastHpPermille)
+            {
+                card.LastHpPermille = hpPermille;
+                card.HpFill.style.width = Length.Percent(hpRatio * 100f);
+            }
 
             ChampionStatsSnapshot st;
             if (champStatsById.TryGetValue(unit.Id, out st))
             {
-                card.LevelLabel.text = st.Level.ToString();
+                if (st.Level != card.LastLevel)
+                {
+                    card.LastLevel = st.Level;
+                    card.LevelLabel.text = st.Level.ToString();
+                }
                 bool ultReady = st.AbilityRanks != null && st.AbilityRanks.Length > 3
                     && st.AbilityRanks[3] > 0 && st.AbilityCooldowns != null && st.AbilityCooldowns[3] <= 0.05f;
-                card.UltDot.style.opacity = ultReady ? 1f : 0.18f;
+                float targetUltOpacity = ultReady ? 1f : 0.18f;
+                if (Mathf.Abs(card.LastUltOpacity - targetUltOpacity) > 0.01f)
+                {
+                    card.LastUltOpacity = targetUltOpacity;
+                    card.UltDot.style.opacity = targetUltOpacity;
+                }
 
                 float resRatio = 1f;
+                Color resCol = card.LastResColor;
                 if ((ChampionId)unit.Variant == ChampionId.Yasuo)
                 {
                     resRatio = Mathf.Clamp01(st.Flow / YasuoKit.MaxFlow);
-                    card.ResourceFill.style.backgroundColor = new Color(0.32f, 0.86f, 0.94f);
+                    resCol = new Color(0.32f, 0.86f, 0.94f);
                 }
                 else if (st.MaxEnergy > 0f)
                 {
                     resRatio = Mathf.Clamp01(st.Energy / st.MaxEnergy);
-                    card.ResourceFill.style.backgroundColor = new Color(0.94f, 0.78f, 0.22f);
+                    resCol = new Color(0.94f, 0.78f, 0.22f);
                 }
-                card.ResourceFill.style.width = Length.Percent(resRatio * 100f);
+                if (resCol != card.LastResColor)
+                {
+                    card.LastResColor = resCol;
+                    card.ResourceFill.style.backgroundColor = resCol;
+                }
+                int resPermille = Mathf.RoundToInt(resRatio * 1000f);
+                if (resPermille != card.LastResPermille)
+                {
+                    card.LastResPermille = resPermille;
+                    card.ResourceFill.style.width = Length.Percent(resRatio * 100f);
+                }
             }
             else
             {
-                card.UltDot.style.opacity = unit.Team == myTeam ? 1f : 0.25f;
+                float fallbackUlt = unit.Team == myTeam ? 1f : 0.25f;
+                if (Mathf.Abs(card.LastUltOpacity - fallbackUlt) > 0.01f)
+                {
+                    card.LastUltOpacity = fallbackUlt;
+                    card.UltDot.style.opacity = fallbackUlt;
+                }
             }
-            card.Root.style.display = DisplayStyle.Flex;
+            if (!card.Visible)
+            {
+                card.Visible = true;
+                card.Root.style.display = DisplayStyle.Flex;
+            }
         }
 
         private void Draw(MeshGenerationContext context)

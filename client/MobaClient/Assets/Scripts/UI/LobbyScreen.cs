@@ -29,16 +29,31 @@ namespace Moba.Client.UI
         private readonly Button[] modePills = new Button[4];
 
         private readonly ScrollView roomList;
+        private readonly TextField searchInput;
+        private readonly Button[] filterModeButtons = new Button[4];
+        private readonly Button[] createModeButtons = new Button[3];
         private readonly TextField roomName;
+        private readonly TextField roomPassword;
         private readonly Toggle isPrivate;
+        private readonly Toggle fillBotsToggle;
         private readonly Toggle firstBlood;
         private readonly Toggle creepScore;
         private readonly Toggle firstTower;
         private readonly TextField joinCode;
+        private readonly TextField joinPassword;
         private readonly Label error;
+
+        private readonly VisualElement passwordModal;
+        private readonly Label passwordModalInfo;
+        private readonly TextField passwordModalInput;
+        private readonly Label passwordModalError;
+        private string pendingPasswordRoomCode;
 
         private string selectedMode = "BOT";
         private string selectedBot = "YASUO";
+        private string createRoomMode = "1V1";
+        private string filterRoomMode = "ALL";
+        private List<RoomSummary> cachedRooms = new List<RoomSummary>();
 
         public LobbyScreen()
         {
@@ -98,7 +113,7 @@ namespace Moba.Client.UI
             tabParty.AddToClassList("lcu-nav-tab--active");
             topNav.Add(tabParty);
 
-            tabRooms = UiFactory.Button("PHÒNG 1V1", () => SwitchTab(true));
+            tabRooms = UiFactory.Button("PHÒNG CHƠI", () => SwitchTab(true));
             tabRooms.AddToClassList("lcu-nav-tab");
             topNav.Add(tabRooms);
 
@@ -288,19 +303,54 @@ namespace Moba.Client.UI
             partyView.Add(bottomBar);
             mainCol.Add(partyView);
 
-            // ----- CUSTOM 1v1 ROOMS VIEW (TAB 2) -----
+            // ----- CUSTOM ROOMS BROWSER & CREATE VIEW (TAB 2) -----
             roomsView = new VisualElement();
             roomsView.AddToClassList("lcu-rooms-view");
             roomsView.style.display = DisplayStyle.None;
+            roomsView.style.paddingRight = 18;
+            roomsView.style.overflow = Overflow.Hidden;
 
             VisualElement listPanel = UiFactory.Panel();
             listPanel.AddToClassList("fill-panel");
+            listPanel.style.marginBottom = 8;
             VisualElement listHeader = UiFactory.Row();
-            Label listTitle = UiFactory.Label("PHÒNG 1V1 ĐANG CHỜ", "subtitle");
-            listTitle.AddToClassList("grow");
+            listHeader.style.alignItems = Align.Center;
+            listHeader.style.marginBottom = 6;
+            Label listTitle = UiFactory.Label("DANH SÁCH PHÒNG ĐANG MỞ", "subtitle");
+            listTitle.style.marginRight = 10;
             listHeader.Add(listTitle);
+
+            Label searchLbl = UiFactory.Label("Tìm:", null);
+            searchLbl.style.color = new Color(200f / 255f, 170f / 255f, 109f / 255f, 1f);
+            searchLbl.style.fontSize = 12;
+            searchLbl.style.marginRight = 4;
+            listHeader.Add(searchLbl);
+
+            searchInput = new TextField();
+            searchInput.maxLength = 32;
+            searchInput.style.width = 180;
+            searchInput.style.marginRight = 8;
+            StyleHextechSearchInput(searchInput);
+            searchInput.RegisterValueChangedCallback(_ => RenderFilteredRooms());
+            listHeader.Add(searchInput);
+
+            string[] filterLabels = new string[] { "Tất cả", "1v1", "Đánh máy", "5v5" };
+            string[] filterKeys = new string[] { "ALL", "1V1", "BOT", "5V5" };
+            for (int i = 0; i < 4; i++)
+            {
+                int captured = i;
+                string fKey = filterKeys[i];
+                Button fb = BuildModePill(filterLabels[i], i == 0, () => SetFilterMode(fKey, captured));
+                filterModeButtons[i] = fb;
+                listHeader.Add(fb);
+            }
+
+            VisualElement hdrSpacer = new VisualElement();
+            hdrSpacer.style.flexGrow = 1;
+            listHeader.Add(hdrSpacer);
             listHeader.Add(UiFactory.Button("Làm mới", RaiseRefresh));
             listPanel.Add(listHeader);
+
             roomList = UiFactory.Scroll();
             roomList.AddToClassList("list");
             listPanel.Add(roomList);
@@ -308,34 +358,123 @@ namespace Moba.Client.UI
 
             VisualElement actions = UiFactory.Row();
             actions.AddToClassList("stretch-row");
+            actions.style.minWidth = 0;
+            actions.style.flexShrink = 1;
+            actions.style.width = Length.Percent(100);
+
+            // Left: Create Custom Room (Mode 1v1 / BOT / 5v5 + Name + Password + Win Conditions)
             VisualElement createPanel = UiFactory.Panel();
-            createPanel.AddToClassList("grow");
-            createPanel.AddToClassList("side-column");
-            createPanel.Add(UiFactory.Label("TẠO PHÒNG TÙY CHỌN", "subtitle"));
+            createPanel.style.flexGrow = 1;
+            createPanel.style.flexShrink = 1;
+            createPanel.style.minWidth = 0;
+            createPanel.style.marginRight = 14;
+            createPanel.Add(UiFactory.Label("TẠO PHÒNG MỚI", "subtitle"));
+
+            VisualElement modeRow = UiFactory.Row();
+            modeRow.style.marginBottom = 6;
+            createModeButtons[0] = BuildModePill("Solo 1vs1", true, () => SetCreateRoomMode("1V1", 0));
+            createModeButtons[1] = BuildModePill("Đánh với máy", false, () => SetCreateRoomMode("BOT", 1));
+            createModeButtons[2] = BuildModePill("5vs5 Tùy chọn", false, () => SetCreateRoomMode("5V5", 2));
+            for (int i = 0; i < createModeButtons.Length; i++) modeRow.Add(createModeButtons[i]);
+            createPanel.Add(modeRow);
+
             roomName = UiFactory.Field("Tên phòng", 32, false);
+            ConfigureCompactField(roomName, 92f, 380f);
+            roomPassword = UiFactory.Field("Mật khẩu", 32, false);
+            ConfigureCompactField(roomPassword, 92f, 280f);
             createPanel.Add(roomName);
-            isPrivate = UiFactory.Toggle("Riêng tư (chỉ vào bằng mã)", false);
-            firstBlood = UiFactory.Toggle("Thắng khi có mạng đầu", true);
-            creepScore = UiFactory.Toggle("Thắng khi đủ 100 lính", true);
-            firstTower = UiFactory.Toggle("Thắng khi phá trụ đầu", true);
-            createPanel.Add(isPrivate);
-            createPanel.Add(firstBlood);
-            createPanel.Add(creepScore);
-            createPanel.Add(firstTower);
+            createPanel.Add(roomPassword);
+
+            VisualElement togglesRow = UiFactory.Row();
+            togglesRow.style.flexWrap = Wrap.Wrap;
+            isPrivate = UiFactory.Toggle("Ẩn danh sách", false);
+            fillBotsToggle = UiFactory.Toggle("Bù Bot AI", false);
+            firstBlood = UiFactory.Toggle("Mạng đầu", true);
+            creepScore = UiFactory.Toggle("100 Lính", true);
+            firstTower = UiFactory.Toggle("Trụ đầu", true);
+            togglesRow.Add(isPrivate);
+            togglesRow.Add(fillBotsToggle);
+            togglesRow.Add(firstBlood);
+            togglesRow.Add(creepScore);
+            togglesRow.Add(firstTower);
+            createPanel.Add(togglesRow);
             createPanel.Add(UiFactory.PrimaryButton("Tạo phòng", RaiseCreate));
             actions.Add(createPanel);
 
+            // Right: Join directly by Room Code + optional Password (kept cleanly inside left column, >= 18px gap from Social sidebar)
             VisualElement joinPanel = UiFactory.Panel();
-            joinPanel.AddToClassList("grow");
+            joinPanel.style.width = 276;
+            joinPanel.style.minWidth = 240;
+            joinPanel.style.flexShrink = 0;
+            joinPanel.style.marginRight = 4;
             joinPanel.Add(UiFactory.Label("VÀO PHÒNG BẰNG MÃ", "subtitle"));
             joinCode = UiFactory.Field("Mã phòng", 6, false);
+            ConfigureCompactField(joinCode, 76f, 248f);
+            joinPassword = UiFactory.Field("Mật khẩu", 32, false);
+            ConfigureCompactField(joinPassword, 76f, 248f);
             UiFactory.OnEnter(joinCode, RaiseJoinByCode);
+            UiFactory.OnEnter(joinPassword, RaiseJoinByCode);
             joinPanel.Add(joinCode);
+            joinPanel.Add(joinPassword);
             joinPanel.Add(UiFactory.PrimaryButton("Vào phòng", RaiseJoinByCode));
             actions.Add(joinPanel);
             roomsView.Add(actions);
 
             mainCol.Add(roomsView);
+
+            // Password prompt modal overlay when clicking a [KHÓA] room in Room Browser
+            passwordModal = new VisualElement();
+            passwordModal.style.position = Position.Absolute;
+            passwordModal.style.left = 0;
+            passwordModal.style.right = 0;
+            passwordModal.style.top = 0;
+            passwordModal.style.bottom = 0;
+            passwordModal.style.backgroundColor = new Color(0.01f, 0.03f, 0.06f, 0.82f);
+            passwordModal.style.alignItems = Align.Center;
+            passwordModal.style.justifyContent = Justify.Center;
+            passwordModal.style.display = DisplayStyle.None;
+
+            VisualElement modalBox = UiFactory.Panel();
+            modalBox.style.width = 380;
+            modalBox.style.paddingTop = 18;
+            modalBox.style.paddingBottom = 18;
+            modalBox.style.paddingLeft = 20;
+            modalBox.style.paddingRight = 20;
+            modalBox.style.backgroundColor = new Color(0.04f, 0.08f, 0.13f, 0.98f);
+            modalBox.style.borderTopWidth = 2;
+            modalBox.style.borderBottomWidth = 2;
+            modalBox.style.borderLeftWidth = 2;
+            modalBox.style.borderRightWidth = 2;
+            Color goldBorder = new Color(0.78f, 0.62f, 0.28f);
+            modalBox.style.borderTopColor = goldBorder;
+            modalBox.style.borderBottomColor = goldBorder;
+            modalBox.style.borderLeftColor = goldBorder;
+            modalBox.style.borderRightColor = goldBorder;
+
+            modalBox.Add(UiFactory.Label("PHÒNG CÓ MẬT KHẨU", "subtitle"));
+            passwordModalInfo = UiFactory.Label(string.Empty, "muted");
+            passwordModalInfo.style.marginBottom = 10;
+            modalBox.Add(passwordModalInfo);
+
+            passwordModalInput = UiFactory.Field("Nhập mật khẩu phòng", 32, false);
+            UiFactory.OnEnter(passwordModalInput, ConfirmPasswordModal);
+            modalBox.Add(passwordModalInput);
+
+            passwordModalError = UiFactory.Label(string.Empty, "error-text");
+            passwordModalError.style.marginTop = 4;
+            passwordModalError.style.marginBottom = 10;
+            modalBox.Add(passwordModalError);
+
+            VisualElement modalBtns = UiFactory.Row();
+            modalBtns.style.justifyContent = Justify.FlexEnd;
+            Button cancelModalBtn = UiFactory.Button("Hủy", ClosePasswordPrompt);
+            cancelModalBtn.style.marginRight = 8;
+            modalBtns.Add(cancelModalBtn);
+            modalBtns.Add(UiFactory.PrimaryButton("Xác nhận vào phòng", ConfirmPasswordModal));
+            modalBox.Add(modalBtns);
+
+            passwordModal.Add(modalBox);
+            mainCol.Add(passwordModal);
 
             error = UiFactory.Label(string.Empty, "error-text");
             error.style.marginLeft = 16;
@@ -433,8 +572,91 @@ namespace Moba.Client.UI
         public event Action LogoutRequested;
         public event Action ProfileRequested;
         public event Action<CreateRoomBody> CreateRequested;
-        public event Action<string> JoinRequested;
+        public event Action<string, string> JoinRequested;
         public event Action<string, string> SoloRequested;
+
+        public bool IsPasswordModalOpen
+        {
+            get { return passwordModal.style.display == DisplayStyle.Flex; }
+        }
+
+        public void OpenRoomsTab()
+        {
+            SwitchTab(true);
+            RaiseRefresh();
+        }
+
+        public void SetCreateRoomDraft(string name, string mode, string password, bool fillBots)
+        {
+            SwitchTab(true);
+            roomName.value = name ?? string.Empty;
+            roomPassword.value = password ?? string.Empty;
+            fillBotsToggle.value = fillBots;
+            string m = string.IsNullOrEmpty(mode) ? "1V1" : mode.Trim().ToUpperInvariant();
+            int idx = m == "BOT" ? 1 : (m == "5V5" ? 2 : 0);
+            SetCreateRoomMode(m == "BOT" ? "BOT" : (m == "5V5" ? "5V5" : "1V1"), idx);
+        }
+
+        public void OpenPasswordPrompt(string code, string roomTitle)
+        {
+            pendingPasswordRoomCode = code;
+            passwordModalInfo.text = "Phòng: " + roomTitle + "  ·  Mã: " + code;
+            passwordModalInput.value = string.Empty;
+            passwordModalError.text = string.Empty;
+            passwordModal.style.display = DisplayStyle.Flex;
+        }
+
+        public void SubmitPasswordPrompt(string password)
+        {
+            passwordModalInput.value = password ?? string.Empty;
+            ConfirmPasswordModal();
+        }
+
+        public void ShowPasswordError(string message)
+        {
+            passwordModalError.text = message;
+            error.text = message;
+        }
+
+        public void ClosePasswordPrompt()
+        {
+            pendingPasswordRoomCode = null;
+            passwordModalError.text = string.Empty;
+            passwordModal.style.display = DisplayStyle.None;
+        }
+
+        private void ConfirmPasswordModal()
+        {
+            if (string.IsNullOrEmpty(pendingPasswordRoomCode))
+            {
+                return;
+            }
+            passwordModalError.text = string.Empty;
+            RaiseJoin(pendingPasswordRoomCode, passwordModalInput.value);
+        }
+
+        private void SetCreateRoomMode(string mode, int pillIndex)
+        {
+            createRoomMode = mode;
+            for (int i = 0; i < createModeButtons.Length; i++)
+            {
+                createModeButtons[i].EnableInClassList("lcu-pill--active", i == pillIndex);
+            }
+            if (mode == "BOT")
+            {
+                fillBotsToggle.value = true;
+            }
+        }
+
+        private void SetFilterMode(string mode, int pillIndex)
+        {
+            filterRoomMode = mode;
+            for (int i = 0; i < filterModeButtons.Length; i++)
+            {
+                filterModeButtons[i].EnableInClassList("lcu-pill--active", i == pillIndex);
+            }
+            RenderFilteredRooms();
+        }
 
         private void SwitchTab(bool showRooms)
         {
@@ -442,6 +664,10 @@ namespace Moba.Client.UI
             roomsView.style.display = showRooms ? DisplayStyle.Flex : DisplayStyle.None;
             tabParty.EnableInClassList("lcu-nav-tab--active", !showRooms);
             tabRooms.EnableInClassList("lcu-nav-tab--active", showRooms);
+            if (!showRooms)
+            {
+                ClosePasswordPrompt();
+            }
         }
 
         private void SelectMode(string mode, string bot, int pillIndex)
@@ -490,6 +716,52 @@ namespace Moba.Client.UI
         private void LaunchSelectedMode()
         {
             RaiseSolo(selectedMode, selectedBot);
+        }
+
+        private static void StyleHextechSearchInput(TextField field)
+        {
+            Color bg = new Color(9f / 255f, 20f / 255f, 40f / 255f, 1f);
+            Color border = new Color(200f / 255f, 170f / 255f, 109f / 255f, 1f);
+            Color text = new Color(240f / 255f, 230f / 255f, 210f / 255f, 1f);
+            field.style.backgroundColor = Color.clear;
+            VisualElement inputBox = field.Q("unity-text-input");
+            if (inputBox != null)
+            {
+                inputBox.style.backgroundColor = bg;
+                inputBox.style.color = text;
+                inputBox.style.borderTopWidth = 1;
+                inputBox.style.borderBottomWidth = 1;
+                inputBox.style.borderLeftWidth = 1;
+                inputBox.style.borderRightWidth = 1;
+                inputBox.style.borderTopColor = border;
+                inputBox.style.borderBottomColor = border;
+                inputBox.style.borderLeftColor = border;
+                inputBox.style.borderRightColor = border;
+                inputBox.style.paddingLeft = 8;
+                inputBox.style.paddingRight = 8;
+                inputBox.style.paddingTop = 3;
+                inputBox.style.paddingBottom = 3;
+                inputBox.style.minWidth = 0;
+            }
+        }
+
+        private static void ConfigureCompactField(TextField field, float labelWidth, float maxFieldWidth)
+        {
+            field.style.maxWidth = maxFieldWidth;
+            field.style.minWidth = 0;
+            field.style.flexShrink = 1;
+            field.style.marginBottom = 4;
+            if (field.labelElement != null)
+            {
+                field.labelElement.style.minWidth = labelWidth;
+                field.labelElement.style.width = labelWidth;
+            }
+            VisualElement inputBox = field.Q("unity-text-input");
+            if (inputBox != null)
+            {
+                inputBox.style.minWidth = 0;
+                inputBox.style.flexShrink = 1;
+            }
         }
 
         private static Button BuildModePill(string label, bool active, Action onClick)
@@ -632,30 +904,119 @@ namespace Moba.Client.UI
 
         public void SetRooms(List<RoomSummary> rooms)
         {
-            roomList.Clear();
-            if (rooms.Count == 0)
-            {
-                roomList.Add(UiFactory.Label("Chưa có phòng nào đang chờ. Hãy tạo phòng mới.", "muted"));
-                return;
-            }
+            cachedRooms = rooms ?? new List<RoomSummary>();
+            RenderFilteredRooms();
+        }
 
-            foreach (RoomSummary room in rooms)
+        private void RenderFilteredRooms()
+        {
+            roomList.Clear();
+            string query = (searchInput != null ? searchInput.value : string.Empty).Trim();
+            int shown = 0;
+
+            foreach (RoomSummary room in cachedRooms)
             {
+                string mode = string.IsNullOrEmpty(room.mode) ? "1V1" : room.mode.ToUpperInvariant();
+                if (filterRoomMode != "ALL" && mode != filterRoomMode)
+                {
+                    continue;
+                }
+                if (query.Length > 0)
+                {
+                    bool hit = (room.name != null && room.name.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                        || (room.hostName != null && room.hostName.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                        || (room.code != null && room.code.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                        || mode.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (!hit)
+                    {
+                        continue;
+                    }
+                }
+
+                shown++;
                 VisualElement row = new VisualElement();
                 row.AddToClassList("room-row");
-                Label name = UiFactory.Label(room.name + "  ·  " + room.hostName + "  ·  " + room.playerCount + "/" + room.capacity, null);
+                row.style.alignItems = Align.Center;
+
+                Label modeBadge = UiFactory.Label(FormatModeBadge(mode), null);
+                modeBadge.style.width = 76;
+                modeBadge.style.unityTextAlign = TextAnchor.MiddleCenter;
+                modeBadge.style.fontSize = 11;
+                modeBadge.style.unityFontStyleAndWeight = FontStyle.Bold;
+                modeBadge.style.marginRight = 8;
+                modeBadge.style.paddingTop = 2;
+                modeBadge.style.paddingBottom = 2;
+                modeBadge.style.backgroundColor = mode == "5V5"
+                    ? new Color(0.24f, 0.18f, 0.05f, 0.95f)
+                    : (mode == "BOT" ? new Color(0.05f, 0.22f, 0.18f, 0.95f) : new Color(0.06f, 0.16f, 0.28f, 0.95f));
+                modeBadge.style.color = mode == "5V5"
+                    ? new Color(0.95f, 0.80f, 0.36f)
+                    : (mode == "BOT" ? new Color(0.36f, 0.90f, 0.72f) : new Color(0.45f, 0.82f, 0.98f));
+                row.Add(modeBadge);
+
+                Label name = UiFactory.Label(
+                    room.name + "  ·  Chủ: " + room.hostName + "  ·  " + room.playerCount + "/" + room.capacity,
+                    null);
                 name.enableRichText = false;
                 name.AddToClassList("grow");
                 row.Add(name);
+
+                Label lockBadge = UiFactory.Label(room.hasPassword ? "KHÓA" : "MỞ", null);
+                lockBadge.style.width = 58;
+                lockBadge.style.unityTextAlign = TextAnchor.MiddleCenter;
+                lockBadge.style.fontSize = 11;
+                lockBadge.style.unityFontStyleAndWeight = FontStyle.Bold;
+                lockBadge.style.marginRight = 8;
+                lockBadge.style.paddingTop = 2;
+                lockBadge.style.paddingBottom = 2;
+                lockBadge.style.backgroundColor = room.hasPassword
+                    ? new Color(0.32f, 0.15f, 0.05f, 0.95f)
+                    : new Color(0.06f, 0.24f, 0.14f, 0.95f);
+                lockBadge.style.color = room.hasPassword
+                    ? new Color(0.98f, 0.72f, 0.28f)
+                    : new Color(0.38f, 0.92f, 0.56f);
+                row.Add(lockBadge);
+
                 string code = room.code;
-                row.Add(UiFactory.Button("Vào", () => RaiseJoin(code)));
+                string roomTitle = room.name;
+                bool locked = room.hasPassword;
+                row.Add(UiFactory.Button("Vào", () =>
+                {
+                    if (locked)
+                    {
+                        OpenPasswordPrompt(code, roomTitle);
+                    }
+                    else
+                    {
+                        RaiseJoin(code, string.Empty);
+                    }
+                }));
                 roomList.Add(row);
             }
+
+            if (shown == 0)
+            {
+                string emptyMsg = cachedRooms.Count == 0
+                    ? "Chưa có phòng nào đang mở. Hãy tạo phòng mới ở bên dưới."
+                    : "Không tìm thấy phòng phù hợp bộ lọc hiện tại.";
+                roomList.Add(UiFactory.Label(emptyMsg, "muted"));
+            }
+        }
+
+        private static string FormatModeBadge(string mode)
+        {
+            if (mode == "5V5") return "5vs5";
+            if (mode == "BOT") return "Đánh máy";
+            return "Solo 1v1";
         }
 
         public void ShowError(string message)
         {
             error.text = message;
+            if (IsPasswordModalOpen)
+            {
+                passwordModalError.text = message;
+            }
         }
 
         private void RaiseRefresh() { if (RefreshRequested != null) RefreshRequested(); }
@@ -667,18 +1028,21 @@ namespace Moba.Client.UI
             CreateRoomBody body = new CreateRoomBody();
             body.name = roomName.value;
             body.isPrivate = isPrivate.value;
+            body.mode = createRoomMode;
+            body.password = roomPassword.value;
+            body.fillBots = fillBotsToggle.value;
             body.firstBlood = firstBlood.value;
             body.creepScore100 = creepScore.value;
             body.firstTower = firstTower.value;
             if (CreateRequested != null) CreateRequested(body);
         }
 
-        private void RaiseJoinByCode() { RaiseJoin(joinCode.value); }
+        private void RaiseJoinByCode() { RaiseJoin(joinCode.value, joinPassword.value); }
 
-        private void RaiseJoin(string code)
+        private void RaiseJoin(string code, string password)
         {
             error.text = string.Empty;
-            if (JoinRequested != null) JoinRequested(code);
+            if (JoinRequested != null) JoinRequested(code, password);
         }
 
         private void RaiseSolo(string mode, string botChampion)
