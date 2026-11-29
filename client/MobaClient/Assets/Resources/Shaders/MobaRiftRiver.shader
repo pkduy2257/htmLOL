@@ -103,14 +103,10 @@ Shader "Moba/RiftRiver"
                 half waterFlow = saturate((waterA.r + waterB.g) * 0.45h);
 
                 float2 uvCausticA = float2(streamV * 0.11 + waterA.r * 0.04, streamU * 0.11 - t * 0.85);
-                float2 uvCausticB = float2(streamV * 0.14 - waterB.g * 0.04 + 0.5, streamU * 0.13 - t * 0.52);
                 half causticA = SAMPLE_TEXTURE2D(_CausticsTex, sampler_CausticsTex, uvCausticA).r;
-                half causticB = SAMPLE_TEXTURE2D(_CausticsTex, sampler_CausticsTex, uvCausticB).r;
-                // Luminous shallow-water animated caustics (#6EC6CA) using Riot's native SRU_River_WaterCaustics_01 texture
-                half caustics = saturate(max(causticA * causticB * 2.2h, (causticA + causticB) * 0.36h));
-
-                float2 uvRipple = float2(streamV * 0.14, streamU * 0.09 - t * 1.35);
-                half ripple = SAMPLE_TEXTURE2D(_RippleTex, sampler_RippleTex, uvRipple).r;
+                // Luminous shallow-water animated caustics (#6EC6CA) modulated by counter-phased waterB (cuts 2 texture reads/pixel)
+                half caustics = saturate(causticA * (0.68h + waterB.g * 0.72h));
+                half ripple = saturate((waterA.g + waterB.r) * 0.5h);
 
                 // Authentic Riot wavy shoreline foam hugging recessed stone banks & bridge abutments
                 float2 uvFoam = float2(streamU * 0.14 - t * 0.90, streamV * 0.16);
@@ -140,13 +136,16 @@ Shader "Moba/RiftRiver"
                     if (actor.w > 0.01)
                     {
                         float2 dVec = wp - actor.xz;
-                        float d2 = dot(dVec, dVec);
-                        if (d2 < 9.0)
+                        if (abs(dVec.x) < 3.0 && abs(dVec.y) < 3.0)
                         {
-                            float d = sqrt(d2);
-                            float atten = 1.0 - (d * 0.33333334);
-                            float ring = sin(d * 9.0 - _Time.y * 5.6) * 0.5 + 0.5;
-                            actorWake = max(actorWake, (half)(smoothstep(0.68, 0.96, ring) * atten * atten));
+                            float d2 = dot(dVec, dVec);
+                            if (d2 < 9.0)
+                            {
+                                float d = sqrt(d2);
+                                float atten = 1.0 - (d * 0.33333334);
+                                float ring = sin(d * 9.0 - _Time.y * 5.6) * 0.5 + 0.5;
+                                actorWake = max(actorWake, (half)(smoothstep(0.68, 0.96, ring) * atten * atten));
+                            }
                         }
                     }
                 }

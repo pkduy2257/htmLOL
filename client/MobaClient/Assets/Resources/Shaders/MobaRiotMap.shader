@@ -76,6 +76,7 @@ Shader "Moba/RiotMap"
                 half4 color : TEXCOORD2;
                 half fogFactor : TEXCOORD3;
                 float2 uv : TEXCOORD4;
+                float4 shadowCoord : TEXCOORD5;
             };
 
             Varyings Vert(Attributes input)
@@ -89,6 +90,7 @@ Shader "Moba/RiotMap"
                 output.color = input.color;
                 output.fogFactor = ComputeFogFactor(pos.positionCS.z);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                output.shadowCoord = GetShadowCoord(pos);
                 return output;
             }
 
@@ -104,8 +106,21 @@ Shader "Moba/RiotMap"
                 {
                     float4 src = _MobaFowSources[i];
                     float rad = max(src.w, 0.5);
-                    float d = length(posWS.xz - src.xz);
-                    float edge = 1.0 - smoothstep(rad - 3.6, rad + 1.2, d);
+                    float rOut = rad + 1.2;
+                    float2 delta = posWS.xz - src.xz;
+                    float d2 = dot(delta, delta);
+                    float rOutSq = rOut * rOut;
+                    if (d2 >= rOutSq)
+                    {
+                        continue;
+                    }
+                    float rIn = max(rad - 3.6, 0.0);
+                    float rInSq = rIn * rIn;
+                    if (d2 <= rInSq)
+                    {
+                        return 1.0h;
+                    }
+                    float edge = 1.0 - smoothstep(rInSq, rOutSq, d2);
                     vis = max(vis, edge);
                 }
                 return (half)saturate(vis);
@@ -114,11 +129,6 @@ Shader "Moba/RiotMap"
             half4 Frag(Varyings input) : SV_Target
             {
                 half4 texColor = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
-                // Always-compiled alpha cutout check (immune to Unity WebGL shader_feature stripping!)
-                if (_Cutoff > 0.02h)
-                {
-                    clip(texColor.a - _Cutoff);
-                }
 
                 half3 albedo = _BaseColor.rgb * texColor.rgb * lerp(half3(1, 1, 1), input.color.rgb, _VertexColorWeight);
                 float3 normal = normalize(input.normalWS);
@@ -137,18 +147,17 @@ Shader "Moba/RiotMap"
                     albedo = lerp(albedo, albedo * half3(0.92h, 1.04h, 1.06h) + half3(0.02h, 0.04h, 0.05h), submerged * 0.45h);
                 }
 
-                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light light = GetMainLight(shadowCoord);
+                Light light = GetMainLight(input.shadowCoord);
 
                 half rawNdl = saturate(dot(normal, light.direction));
                 half shadowScale = (_MobaShadowIntensity > 0.001h) ? _MobaShadowIntensity : 0.72h;
                 half castShadow = lerp(1.0h, light.shadowAttenuation, saturate(shadowScale));
                 castShadow = lerp(castShadow, max(castShadow, 0.68h), riverSubmergedMask);
 
-                half formShade = lerp(0.84h, 1.08h, smoothstep(0.05h, 0.88h, rawNdl * 0.65h + 0.35h));
+                half formShade = lerp(0.76h, 1.12h, smoothstep(0.05h, 0.88h, rawNdl * 0.65h + 0.35h));
                 half shadowFactor = lerp(1.0h - _ShadowDepth * 0.48h, 1.0h, castShadow);
                 half3 shadowTint = lerp(_ShadeColor.rgb, half3(1.0h, 0.99h, 0.96h), shadowFactor);
-                half3 lit = albedo * (formShade * shadowTint * light.color * 0.78h + lerp(_MobaAmbientGround.rgb, _MobaAmbientSky.rgb, normal.y * 0.5h + 0.5h) * 0.56h);
+                half3 lit = albedo * (formShade * shadowTint * light.color * 0.84h + lerp(_MobaAmbientGround.rgb, _MobaAmbientSky.rgb, normal.y * 0.5h + 0.5h) * 0.48h);
 
                 half fowVis = ComputeSoftFowVisibility(input.positionWS);
                 half3 fowTint = lerp(half3(0.38h, 0.46h, 0.58h), half3(1.0h, 1.0h, 1.0h), fowVis);
@@ -196,11 +205,6 @@ Shader "Moba/RiotMap"
 
             half4 DepthFrag(Varyings input) : SV_Target
             {
-                if (_Cutoff > 0.02h)
-                {
-                    half alpha = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a;
-                    clip(alpha - _Cutoff);
-                }
                 return 0;
             }
             ENDHLSL
