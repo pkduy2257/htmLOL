@@ -82,13 +82,17 @@ async function enterPractice(page, champ) {
     await send(page, 'TestPracticeCommand', 'PracticeSpawnDummy');
     await page.waitForTimeout(400);
 }
+const frameTimings = [];
 async function cast(page, slot, tag, delays) {
     await send(page, 'TestCastAtEnemy', slot);
-    let last = 0;
+    const t0 = Date.now();
     for (const d of delays) {
-        await page.waitForTimeout(Math.max(0, d - last));
-        last = d;
+        // Mốc d tính từ lúc gửi lệnh, bù thời gian chụp ảnh trước đó để khung không trôi muộn
+        const wait = d - (Date.now() - t0);
+        if (wait > 0) { await page.waitForTimeout(wait); }
+        const startMs = Date.now() - t0;
         await snap(page, tag + '-t' + d);
+        frameTimings.push({ tag: tag, nominalMs: d, actualStartMs: startMs, actualEndMs: Date.now() - t0 });
     }
 }
 async function leave(page) {
@@ -151,7 +155,7 @@ try {
     await cast(page, 'E', 'leesin-3-e-quake', [60, 140, 220, 320]);
     await leave(page);
 
-    fs.writeFileSync(path.join(outDir, 'perf.json'), JSON.stringify({ perf, soundLengthWarningCount, consoleIssues, httpErrors, pageErrors: errors }, null, 2));
+    fs.writeFileSync(path.join(outDir, 'perf.json'), JSON.stringify({ perf, soundLengthWarningCount, consoleIssues, httpErrors, pageErrors: errors, frameTimings }, null, 2));
     console.log('PERF:', JSON.stringify(perf));
     console.log('soundLengthWarningCount=', soundLengthWarningCount, 'consoleIssues=', consoleIssues.length, 'pageErrors=', errors.length);
     for (const h of httpErrors.slice(0, 15)) { console.log('HTTP:', h); }
