@@ -217,6 +217,20 @@ namespace Moba.Client.Audio
             handle.Voice.FadeOutSeconds = 0.2f;
         }
 
+        private static float lastYasuoQ3ReadySoundAt = -10f;
+
+        /// <summary>Phát hiệu ứng gió/tiếng sáo nhẹ cùng tín hiệu Q3 ready khi Yasuo tích đủ 2 cộng dồn Tụ Bão (chống spam 2.5s).</summary>
+        public static void PlayYasuoQ3Ready(Vector3 worldPosition)
+        {
+            float now = Time.unscaledTime;
+            if (now - lastYasuoQ3ReadySoundAt < 2.5f)
+            {
+                return;
+            }
+            lastYasuoQ3ReadySoundAt = now;
+            Play(SoundCues.YasuoQ3ReadyWind(), worldPosition, 0.85f);
+        }
+
         /// <summary>Tắt mọi tiếng đang phát (rời trận).</summary>
         public static void StopAll()
         {
@@ -474,6 +488,14 @@ namespace Moba.Client.Audio
             AudioClip clip;
             if (clips.TryGetValue(key, out clip))
             {
+                return clip;
+            }
+
+            // Lớp bổ sung tổng hợp bằng mã: không cần tệp, luôn nạp xong ngay.
+            if (ProceduralSfx.IsProcedural(cue.Clip))
+            {
+                clip = ProceduralSfx.Generate(cue.Clip);
+                clips[key] = clip;
                 return clip;
             }
 

@@ -560,6 +560,7 @@ namespace Moba.Client.Audio
             else if (champion == ChampionId.Zed)
             {
                 if (slot == 0) clip = "sfx_zed_q_hit";
+                else if (slot == 2) { clip = "sfx_zed_e"; vol = 0.86f; }
                 else if (slot == 3) { clip = "sfx_zed_r_pop"; vol = 0.95f; }
             }
             if (string.IsNullOrEmpty(clip))
@@ -642,6 +643,66 @@ namespace Moba.Client.Audio
                 Volume = 0.92f,
                 Bus = SoundBus.Voice
             };
+        }
+
+        /// <summary>Yasuo Q3 Gathering Storm ready: sáo tiêu ngũ cung ngắn trên nền gió rít nhẹ khi đủ 2 cộng dồn.</summary>
+        public static SoundCue YasuoQ3ReadyWind()
+        {
+            return new SoundCue { Clip = "proc_yasuo_flute", Volume = 0.5f, Bus = SoundBus.Effects };
+        }
+
+        /// <summary>Katana khô gọn tăng theo nhịp Q1 (variant 0) rồi Q2 (variant 1, cao hơn một chút).</summary>
+        public static SoundCue YasuoSteelRing(int variant)
+        {
+            return new SoundCue { Clip = "proc_yasuo_steel", Volume = 0.5f, Pitch = variant == 0 ? 1.0f : 1.12f, Bus = SoundBus.Effects };
+        }
+
+        /// <summary>Lốc bão trầm khi phóng Q3.</summary>
+        public static SoundCue YasuoStorm()
+        {
+            return new SoundCue { Clip = "proc_yasuo_storm", Volume = 0.6f, Bus = SoundBus.Effects };
+        }
+
+        /// <summary>Gió ù đặc trưng khi dựng Tường Gió.</summary>
+        public static SoundCue YasuoWindHum()
+        {
+            return new SoundCue { Clip = "proc_yasuo_wind_hum", Volume = 0.55f, Bus = SoundBus.Effects };
+        }
+
+        /// <summary>Lưỡi dao kim loại sắc lạnh của Zed.</summary>
+        public static SoundCue ZedBlade()
+        {
+            return new SoundCue { Clip = "proc_zed_blade", Volume = 0.5f, Bus = SoundBus.Effects };
+        }
+
+        /// <summary>Bóng tối trầm đục khi Zed tung W/E.</summary>
+        public static SoundCue ZedDarkThud()
+        {
+            return new SoundCue { Clip = "proc_zed_dark_thud", Volume = 0.65f, Bus = SoundBus.Effects };
+        }
+
+        /// <summary>Cộng hưởng đanh thép khi phi tiêu Q của bản thể và phân thân cùng trúng một mục tiêu.</summary>
+        public static SoundCue ZedResonance()
+        {
+            return new SoundCue { Clip = "proc_zed_resonance", Volume = 0.6f, Bus = SoundBus.Effects };
+        }
+
+        /// <summary>Tiếng hơi khí công gọn của Lee Sin khi tung Q.</summary>
+        public static SoundCue LeeSinChi()
+        {
+            return new SoundCue { Clip = "proc_leesin_chi", Volume = 0.5f, Bus = SoundBus.Effects };
+        }
+
+        /// <summary>Sóng âm vang nhẹ khi Q1 trúng (nhịp dấu ấn).</summary>
+        public static SoundCue LeeSinSonicPulse()
+        {
+            return new SoundCue { Clip = "proc_leesin_sonic", Volume = 0.4f, Bus = SoundBus.Effects };
+        }
+
+        /// <summary>Chấn động mặt đất trầm lực khi Lee Sin dùng E.</summary>
+        public static SoundCue LeeSinQuake()
+        {
+            return new SoundCue { Clip = "proc_leesin_quake", Volume = 0.7f, Bus = SoundBus.Effects };
         }
 
         /// <summary>Âm thanh đặc trưng (Stinger) khi khóa tướng.</summary>
