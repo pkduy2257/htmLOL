@@ -187,6 +187,7 @@ def sample_points(roi_arr):
     mn = roi_arr.min(axis=2)
     sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1), 0)
     sig = np.where((mx > 170) & (sat < 0.3), 0, sig)
+    sig = np.where(hud_bar_mask(roi_arr), 0, sig)
     h, w = sig.shape
     cy, cx = np.unravel_index(int(np.argmax(sig)), sig.shape)
     corners = [(1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2)]
@@ -196,6 +197,32 @@ def sample_points(roi_arr):
         pts.append((int(round(cx + (gx - cx) * t)), int(round(cy + (gy - cy) * t))))
     pts.append((int(gx), int(gy)))
     return pts
+
+
+def hud_bar_mask(arr, min_run=20, tol=14.0):
+    """Thanh máu/tài nguyên HUD = chuỗi ngang >= min_run pixel gần như cùng màu, bão hòa cao. Giãn 1 hàng trên/dưới."""
+    h, w = arr.shape[:2]
+    mx = arr.max(axis=2)
+    mn = arr.min(axis=2)
+    sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1), 0)
+    same = np.zeros((h, w - 1), dtype=bool)
+    same[:] = (np.abs(arr[:, 1:] - arr[:, :-1]).max(axis=2) < tol) & (sat[:, 1:] > 0.45)
+    mask = np.zeros((h, w), dtype=bool)
+    for y in range(h):
+        run = 0
+        for x in range(w - 1):
+            if same[y, x]:
+                run += 1
+            else:
+                if run + 1 >= min_run:
+                    mask[y, x - run:x + 1] = True
+                run = 0
+        if run + 1 >= min_run:
+            mask[y, w - 1 - run:w] = True
+    grown = mask.copy()
+    grown[1:] |= mask[:-1]
+    grown[:-1] |= mask[1:]
+    return grown
 
 
 def signal_map_roi(roi_arr):
@@ -311,6 +338,18 @@ def group_builds(inp):
     return groups
 
 
+def manifest_to_refmap(path):
+    """ref_manifest.json -> {khóa: [ảnh chính, ...ảnh thay thế]}; MISSING_REF_ASSET bị bỏ qua."""
+    data = json.load(open(path, encoding="utf-8"))
+    out = {}
+    for k, v in data.get("skills", {}).items():
+        if v.get("file") and v["file"] != "MISSING_REF_ASSET":
+            out[k] = [v["file"]] + list(v.get("alternates", []))
+        else:
+            out[k] = []
+    return out
+
+
 def find_ref(skill, ref_dir, refmap):
     key = None
     for k in refmap:
@@ -337,7 +376,8 @@ def process_skill(skill, frames, args, refmap, out_root):
         arr = load_rgb(f)
         sig = signal_map(arr)
         froi = pick_roi(args.roi, arr, sig, skill, presets)
-        score = float((signal_map_roi(crop(arr, froi)) > 40).sum())
+        roi_crop = crop(arr, froi)
+        score = float(((signal_map_roi(roi_crop) > 40) & ~hud_bar_mask(roi_crop)).sum())
         if best is None or score > best[0]:
             best = (score, f, arr, sig, froi)
     _, bframe, barr, bsig, roi = best
@@ -397,7 +437,7 @@ def process_skill(skill, frames, args, refmap, out_root):
     lab_core = srgb_to_lab(mean3(broi, bpts[0]))[0]
     lab_gnd = srgb_to_lab(mean3(broi, bpts[3]))[0]
     result["local_ground_contrast"] = round(abs(float(lab_core) - float(lab_gnd)) / 100.0, 3)
-    vmask = signal_map_roi(broi) > 40
+    vmask = (signal_map_roi(broi) > 40) & ~hud_bar_mask(broi)
     npx = max(1, int(vmask.sum()))
     result["highlight_blowout_pct"] = round(100.0 * float((blowout_mask(broi) & vmask).sum()) / npx, 2)
     result["vfx_signal_pixels"] = int(vmask.sum())
@@ -508,6 +548,7 @@ def main(argv=None):
     ap.add_argument("--roi", default="auto", help="auto hoặc x,y,w,h (toạ độ ảnh build)")
     ap.add_argument("--tiers", default="2,4,8,16")
     ap.add_argument("--filters", default=",".join(ALL_FILTERS))
+    ap.add_argument("--manifest", default="tools/ref_lol/ref_manifest.json", help="ref_manifest.json (ưu tiên hơn REF_MAP nội bộ)")
     ap.add_argument("--refmap", help="JSON {tiền_tố_chiêu: [đường dẫn tương đối trong --ref]} ghi đè/bổ sung REF_MAP")
     ap.add_argument("--skill", help="chỉ xử lý các chiêu có tên chứa chuỗi này")
     args = ap.parse_args(argv)
@@ -517,6 +558,8 @@ def main(argv=None):
     if bad or any(t not in (1, 2, 3, 4, 6, 8, 12, 16, 24, 32) for t in args.tiers):
         ap.error("filter hoặc tầng không hợp lệ: %s" % (bad or args.tiers))
     refmap = dict(REF_MAP)
+    if args.manifest and Path(args.manifest).exists():
+        refmap = manifest_to_refmap(args.manifest)
     if args.refmap:
         refmap.update(json.load(open(args.refmap, encoding="utf-8")))
 
