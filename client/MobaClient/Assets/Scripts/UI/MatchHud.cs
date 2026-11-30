@@ -77,6 +77,7 @@ namespace Moba.Client.UI
         private string playerSummonerName = "Anh Hùng";
         private readonly Label statusLine;
         private readonly Label banner;
+        private readonly Label modeLabel;
         private readonly Button leaveButton;
         private readonly VisualElement practicePanel;
         private readonly VisualElement practiceBody;
@@ -158,6 +159,16 @@ namespace Moba.Client.UI
             banner.style.right = 0;
             banner.pickingMode = PickingMode.Ignore;
             Root.Add(banner);
+
+            // Nhãn chế độ F8 nằm yên, để biết đang xem Riot 3D hay 2.5D pixel-art; rỗng thì ẩn.
+            modeLabel = UiFactory.Label(string.Empty, "countdown");
+            modeLabel.style.position = Position.Absolute;
+            modeLabel.style.top = 8;
+            modeLabel.style.left = 0;
+            modeLabel.style.right = 0;
+            modeLabel.style.fontSize = 13;
+            modeLabel.pickingMode = PickingMode.Ignore;
+            Root.Add(modeLabel);
 
             // Top-Center Event Announcement Ribbon (Turret Plate Destroyed, Tower Destroyed, Champion Takedowns)
             eventBanner = new VisualElement();
@@ -829,9 +840,9 @@ namespace Moba.Client.UI
 
         private const int FloatingPoolCapacity = 96;
         private const float DamageAggregateWindowSec = 0.15f;
-        private const float TargetBurstWindowSec = 0.20f;
-        private const float TargetVerticalStaggerPx = 18f;
-        private const float MaxHorizontalSpreadPx = 35f;
+        private const float TargetBurstWindowSec = 0.28f;
+        private const float TargetVerticalStaggerPx = 32f;
+        private const float MaxHorizontalSpreadPx = 52f;
         private static readonly Color LevelUpCreamColor = new Color(0.941f, 0.902f, 0.824f, 1f); // #F0E6D2
 
         private readonly VisualElement floatingLayer;
@@ -842,6 +853,7 @@ namespace Moba.Client.UI
         private int floatingSeed;
         private float lastFloatingTickTime;
         private float announceUntil;
+        private float modeLabelUntil;
 
         /// <summary>Legacy overload mapped to authentic League Status floating text.</summary>
         public void ShowFloatingText(Vector3 worldPosition, Camera camera, string text, Color color)
@@ -1125,7 +1137,7 @@ namespace Moba.Client.UI
             else if (isDummyTarget && (kind == FloatingTextKind.Physical || kind == FloatingTextKind.Magic || kind == FloatingTextKind.True || kind == FloatingTextKind.Critical))
             {
                 // Fan floating damage numbers cleanly to the left/right outside the Dummy DPS panel (never overlapping DPS/Tổng/Cuối)
-                float sideOffset = spreadDir * Mathf.Max(64f, Mathf.Abs(spreadX) + 40f);
+                float sideOffset = spreadDir * Mathf.Max(100f, Mathf.Abs(spreadX) + 64f);
                 startLeft = panelPosition.x - (kind == FloatingTextKind.Critical ? 36f : 18f) + sideOffset;
                 startTop = panelPosition.y - (kind == FloatingTextKind.Critical ? 48f : 30f) - queueIdx * TargetVerticalStaggerPx;
             }
@@ -1191,6 +1203,13 @@ namespace Moba.Client.UI
             }
         }
 
+        /// <summary>Nhãn chế độ F8 nhỏ gọn ở trên cùng màn hình, tự ẩn sau số giây cho trước (0 trở xuống thì giữ nguyên); rỗng thì ẩn ngay.</summary>
+        public void SetModeLabel(string text, float visibleSeconds)
+        {
+            modeLabel.text = text;
+            modeLabelUntil = visibleSeconds > 0f ? Time.unscaledTime + visibleSeconds : 0f;
+        }
+
         /// <summary>
         /// Thông báo lớn giữa màn hình trong 2,5 giây (hạ gục, bị hạ gục).
         /// </summary>
@@ -1243,6 +1262,11 @@ namespace Moba.Client.UI
                 }
             }
 
+            if (modeLabelUntil > 0f && now > modeLabelUntil)
+            {
+                modeLabelUntil = 0f;
+                modeLabel.text = string.Empty;
+            }
             if (announceUntil > 0f && now > announceUntil)
             {
                 announceUntil = 0f;

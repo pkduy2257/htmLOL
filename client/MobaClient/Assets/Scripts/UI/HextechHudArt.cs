@@ -50,9 +50,9 @@ namespace Moba.Client.UI
                 "HextechFlowSilver",
                 4,
                 20,
-                new Color32(226, 230, 234, 255),
-                new Color32(200, 204, 208, 255), // #C8CCD0
-                new Color32(154, 162, 170, 255));
+                new Color32(196, 206, 216, 255),
+                new Color32(154, 166, 178, 255), // Metallic slate-silver for crisp white text contrast
+                new Color32(110, 122, 134, 255));
             return flowBarSilver;
         }
 
@@ -63,9 +63,9 @@ namespace Moba.Client.UI
                 "HextechFlowFull",
                 4,
                 20,
-                new Color32(255, 255, 255, 255), // #FFFFFF
-                new Color32(248, 250, 254, 255),
-                new Color32(214, 222, 232, 255));
+                new Color32(228, 236, 244, 255), // Bright metallic silver sheen without washing out HUD text
+                new Color32(188, 200, 212, 255),
+                new Color32(138, 152, 166, 255));
             return flowBarFull;
         }
 

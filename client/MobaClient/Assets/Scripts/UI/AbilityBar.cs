@@ -782,7 +782,25 @@ namespace Moba.Client.UI
                     lastSlotIconVariant[index] = iconVariant;
                     PixelIcons.Apply(tile.Icon, PixelIcons.Ability(champion, (AbilitySlot)index, iconVariant));
                 }
-                tile.Frame.EnableInClassList("hud-tile-frame--recast", isRecast || (champion == ChampionId.Yasuo && index == 0 && iconVariant == 1));
+                bool isYasuoQ3Ready = champion == ChampionId.Yasuo && index == (int)AbilitySlot.Q && iconVariant == 1;
+                tile.Frame.EnableInClassList("hud-tile-frame--recast", isRecast && !isYasuoQ3Ready);
+                tile.Frame.EnableInClassList("hud-tile-frame--q3-ready", isYasuoQ3Ready);
+                if (isYasuoQ3Ready)
+                {
+                    float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 7.5f);
+                    Color glowCol = Color.Lerp(new Color(0.46f, 0.88f, 1.0f, 0.96f), new Color(0.96f, 0.92f, 0.62f, 1.0f), pulse * 0.45f);
+                    tile.Frame.style.borderTopColor = glowCol;
+                    tile.Frame.style.borderBottomColor = glowCol;
+                    tile.Frame.style.borderLeftColor = glowCol;
+                    tile.Frame.style.borderRightColor = glowCol;
+                }
+                else if (tile.Frame.style.borderTopColor.keyword != StyleKeyword.Null)
+                {
+                    tile.Frame.style.borderTopColor = StyleKeyword.Null;
+                    tile.Frame.style.borderBottomColor = StyleKeyword.Null;
+                    tile.Frame.style.borderLeftColor = StyleKeyword.Null;
+                    tile.Frame.style.borderRightColor = StyleKeyword.Null;
+                }
                 for (int pip = 0; pip < tile.Pips.Count; pip++)
                 {
                     tile.Pips[pip].EnableInClassList("hud-pip--on", pip < rank);
