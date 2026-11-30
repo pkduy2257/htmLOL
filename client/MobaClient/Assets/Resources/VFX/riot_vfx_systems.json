@@ -36,8 +36,8 @@
             1
           ],
           "uvScroll": [
-            1.35,
-            -2.6
+            1.55,
+            -2.9
           ],
           "birthRate": 0.0,
           "burstCount": 1,
@@ -83,10 +83,10 @@
           "ribbonSegments": 14,
           "softParticleFade": 1.4,
           "refractionStrength": 0.0,
-          "hdrBoost": 1.42,
-          "erosion": 0.06,
-          "erosionSoftness": 0.16,
-          "vFadeEdge": 0.07,
+          "hdrBoost": 1.46,
+          "erosion": 0.11,
+          "erosionSoftness": 0.15,
+          "vFadeEdge": 0.14,
           "scaleKeys": [
             {
               "t": 0.0,
@@ -104,17 +104,17 @@
           "colorKeys": [
             {
               "t": 0.0,
-              "r": 0.22,
-              "g": 0.69,
-              "b": 0.94,
-              "a": 0.92
+              "r": 0.12,
+              "g": 0.72,
+              "b": 0.96,
+              "a": 0.62
             },
             {
               "t": 1.0,
-              "r": 0.2,
-              "g": 0.66,
-              "b": 0.92,
-              "a": 0.9
+              "r": 0.1,
+              "g": 0.68,
+              "b": 0.95,
+              "a": 0.58
             }
           ]
         },
@@ -133,8 +133,8 @@
             1
           ],
           "uvScroll": [
-            -1.6,
-            3.4
+            -1.8,
+            3.6
           ],
           "birthRate": 0.0,
           "burstCount": 1,
@@ -181,9 +181,9 @@
           "softParticleFade": 1.5,
           "refractionStrength": 0.0,
           "hdrBoost": 1.48,
-          "erosion": 0.05,
-          "erosionSoftness": 0.14,
-          "vFadeEdge": 0.08,
+          "erosion": 0.09,
+          "erosionSoftness": 0.13,
+          "vFadeEdge": 0.13,
           "scaleKeys": [
             {
               "t": 0.0,
@@ -201,17 +201,17 @@
           "colorKeys": [
             {
               "t": 0.0,
-              "r": 0.49,
-              "g": 0.86,
-              "b": 0.92,
-              "a": 0.92
+              "r": 0.3,
+              "g": 0.88,
+              "b": 0.96,
+              "a": 0.78
             },
             {
               "t": 1.0,
-              "r": 0.47,
-              "g": 0.84,
-              "b": 0.91,
-              "a": 0.9
+              "r": 0.26,
+              "g": 0.85,
+              "b": 0.95,
+              "a": 0.74
             }
           ]
         },
@@ -414,23 +414,23 @@
           "colorKeys": [
             {
               "t": 0.0,
-              "r": 0.32,
-              "g": 0.78,
-              "b": 0.94,
-              "a": 0.88
+              "r": 0.22,
+              "g": 0.8,
+              "b": 0.96,
+              "a": 0.86
             },
             {
               "t": 0.6,
-              "r": 0.22,
-              "g": 0.64,
-              "b": 0.88,
-              "a": 0.66
+              "r": 0.14,
+              "g": 0.66,
+              "b": 0.92,
+              "a": 0.64
             },
             {
               "t": 1.0,
-              "r": 0.14,
-              "g": 0.38,
-              "b": 0.6,
+              "r": 0.1,
+              "g": 0.4,
+              "b": 0.64,
               "a": 0.0
             }
           ]
@@ -749,17 +749,17 @@
           "colorKeys": [
             {
               "t": 0.0,
-              "r": 0.44,
-              "g": 0.64,
-              "b": 0.77,
-              "a": 0.38
+              "r": 0.32,
+              "g": 0.74,
+              "b": 0.88,
+              "a": 0.42
             },
             {
               "t": 1.0,
-              "r": 0.44,
-              "g": 0.64,
-              "b": 0.77,
-              "a": 0.38
+              "r": 0.32,
+              "g": 0.74,
+              "b": 0.88,
+              "a": 0.42
             }
           ]
         },
@@ -770,9 +770,9 @@
           "textureSlot": "yasuo_w_distort",
           "meshId": "yasuo_windwall_main",
           "blendMode": "AlphaBlend",
-          "shaderMode": "DistortionOnly",
+          "shaderMode": "MaskErosion",
           "colorMode": "Tint",
-          "fresnelMode": false,
+          "fresnelMode": true,
           "texDiv": [
             1,
             1
@@ -824,7 +824,7 @@
           "ribbonWidth": 0.45,
           "ribbonSegments": 14,
           "softParticleFade": 1.4,
-          "refractionStrength": 0.062,
+          "refractionStrength": 0.0,
           "hdrBoost": 1.0,
           "erosion": 0.06,
           "erosionSoftness": 0.2,
@@ -849,14 +849,14 @@
               "r": 1.0,
               "g": 1.0,
               "b": 1.0,
-              "a": 0.92
+              "a": 0.34
             },
             {
               "t": 1.0,
               "r": 1.0,
               "g": 1.0,
               "b": 1.0,
-              "a": 0.92
+              "a": 0.34
             }
           ]
         },
@@ -875,8 +875,8 @@
             1
           ],
           "uvScroll": [
-            0.82,
-            1.85
+            1.15,
+            2.35
           ],
           "birthRate": 0.0,
           "burstCount": 1,
@@ -922,10 +922,10 @@
           "ribbonSegments": 14,
           "softParticleFade": 1.4,
           "refractionStrength": 0.0,
-          "hdrBoost": 1.28,
-          "erosion": 0.26,
-          "erosionSoftness": 0.09,
-          "vFadeEdge": 0.16,
+          "hdrBoost": 1.52,
+          "erosion": 0.09,
+          "erosionSoftness": 0.11,
+          "vFadeEdge": 0.1,
           "scaleKeys": [
             {
               "t": 0.0,
@@ -943,17 +943,17 @@
           "colorKeys": [
             {
               "t": 0.0,
-              "r": 0.55,
-              "g": 0.7,
-              "b": 0.8,
-              "a": 0.84
+              "r": 0.32,
+              "g": 0.84,
+              "b": 0.94,
+              "a": 0.94
             },
             {
               "t": 1.0,
-              "r": 0.55,
-              "g": 0.7,
-              "b": 0.8,
-              "a": 0.84
+              "r": 0.3,
+              "g": 0.8,
+              "b": 0.92,
+              "a": 0.92
             }
           ]
         },
@@ -1019,8 +1019,8 @@
           "ribbonSegments": 14,
           "softParticleFade": 1.25,
           "refractionStrength": 0.0,
-          "hdrBoost": 1.32,
-          "erosion": 0.12,
+          "hdrBoost": 1.4,
+          "erosion": 0.09,
           "erosionSoftness": 0.08,
           "vFadeEdge": 0.0,
           "scaleKeys": [
@@ -1040,16 +1040,16 @@
           "colorKeys": [
             {
               "t": 0.0,
-              "r": 0.52,
-              "g": 0.76,
-              "b": 0.88,
+              "r": 0.36,
+              "g": 0.86,
+              "b": 0.96,
               "a": 0.96
             },
             {
               "t": 1.0,
-              "r": 0.52,
-              "g": 0.76,
-              "b": 0.88,
+              "r": 0.34,
+              "g": 0.84,
+              "b": 0.95,
               "a": 0.96
             }
           ]
@@ -1240,23 +1240,23 @@
           "colorKeys": [
             {
               "t": 0.0,
-              "r": 0.55,
-              "g": 0.7,
-              "b": 0.8,
+              "r": 0.36,
+              "g": 0.82,
+              "b": 0.92,
               "a": 0.0
             },
             {
               "t": 0.25,
-              "r": 0.55,
-              "g": 0.7,
-              "b": 0.8,
-              "a": 0.62
+              "r": 0.38,
+              "g": 0.84,
+              "b": 0.94,
+              "a": 0.76
             },
             {
               "t": 1.0,
-              "r": 0.27,
-              "g": 0.35,
-              "b": 0.45,
+              "r": 0.2,
+              "g": 0.56,
+              "b": 0.72,
               "a": 0.0
             }
           ]
@@ -2679,9 +2679,9 @@
           "textureSlot": "yasuo_w_distort",
           "meshId": "",
           "blendMode": "AlphaBlend",
-          "shaderMode": "DistortionOnly",
+          "shaderMode": "MaskErosion",
           "colorMode": "Tint",
-          "fresnelMode": false,
+          "fresnelMode": true,
           "texDiv": [
             1,
             1
@@ -2733,7 +2733,7 @@
           "ribbonWidth": 1.55,
           "ribbonSegments": 12,
           "softParticleFade": 1.25,
-          "refractionStrength": 0.042,
+          "refractionStrength": 0.0,
           "hdrBoost": 1.0,
           "erosion": 0.04,
           "erosionSoftness": 0.14,
@@ -2758,7 +2758,7 @@
               "r": 1.0,
               "g": 1.0,
               "b": 1.0,
-              "a": 0.84
+              "a": 0.3
             },
             {
               "t": 1.0,
@@ -6356,20 +6356,20 @@
           "scaleKeys": [
             {
               "t": 0.0,
-              "x": 0.85,
-              "y": 0.85,
+              "x": 0.952,
+              "y": 0.952,
               "z": 0.85
             },
             {
               "t": 0.45,
-              "x": 1.48,
-              "y": 1.48,
+              "x": 1.658,
+              "y": 1.658,
               "z": 1.48
             },
             {
               "t": 1.0,
-              "x": 1.8,
-              "y": 1.8,
+              "x": 2.016,
+              "y": 2.016,
               "z": 1.8
             }
           ],
@@ -6466,20 +6466,20 @@
           "scaleKeys": [
             {
               "t": 0.0,
-              "x": 0.82,
-              "y": 0.82,
+              "x": 0.918,
+              "y": 0.918,
               "z": 0.82
             },
             {
               "t": 0.5,
-              "x": 1.44,
-              "y": 1.44,
+              "x": 1.613,
+              "y": 1.613,
               "z": 1.44
             },
             {
               "t": 1.0,
-              "x": 1.75,
-              "y": 1.75,
+              "x": 1.96,
+              "y": 1.96,
               "z": 1.75
             }
           ],
@@ -6489,7 +6489,7 @@
               "r": 0.39,
               "g": 0.12,
               "b": 0.24,
-              "a": 0.68
+              "a": 0.78
             },
             {
               "t": 0.55,
@@ -8822,8 +8822,8 @@
             2.35
           ],
           "localEuler": [
-            0.0,
-            0.0,
+            -2.5,
+            2.0,
             0.0
           ],
           "velocity": [
@@ -8858,26 +8858,26 @@
           "scaleKeys": [
             {
               "t": 0.0,
-              "x": 0.48,
-              "y": 0.48,
-              "z": 1.55
+              "x": 0.38,
+              "y": 0.36,
+              "z": 1.6
             },
             {
               "t": 0.22,
-              "x": 1.48,
-              "y": 1.48,
-              "z": 4.75
+              "x": 1.18,
+              "y": 1.08,
+              "z": 4.85
             },
             {
               "t": 0.65,
-              "x": 1.3,
-              "y": 1.3,
-              "z": 4.9
+              "x": 1.02,
+              "y": 0.94,
+              "z": 4.95
             },
             {
               "t": 1.0,
-              "x": 0.7,
-              "y": 0.7,
+              "x": 0.52,
+              "y": 0.48,
               "z": 5.05
             }
           ],
@@ -8945,8 +8945,8 @@
             0.32
           ],
           "localEuler": [
-            0.0,
-            0.0,
+            -2.5,
+            2.0,
             0.0
           ],
           "velocity": [
@@ -8981,27 +8981,27 @@
           "scaleKeys": [
             {
               "t": 0.0,
-              "x": 0.36,
-              "y": 0.36,
-              "z": 1.75
+              "x": 0.28,
+              "y": 0.28,
+              "z": 1.8
             },
             {
               "t": 0.22,
-              "x": 1.08,
-              "y": 1.08,
-              "z": 4.85
-            },
-            {
-              "t": 0.62,
-              "x": 0.88,
-              "y": 0.88,
+              "x": 0.84,
+              "y": 0.78,
               "z": 4.95
             },
             {
+              "t": 0.62,
+              "x": 0.68,
+              "y": 0.64,
+              "z": 5.0
+            },
+            {
               "t": 1.0,
-              "x": 0.4,
-              "y": 0.4,
-              "z": 5.05
+              "x": 0.32,
+              "y": 0.3,
+              "z": 5.08
             }
           ],
           "colorKeys": [
@@ -9104,20 +9104,20 @@
           "scaleKeys": [
             {
               "t": 0.0,
-              "x": 0.85,
-              "y": 2.2,
+              "x": 0.713,
+              "y": 2.3,
               "z": 1.0
             },
             {
               "t": 0.25,
-              "x": 1.55,
-              "y": 4.65,
+              "x": 1.288,
+              "y": 4.75,
               "z": 1.0
             },
             {
               "t": 1.0,
-              "x": 0.8,
-              "y": 4.85,
+              "x": 0.667,
+              "y": 4.9,
               "z": 1.0
             }
           ],
@@ -9214,19 +9214,19 @@
           "scaleKeys": [
             {
               "t": 0.0,
-              "x": 0.85,
-              "y": 2.2,
+              "x": 0.56,
+              "y": 2.25,
               "z": 1.0
             },
             {
               "t": 0.25,
-              "x": 1.55,
-              "y": 4.65,
+              "x": 0.96,
+              "y": 4.7,
               "z": 1.0
             },
             {
               "t": 1.0,
-              "x": 0.8,
+              "x": 0.5,
               "y": 4.85,
               "z": 1.0
             }
@@ -9262,9 +9262,9 @@
           "textureSlot": "yasuo_q1_sword_sub",
           "meshId": "",
           "blendMode": "AlphaBlend",
-          "shaderMode": "DistortionOnly",
+          "shaderMode": "MaskErosion",
           "colorMode": "Tint",
-          "fresnelMode": false,
+          "fresnelMode": true,
           "texDiv": [
             1,
             1
@@ -9316,7 +9316,7 @@
           "ribbonWidth": 0.45,
           "ribbonSegments": 14,
           "softParticleFade": 1.25,
-          "refractionStrength": 0.052,
+          "refractionStrength": 0.0,
           "hdrBoost": 1.0,
           "erosion": 0.06,
           "erosionSoftness": 0.16,
@@ -9347,14 +9347,14 @@
               "r": 1.0,
               "g": 1.0,
               "b": 1.0,
-              "a": 0.9
+              "a": 0.3
             },
             {
               "t": 0.6,
               "r": 1.0,
               "g": 1.0,
               "b": 1.0,
-              "a": 0.68
+              "a": 0.3
             },
             {
               "t": 1.0,

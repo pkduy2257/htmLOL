@@ -333,6 +333,10 @@ namespace Moba.Client.Match
                         {
                             tris[ii] = br.ReadUInt16();
                         }
+                        if (meshId == "yasuo_q1_spear_cone")
+                        {
+                            BendKatanaSori(verts);
+                        }
                         Mesh mesh = new Mesh { name = "RiotScb_" + meshId };
                         mesh.vertices = verts;
                         mesh.uv = uvs;
@@ -423,6 +427,41 @@ namespace Moba.Client.Match
             mat = CreatePresetMaterial(preset);
             presetMaterials[preset] = mat;
             return mat;
+        }
+
+        /// <summary>
+        /// Độ cong sori của katana: mũi kiếm cong nhẹ về một bên theo đường parabol dọc theo chiều dài thân (đầu gốc đứng yên, mũi lệch tối đa
+        /// khoảng 9% chiều dài). Trục dài là trục có độ trải lớn nhất; trục lệch là trục ngang còn lại.
+        /// </summary>
+        private static void BendKatanaSori(Vector3[] verts)
+        {
+            if (verts == null || verts.Length == 0)
+            {
+                return;
+            }
+            Vector3 min = verts[0];
+            Vector3 max = verts[0];
+            for (int i = 1; i < verts.Length; i++)
+            {
+                min = Vector3.Min(min, verts[i]);
+                max = Vector3.Max(max, verts[i]);
+            }
+            Vector3 extent = max - min;
+            int lengthAxis = 2;
+            int bendAxis = 0;
+            if (extent.x > extent.z)
+            {
+                lengthAxis = 0;
+                bendAxis = 2;
+            }
+            float length = Mathf.Max(extent[lengthAxis], 0.0001f);
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float t = Mathf.Clamp01((verts[i][lengthAxis] - min[lengthAxis]) / length);
+                Vector3 v = verts[i];
+                v[bendAxis] += 0.09f * length * t * t;
+                verts[i] = v;
+            }
         }
 
         public static Mesh GetMesh(RiotVfxMeshKind kind)
@@ -668,10 +707,11 @@ namespace Moba.Client.Match
 
                 case RiotVfxPreset.YasuoQ3AuraRibbon:
                     BindSlot(mat, "yasuo_eq_ring", false, true);
-                    SetRamp(mat, new Color(0.24f, 0.42f, 0.48f, 1f), new Color(0.72f, 0.88f, 0.94f, 1f), new Color(0.96f, 0.99f, 1f, 1f), new Color(0.78f, 0.92f, 0.96f, 1f));
-                    mat.SetVector(ScrollParamsId, new Vector4(1.0f, 1.0f, 1.1f, 0f));
+                    SetRamp(mat, new Color(0.32f, 0.66f, 0.78f, 1f), new Color(0.76f, 0.94f, 0.99f, 1f), new Color(0.95f, 0.99f, 1f, 1f), new Color(0.78f, 0.94f, 0.99f, 1f));
+                    mat.SetVector(ScrollParamsId, new Vector4(1.0f, 1.0f, 0.95f, 0f));
                     mat.SetFloat(UseScrollWrapId, 1f);
-                    mat.SetFloat(AlphaId, 0.64f);
+                    mat.SetFloat(AlphaId, 0.48f);
+                    mat.SetFloat(IntensityId, 1.12f);
                     break;
 
                 case RiotVfxPreset.YasuoRSlash:
@@ -1350,17 +1390,20 @@ namespace Moba.Client.Match
 
         private static Mesh BuildSpearThrustConeMesh(int radialSegs, float length, float maxRadius)
         {
-            // Layered 3D Wind-Lance (aerodynamic 5-ring tapered body + horizontal & vertical cross-blade fins)
-            // Ensures razor-sharp silhouette from isometric top-down camera without looking like a simple cone.
+            // Layered 3D Katana Wind-Blade (slender hilt, dense powerful mid-blade, gently upturned curved katana tip / sori)
+            // Ensures authentic katana silhouette from isometric top-down camera without looking like a straight stick or cone.
             const int zRings = 4;
-            float[] zPos = { 0f, length * 0.14f, length * 0.36f, length * 0.72f, length };
-            float rMax = Mathf.Max(maxRadius, 0.30f);
-            float[] rads = { rMax * 0.22f, rMax * 0.88f, rMax * 1.05f, rMax * 0.56f, 0.012f };
-            float[] alphas = { 0.18f, 0.95f, 1.0f, 0.92f, 0.78f };
+            float[] zPos = { 0f, length * 0.16f, length * 0.44f, length * 0.76f, length };
+            float rMax = Mathf.Max(maxRadius, 0.28f);
+            float[] rads = { rMax * 0.16f, rMax * 0.68f, rMax * 1.02f, rMax * 0.48f, 0.008f };
+            float[] alphas = { 0.16f, 0.94f, 1.0f, 0.94f, 0.84f };
+            // Authentic subtle katana sori curvature (upturned + slight lateral sweep readable from isometric view)
+            float[] xCurve = { 0f, -0.02f, -0.01f, 0.045f, 0.115f };
+            float[] yCurve = { 0f, 0.01f, 0.03f, 0.075f, 0.14f };
 
             int bodyVerts = (radialSegs + 1) * (zRings + 1);
             int bodyTris = radialSegs * zRings * 6;
-            // Two crossed razor blade fins along +Z (horizontal + vertical)
+            // Two crossed razor katana blade fins along +Z (horizontal + vertical)
             int finVerts = 2 * 2 * (zRings + 1);
             int finTris = 2 * zRings * 6;
 
@@ -1377,10 +1420,10 @@ namespace Moba.Client.Match
                     float uf = i / (float)radialSegs;
                     float ang = uf * Mathf.PI * 2f;
                     int idx = r * (radialSegs + 1) + i;
-                    float twist = vf * 1.15f;
+                    float twist = vf * 1.05f;
                     verts[idx] = new Vector3(
-                        Mathf.Cos(ang + twist) * rads[r],
-                        Mathf.Sin(ang + twist) * rads[r],
+                        xCurve[r] + Mathf.Cos(ang + twist) * rads[r],
+                        yCurve[r] + Mathf.Sin(ang + twist) * rads[r],
                         zPos[r]);
                     uvs[idx] = new Vector2(vf, uf);
                     cols[idx] = new Color(1f, 1f, 1f, alphas[r]);
@@ -1399,17 +1442,18 @@ namespace Moba.Client.Match
                 }
             }
 
-            // Cross-blade fins (horizontal fin widened for isometric readability)
-            float[] finHalfW = { rMax * 0.45f, rMax * 1.55f, rMax * 1.85f, rMax * 0.95f, 0.02f };
+            // Cross-blade katana fins following the same sori curve (horizontal fin widened for isometric readability)
+            float[] finHalfW = { rMax * 0.34f, rMax * 1.28f, rMax * 1.72f, rMax * 0.82f, 0.015f };
             for (int fin = 0; fin < 2; fin++)
             {
                 int vBase = bodyVerts + fin * 2 * (zRings + 1);
                 for (int r = 0; r <= zRings; r++)
                 {
                     float vf = r / (float)zRings;
-                    float hw = finHalfW[r] * (fin == 0 ? 1.0f : 0.72f);
-                    Vector3 pL = fin == 0 ? new Vector3(-hw, 0f, zPos[r]) : new Vector3(0f, -hw, zPos[r]);
-                    Vector3 pR = fin == 0 ? new Vector3(hw, 0f, zPos[r]) : new Vector3(0f, hw, zPos[r]);
+                    float hw = finHalfW[r] * (fin == 0 ? 1.0f : 0.68f);
+                    Vector3 center = new Vector3(xCurve[r], yCurve[r], zPos[r]);
+                    Vector3 pL = fin == 0 ? center + new Vector3(-hw, 0f, 0f) : center + new Vector3(0f, -hw, 0f);
+                    Vector3 pR = fin == 0 ? center + new Vector3(hw, 0f, 0f) : center + new Vector3(0f, hw, 0f);
                     verts[vBase + r * 2 + 0] = pL;
                     verts[vBase + r * 2 + 1] = pR;
                     uvs[vBase + r * 2 + 0] = new Vector2(vf, 0.02f);
@@ -1645,28 +1689,32 @@ namespace Moba.Client.Match
 
         private static Mesh BuildWindAuraRibbonMesh()
         {
-            const int segs = 16;
-            const int strands = 2;
+            // 3 staggered helical pale-cyan wind ribbons wrapping Yasuo's torso (never wrapping the sword)
+            const int segs = 18;
+            const int strands = 3;
             Vector3[] verts = new Vector3[strands * (segs + 1) * 2];
             Vector2[] uvs = new Vector2[verts.Length];
             Color[] cols = new Color[verts.Length];
             int[] tris = new int[strands * segs * 6];
 
+            float[] rStarts = { 0.84f, 0.73f, 0.62f };
+            float[] yStarts = { 0.16f, 0.44f, 0.72f };
+            float ribbonHalfH = 0.17f;
+
             int ti = 0;
             for (int st = 0; st < strands; st++)
             {
                 int vBase = st * (segs + 1) * 2;
-                float phase = st * Mathf.PI;
-                float rStart = st == 0 ? 0.90f : 0.70f;
-                float yStart = st == 0 ? 0.16f : 0.56f;
-                float ribbonHalfH = 0.085f;
+                float phase = st * (Mathf.PI * 2f / strands);
+                float rStart = rStarts[st];
+                float yStart = yStarts[st];
 
                 for (int i = 0; i <= segs; i++)
                 {
                     float t = i / (float)segs;
-                    float a = phase + t * Mathf.PI * 1.85f;
-                    float r = rStart + Mathf.Sin(t * Mathf.PI) * 0.12f;
-                    float y = yStart + t * 1.35f;
+                    float a = phase + t * Mathf.PI * 2.1f;
+                    float r = rStart + Mathf.Sin(t * Mathf.PI) * 0.13f;
+                    float y = yStart + t * 1.12f;
                     float fade = Mathf.Sin(t * Mathf.PI);
 
                     int idx = vBase + i * 2;

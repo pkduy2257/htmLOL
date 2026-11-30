@@ -218,14 +218,14 @@ namespace Moba.Client.Match
         // 2. ZERO-GC RUNTIME POOLS (5 FIXED MATERIAL BATCHES, MAX 250 PARTICLES)
         // =========================================================================
 
-        public const int MaxActiveParticles = 250;
+        public const int MaxActiveParticles = 400;
         private const int MaxActiveSystems = 96;
         private const int MaxEmittersPerSystem = 16;
         private const int MaxParticles = MaxActiveParticles;
         private const int MaxRibbons = 32;
         private const int MaxRibbonPoints = 16;
         private const int MaxMeshSlots = 64;
-        private const int MaxBatchQuads = 384;
+        private const int MaxBatchQuads = 640;
         private const float MaxCameraCullDistSq = 48f * 48f;
 
         private struct ActiveSystemSlot
@@ -586,15 +586,30 @@ namespace Moba.Client.Match
             systemsLoaded = true;
             systemsById.Clear();
 
-            TextAsset jsonAsset = Resources.Load<TextAsset>("VFX/riot_vfx_systems");
+            // riot_vfx_systems.json do tools/compile_riot_vfx_systems.py sinh ra và bị ghi đè mỗi lần chạy; các hệ tương tác môi trường tự viết
+            // nằm ở moba_env_reactions.json riêng nên không mất khi biên dịch lại.
+            LoadSystemsFile("VFX/riot_vfx_systems", true);
+            LoadSystemsFile("VFX/moba_env_reactions", false);
+        }
+
+        private static void LoadSystemsFile(string resourcePath, bool required)
+        {
+            TextAsset jsonAsset = Resources.Load<TextAsset>(resourcePath);
             if (jsonAsset == null || string.IsNullOrEmpty(jsonAsset.text))
             {
-                Debug.LogWarning("[RiotVfxPlayer] Resources/VFX/riot_vfx_systems.json not found!");
+                if (required)
+                {
+                    Debug.LogWarning("[RiotVfxPlayer] Resources/" + resourcePath + ".json not found!");
+                }
                 return;
             }
 
             VfxSystemsFile parsed = JsonUtility.FromJson<VfxSystemsFile>(jsonAsset.text);
-            if (parsed == null || parsed.systems == null) return;
+            if (parsed == null || parsed.systems == null)
+            {
+                Debug.LogWarning("[RiotVfxPlayer] Không đọc được " + resourcePath);
+                return;
+            }
 
             for (int si = 0; si < parsed.systems.Length; si++)
             {
@@ -978,6 +993,7 @@ namespace Moba.Client.Match
             CompiledSystem sysDef;
             if (string.IsNullOrEmpty(systemId) || !systemsById.TryGetValue(systemId, out sysDef))
             {
+                Debug.LogWarning("[RiotVfxPlayer] Không có hệ VFX: " + systemId);
                 return null;
             }
 
