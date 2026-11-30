@@ -1,0 +1,1375 @@
+{
+  "frames": [
+    {
+      "filename": "tornado-v1-4fb9ee4f 0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 1",
+      "frame": {
+        "x": 196,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 2",
+      "frame": {
+        "x": 392,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 3",
+      "frame": {
+        "x": 588,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 4",
+      "frame": {
+        "x": 784,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 5",
+      "frame": {
+        "x": 980,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 6",
+      "frame": {
+        "x": 1176,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 7",
+      "frame": {
+        "x": 1372,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 8",
+      "frame": {
+        "x": 0,
+        "y": 168,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 9",
+      "frame": {
+        "x": 196,
+        "y": 168,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 10",
+      "frame": {
+        "x": 392,
+        "y": 168,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 11",
+      "frame": {
+        "x": 588,
+        "y": 168,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 12",
+      "frame": {
+        "x": 784,
+        "y": 168,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 13",
+      "frame": {
+        "x": 980,
+        "y": 168,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 14",
+      "frame": {
+        "x": 1176,
+        "y": 168,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 15",
+      "frame": {
+        "x": 1372,
+        "y": 168,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 16",
+      "frame": {
+        "x": 0,
+        "y": 336,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 17",
+      "frame": {
+        "x": 196,
+        "y": 336,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 18",
+      "frame": {
+        "x": 392,
+        "y": 336,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 19",
+      "frame": {
+        "x": 588,
+        "y": 336,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 20",
+      "frame": {
+        "x": 784,
+        "y": 336,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 21",
+      "frame": {
+        "x": 980,
+        "y": 336,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 22",
+      "frame": {
+        "x": 1176,
+        "y": 336,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 23",
+      "frame": {
+        "x": 1372,
+        "y": 336,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 24",
+      "frame": {
+        "x": 0,
+        "y": 504,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 25",
+      "frame": {
+        "x": 196,
+        "y": 504,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 26",
+      "frame": {
+        "x": 392,
+        "y": 504,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 27",
+      "frame": {
+        "x": 588,
+        "y": 504,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 28",
+      "frame": {
+        "x": 784,
+        "y": 504,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 29",
+      "frame": {
+        "x": 980,
+        "y": 504,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 30",
+      "frame": {
+        "x": 1176,
+        "y": 504,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 31",
+      "frame": {
+        "x": 1372,
+        "y": 504,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 32",
+      "frame": {
+        "x": 0,
+        "y": 672,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 33",
+      "frame": {
+        "x": 196,
+        "y": 672,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 34",
+      "frame": {
+        "x": 392,
+        "y": 672,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 35",
+      "frame": {
+        "x": 588,
+        "y": 672,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 36",
+      "frame": {
+        "x": 784,
+        "y": 672,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 37",
+      "frame": {
+        "x": 980,
+        "y": 672,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 38",
+      "frame": {
+        "x": 1176,
+        "y": 672,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 39",
+      "frame": {
+        "x": 1372,
+        "y": 672,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 40",
+      "frame": {
+        "x": 0,
+        "y": 840,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 41",
+      "frame": {
+        "x": 196,
+        "y": 840,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 42",
+      "frame": {
+        "x": 392,
+        "y": 840,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 43",
+      "frame": {
+        "x": 588,
+        "y": 840,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 44",
+      "frame": {
+        "x": 784,
+        "y": 840,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 45",
+      "frame": {
+        "x": 980,
+        "y": 840,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 46",
+      "frame": {
+        "x": 1176,
+        "y": 840,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 47",
+      "frame": {
+        "x": 1372,
+        "y": 840,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 48",
+      "frame": {
+        "x": 0,
+        "y": 1008,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 49",
+      "frame": {
+        "x": 196,
+        "y": 1008,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 50",
+      "frame": {
+        "x": 392,
+        "y": 1008,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 51",
+      "frame": {
+        "x": 588,
+        "y": 1008,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 52",
+      "frame": {
+        "x": 784,
+        "y": 1008,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 53",
+      "frame": {
+        "x": 980,
+        "y": 1008,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 54",
+      "frame": {
+        "x": 1176,
+        "y": 1008,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 55",
+      "frame": {
+        "x": 1372,
+        "y": 1008,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 56",
+      "frame": {
+        "x": 0,
+        "y": 1176,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 57",
+      "frame": {
+        "x": 196,
+        "y": 1176,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 58",
+      "frame": {
+        "x": 392,
+        "y": 1176,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 34
+    },
+    {
+      "filename": "tornado-v1-4fb9ee4f 59",
+      "frame": {
+        "x": 588,
+        "y": 1176,
+        "w": 196,
+        "h": 168
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 168
+      },
+      "duration": 33
+    }
+  ],
+  "meta": {
+    "app": "https://vfxsmith.com",
+    "version": "1",
+    "image": "tornado-v1-4fb9ee4f.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1568,
+      "h": 1344
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "tornado",
+        "from": 0,
+        "to": 59,
+        "direction": "forward"
+      }
+    ],
+    "pixelfx": {
+      "id": "nature/tornado",
+      "name": "Tornado",
+      "fps": 30,
+      "loop": true,
+      "frames": 60,
+      "frameSize": [
+        196,
+        168
+      ],
+      "pivot": [
+        98,
+        152
+      ],
+      "columns": 8,
+      "options": {
+        "palette": [
+          "#0c1430",
+          "#162c5c",
+          "#fafafa",
+          "#ffffff",
+          "#58b4ec",
+          "#9bdcff",
+          "#d8f4ff",
+          "#ffffff"
+        ],
+        "seed": 4
+      },
+      "playbackSpeed": 1,
+      "source": "https://github.com/patch-gg/pixelfx/blob/main/src/fx/nature/tornado.js",
+      "beatSeconds": []
+    }
+  }
+}

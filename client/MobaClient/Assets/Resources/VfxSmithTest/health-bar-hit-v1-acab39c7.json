@@ -1,0 +1,1400 @@
+{
+  "frames": [
+    {
+      "filename": "health-bar-hit-v1-acab39c7 0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 1",
+      "frame": {
+        "x": 160,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 2",
+      "frame": {
+        "x": 320,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 3",
+      "frame": {
+        "x": 480,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 4",
+      "frame": {
+        "x": 640,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 5",
+      "frame": {
+        "x": 0,
+        "y": 64,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 6",
+      "frame": {
+        "x": 160,
+        "y": 64,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 7",
+      "frame": {
+        "x": 320,
+        "y": 64,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 8",
+      "frame": {
+        "x": 480,
+        "y": 64,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 9",
+      "frame": {
+        "x": 640,
+        "y": 64,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 10",
+      "frame": {
+        "x": 0,
+        "y": 128,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 11",
+      "frame": {
+        "x": 160,
+        "y": 128,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 12",
+      "frame": {
+        "x": 320,
+        "y": 128,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 13",
+      "frame": {
+        "x": 480,
+        "y": 128,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 14",
+      "frame": {
+        "x": 640,
+        "y": 128,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 15",
+      "frame": {
+        "x": 0,
+        "y": 192,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 16",
+      "frame": {
+        "x": 160,
+        "y": 192,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 17",
+      "frame": {
+        "x": 320,
+        "y": 192,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 18",
+      "frame": {
+        "x": 480,
+        "y": 192,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 19",
+      "frame": {
+        "x": 640,
+        "y": 192,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 20",
+      "frame": {
+        "x": 0,
+        "y": 256,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 21",
+      "frame": {
+        "x": 160,
+        "y": 256,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 22",
+      "frame": {
+        "x": 320,
+        "y": 256,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 23",
+      "frame": {
+        "x": 480,
+        "y": 256,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 24",
+      "frame": {
+        "x": 640,
+        "y": 256,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 25",
+      "frame": {
+        "x": 0,
+        "y": 320,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 26",
+      "frame": {
+        "x": 160,
+        "y": 320,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 27",
+      "frame": {
+        "x": 320,
+        "y": 320,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 28",
+      "frame": {
+        "x": 480,
+        "y": 320,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 29",
+      "frame": {
+        "x": 640,
+        "y": 320,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 30",
+      "frame": {
+        "x": 0,
+        "y": 384,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 31",
+      "frame": {
+        "x": 160,
+        "y": 384,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 32",
+      "frame": {
+        "x": 320,
+        "y": 384,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 33",
+      "frame": {
+        "x": 480,
+        "y": 384,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 34",
+      "frame": {
+        "x": 640,
+        "y": 384,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 35",
+      "frame": {
+        "x": 0,
+        "y": 448,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 36",
+      "frame": {
+        "x": 160,
+        "y": 448,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 37",
+      "frame": {
+        "x": 320,
+        "y": 448,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 38",
+      "frame": {
+        "x": 480,
+        "y": 448,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 39",
+      "frame": {
+        "x": 640,
+        "y": 448,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 40",
+      "frame": {
+        "x": 0,
+        "y": 512,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 41",
+      "frame": {
+        "x": 160,
+        "y": 512,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 42",
+      "frame": {
+        "x": 320,
+        "y": 512,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 43",
+      "frame": {
+        "x": 480,
+        "y": 512,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 44",
+      "frame": {
+        "x": 640,
+        "y": 512,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 45",
+      "frame": {
+        "x": 0,
+        "y": 576,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 46",
+      "frame": {
+        "x": 160,
+        "y": 576,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 47",
+      "frame": {
+        "x": 320,
+        "y": 576,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 48",
+      "frame": {
+        "x": 480,
+        "y": 576,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 49",
+      "frame": {
+        "x": 640,
+        "y": 576,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 50",
+      "frame": {
+        "x": 0,
+        "y": 640,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 51",
+      "frame": {
+        "x": 160,
+        "y": 640,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 52",
+      "frame": {
+        "x": 320,
+        "y": 640,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 53",
+      "frame": {
+        "x": 480,
+        "y": 640,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 54",
+      "frame": {
+        "x": 640,
+        "y": 640,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 55",
+      "frame": {
+        "x": 0,
+        "y": 704,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 56",
+      "frame": {
+        "x": 160,
+        "y": 704,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 57",
+      "frame": {
+        "x": 320,
+        "y": 704,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 58",
+      "frame": {
+        "x": 480,
+        "y": 704,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 34
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 59",
+      "frame": {
+        "x": 640,
+        "y": 704,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    },
+    {
+      "filename": "health-bar-hit-v1-acab39c7 60",
+      "frame": {
+        "x": 0,
+        "y": 768,
+        "w": 160,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 64
+      },
+      "duration": 33
+    }
+  ],
+  "meta": {
+    "app": "https://vfxsmith.com",
+    "version": "1",
+    "image": "health-bar-hit-v1-acab39c7.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 800,
+      "h": 832
+    },
+    "scale": "1",
+    "frameTags": [
+      {
+        "name": "health-bar-hit",
+        "from": 0,
+        "to": 60,
+        "direction": "forward"
+      }
+    ],
+    "pixelfx": {
+      "id": "ui/health-bar-hit",
+      "name": "Health bar hit",
+      "fps": 30,
+      "loop": false,
+      "frames": 61,
+      "frameSize": [
+        160,
+        64
+      ],
+      "pivot": [
+        80,
+        30
+      ],
+      "columns": 5,
+      "options": {
+        "palette": [
+          "#1a0508",
+          "#4a0b12",
+          "#8c1420",
+          "#d42a2e",
+          "#ff5a4a",
+          "#ff9a86",
+          "#ffd8cc",
+          "#ffffff"
+        ],
+        "seed": 3
+      },
+      "playbackSpeed": 1,
+      "source": "https://github.com/patch-gg/pixelfx/blob/main/src/fx/ui/health-bar-hit.js",
+      "beatSeconds": [
+        0.067,
+        0.267
+      ]
+    }
+  }
+}

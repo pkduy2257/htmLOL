@@ -17,6 +17,7 @@ namespace Moba.Client.Editor
         public static void BuildDevelopment()
         {
             WebGLPerfPreset.ApplyDefaultWebGLPreset();
+            PixelPassSetup.EnsureFeature();
             // Dev Profile [WAVE-1D]: fast Gzip compression + DecompressionFallback so daily dev/Playwright loops stay fast.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.nameFilesAsHashes = false;
@@ -29,6 +30,7 @@ namespace Moba.Client.Editor
         public static void BuildRelease()
         {
             WebGLPerfPreset.ApplyDefaultWebGLPreset();
+            PixelPassSetup.EnsureFeature();
             // Release Profile [WAVE-1D]: Brotli (.br) + hashed immutable filenames + no JS decompression fallback.
             // Use DiskSize (non-LTO) so wasm-ld stays well within dev-machine RAM instead of hitting LLVM OOM during full LTO.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
