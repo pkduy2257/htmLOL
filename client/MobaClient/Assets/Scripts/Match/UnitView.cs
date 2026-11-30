@@ -1606,10 +1606,15 @@ namespace Moba.Client.Match
             }
         }
 
-        /// <summary>Toggles Yasuo's Gathering Storm (Q3 ready) 3D stylized swirling jade-white wind ribbons around the champion [STEP-06C].</summary>
+        /// <summary>Toggles Yasuo's Gathering Storm (Q3 ready) 3D stylized swirling pale-cyan wind ribbons around the champion's body [STEP-06C / PHASE-2].</summary>
         public void SetYasuoQ3Aura(bool active)
         {
+            bool wasActive = yasuoQ3AuraActive;
             yasuoQ3AuraActive = active;
+            if (Rig != null)
+            {
+                Rig.SetQ3ReadyState(active);
+            }
             if (!active)
             {
                 if (yasuoQ3AuraRoot != null) yasuoQ3AuraRoot.SetActive(false);
@@ -1627,13 +1632,23 @@ namespace Moba.Client.Match
                 mr.receiveShadows = false;
             }
             yasuoQ3AuraRoot.SetActive(true);
+            if (!wasActive)
+            {
+                Moba.Client.Audio.SoundBank.PlayYasuoQ3Ready(transform.position);
+                if (EffectsLayer.Current != null)
+                {
+                    EffectsLayer.Current.YasuoQ3ReadyDust(transform.position);
+                }
+            }
         }
 
         private void UpdateYasuoQ3Aura()
         {
             if (yasuoQ3AuraActive && yasuoQ3AuraRoot != null)
             {
-                yasuoQ3AuraRoot.transform.Rotate(0f, 390f * Time.deltaTime, 0f, Space.Self);
+                yasuoQ3AuraRoot.transform.Rotate(0f, 235f * Time.deltaTime, 0f, Space.Self);
+                float bob = Mathf.Sin(Time.time * 3.4f) * 0.055f;
+                yasuoQ3AuraRoot.transform.localPosition = new Vector3(0f, bob, 0f);
             }
         }
 
