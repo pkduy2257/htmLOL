@@ -1,0 +1,30 @@
+{
+  "_note": "Tâm ROI (pixel) theo độ phân giải chuẩn; đặt bằng mắt từ contact sheet có lưới. Sửa khi camera/ảnh gốc đổi.",
+  "build_canvas": [1280, 720],
+  "ref_canvas": [1024, 576],
+  "build": {
+    "leesin-1-q1": [660, 260],
+    "leesin-2-q2": [620, 260],
+    "leesin-3-e": [650, 270],
+    "yasuo-1-q1": [650, 275],
+    "yasuo-2-q2": [650, 260],
+    "yasuo-3-q3": [640, 270],
+    "yasuo-4-w": [790, 200],
+    "zed-1-w": [640, 270],
+    "zed-2-q": [640, 270],
+    "zed-3-e": [640, 285]
+  },
+  "ref": {
+    "01_yasuo/1b493ee3-24a1-4cea-82b6-8a27f307dd62.jpg": [640, 264],
+    "01_yasuo/38ae72bf-23ee-4f6b-8ae3-5ee7ca282ae6.jpg": [477, 130],
+    "01_yasuo/49f66df9-3e8a-4cd3-b7f1-0184e7fcc75b.jpg": [904, 312],
+    "01_yasuo/6323ce1b-3587-4bfb-a2d0-8ae0a7838572.jpg": [448, 288],
+    "01_yasuo/c23108bb-2c33-483b-b6d8-ce3f983ad667.jpg": [256, 144],
+    "02_leesin/04b814b8-5ae0-4740-b43c-fd72194835e5.jpg": [648, 288],
+    "02_leesin/48c6ce35-97a0-4961-ac98-1b94335129a2.jpg": [496, 216],
+    "02_leesin/c9df0b31-4627-477f-8c8d-3cb3010ffe9e.jpg": [440, 296],
+    "New folder/110a99a6-8a42-4656-bf36-5d4f61c2371e.jpg": [456, 136],
+    "New folder/65a9852f-690c-49bc-a212-b20fcf4b7568.jpg": [576, 296],
+    "New folder/a77eb9b0-b732-417e-95cc-eaec7b0f4f74.jpg": [413, 157]
+  }
+}
