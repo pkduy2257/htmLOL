@@ -1421,8 +1421,8 @@ namespace Moba.Client.Match
                     halfWidth = Mathf.Pow(Mathf.Clamp01(1f - (t - 0.45f) / 0.55f), 0.8f);
                 }
                 // Sori: mũi hếch lên theo Y và quét ngang theo X; cong dần về phía mũi (t^2, t^3)
-                float sweepX = 0.42f * t * t * t;
-                float riseY = 0.35f * t * t;
+                float sweepX = 0.85f * t * t * t;
+                float riseY = 0.55f * t * t;
                 float ridgeY = riseY + 0.08f * halfWidth;
                 float alpha = t < 0.1f ? Mathf.Lerp(0.3f, 1.0f, t / 0.1f) : Mathf.Lerp(1.0f, 0.85f, Mathf.Clamp01((t - 0.7f) / 0.3f));
 

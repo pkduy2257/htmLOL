@@ -4250,6 +4250,828 @@
           ]
         }
       ]
+    },
+    {
+      "id": "yasuo_w_windwall",
+      "champion": "Yasuo",
+      "skill": "W Wind Wall",
+      "looping": true,
+      "duration": 3.75,
+      "source": {
+        "riotSystem": "Moba_Override_yasuo_w_windwall",
+        "verifiedInBin": false,
+        "note": "Ghi đè: giảm độ đục màn, nới viền, tăng glow chân tường"
+      },
+      "emitters": [
+        {
+          "name": "wind_wall_fake_ground_glow",
+          "kind": "Particle",
+          "orientation": "GroundAligned",
+          "textureSlot": "shared_glow",
+          "meshId": "",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "Default",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 99.0,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.032,
+            0.0
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.15,
+          "erosion": 0.04,
+          "erosionSoftness": 0.14,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 6.4,
+              "y": 2.5,
+              "z": 1.0
+            },
+            {
+              "t": 1.0,
+              "x": 6.4,
+              "y": 2.5,
+              "z": 1.0
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.32,
+              "g": 0.74,
+              "b": 0.88,
+              "a": 0.62
+            },
+            {
+              "t": 1.0,
+              "r": 0.32,
+              "g": 0.74,
+              "b": 0.88,
+              "a": 0.62
+            }
+          ]
+        },
+        {
+          "name": "wind_wall_refraction_veil",
+          "kind": "Mesh3D",
+          "orientation": "Mesh3D",
+          "textureSlot": "yasuo_w_distort",
+          "meshId": "yasuo_windwall_main",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "MaskErosion",
+          "colorMode": "Tint",
+          "fresnelMode": true,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.55,
+            1.85
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 99.0,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.02,
+            0.0
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.4,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.0,
+          "erosion": 0.06,
+          "erosionSoftness": 0.2,
+          "vFadeEdge": 0.14,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 5.5,
+              "y": 3.1,
+              "z": 1.0
+            },
+            {
+              "t": 1.0,
+              "x": 5.5,
+              "y": 3.1,
+              "z": 1.0
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.55,
+              "g": 0.88,
+              "b": 0.96,
+              "a": 0.2
+            },
+            {
+              "t": 1.0,
+              "r": 0.55,
+              "g": 0.88,
+              "b": 0.96,
+              "a": 0.2
+            }
+          ]
+        },
+        {
+          "name": "wind_wall_curtain_main",
+          "kind": "Mesh3D",
+          "orientation": "Mesh3D",
+          "textureSlot": "yasuo_w_wall_main",
+          "meshId": "yasuo_windwall_main",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "MaskErosion",
+          "colorMode": "Tint",
+          "fresnelMode": true,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            1.15,
+            2.35
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 99.0,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.04,
+            0.03
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.4,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.52,
+          "erosion": 0.14,
+          "erosionSoftness": 0.11,
+          "vFadeEdge": 0.3,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 5.48,
+              "y": 3.08,
+              "z": 1.0
+            },
+            {
+              "t": 1.0,
+              "x": 5.48,
+              "y": 3.08,
+              "z": 1.0
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.32,
+              "g": 0.84,
+              "b": 0.94,
+              "a": 0.602
+            },
+            {
+              "t": 1.0,
+              "r": 0.3,
+              "g": 0.8,
+              "b": 0.92,
+              "a": 0.589
+            }
+          ]
+        },
+        {
+          "name": "wind_wall_base_indicator",
+          "kind": "Particle",
+          "orientation": "GroundAligned",
+          "textureSlot": "yasuo_w_indicator",
+          "meshId": "",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "MaskErosion",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 99.0,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.055,
+            0.0
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.4,
+          "erosion": 0.09,
+          "erosionSoftness": 0.08,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 5.75,
+              "y": 1.35,
+              "z": 1.0
+            },
+            {
+              "t": 1.0,
+              "x": 5.75,
+              "y": 1.35,
+              "z": 1.0
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.36,
+              "g": 0.86,
+              "b": 0.96,
+              "a": 0.96
+            },
+            {
+              "t": 1.0,
+              "r": 0.34,
+              "g": 0.84,
+              "b": 0.95,
+              "a": 0.96
+            }
+          ]
+        },
+        {
+          "name": "wind_wall_ground_crack",
+          "kind": "Particle",
+          "orientation": "GroundAligned",
+          "textureSlot": "yasuo_w_ground_crack",
+          "meshId": "",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "Default",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 99.0,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.03,
+            0.0
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.0,
+          "erosion": 0.04,
+          "erosionSoftness": 0.14,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 5.6,
+              "y": 1.45,
+              "z": 1.0
+            },
+            {
+              "t": 1.0,
+              "x": 5.6,
+              "y": 1.45,
+              "z": 1.0
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.27,
+              "g": 0.35,
+              "b": 0.45,
+              "a": 0.86
+            },
+            {
+              "t": 1.0,
+              "r": 0.27,
+              "g": 0.35,
+              "b": 0.45,
+              "a": 0.86
+            }
+          ]
+        },
+        {
+          "name": "wind_wall_wispy_4x4",
+          "kind": "Particle",
+          "orientation": "Billboard",
+          "textureSlot": "yasuo_w_wispy",
+          "meshId": "",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "Default",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            4,
+            4
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 22.0,
+          "burstCount": 5,
+          "lifetime": 0.66,
+          "spawnShape": "LineX",
+          "spawnExtents": [
+            2.6,
+            0.15,
+            0.25
+          ],
+          "localOffset": [
+            0.0,
+            0.45,
+            0.0
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            3.4,
+            0.0
+          ],
+          "velocityRandom": [
+            0.6,
+            0.7,
+            0.4
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            140.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.0,
+          "erosion": 0.04,
+          "erosionSoftness": 0.14,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 0.74,
+              "y": 0.74,
+              "z": 0.74
+            },
+            {
+              "t": 0.5,
+              "x": 1.36,
+              "y": 1.36,
+              "z": 1.36
+            },
+            {
+              "t": 1.0,
+              "x": 1.68,
+              "y": 1.68,
+              "z": 1.68
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.36,
+              "g": 0.82,
+              "b": 0.92,
+              "a": 0.0
+            },
+            {
+              "t": 0.25,
+              "r": 0.38,
+              "g": 0.84,
+              "b": 0.94,
+              "a": 0.76
+            },
+            {
+              "t": 1.0,
+              "r": 0.2,
+              "g": 0.56,
+              "b": 0.72,
+              "a": 0.0
+            }
+          ]
+        },
+        {
+          "name": "wind_wall_wind_smoke",
+          "kind": "Particle",
+          "orientation": "Billboard",
+          "textureSlot": "yasuo_w_dash_smoke",
+          "meshId": "",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "Default",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            2,
+            2
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 16.0,
+          "burstCount": 4,
+          "lifetime": 0.6,
+          "spawnShape": "LineX",
+          "spawnExtents": [
+            2.5,
+            0.1,
+            0.22
+          ],
+          "localOffset": [
+            0.0,
+            0.18,
+            0.0
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            2.2,
+            0.0
+          ],
+          "velocityRandom": [
+            0.5,
+            0.4,
+            0.4
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.0,
+          "erosion": 0.04,
+          "erosionSoftness": 0.14,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 0.6,
+              "y": 0.6,
+              "z": 0.6
+            },
+            {
+              "t": 0.5,
+              "x": 1.18,
+              "y": 1.18,
+              "z": 1.18
+            },
+            {
+              "t": 1.0,
+              "x": 1.5,
+              "y": 1.5,
+              "z": 1.5
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.55,
+              "g": 0.68,
+              "b": 0.78,
+              "a": 0.52
+            },
+            {
+              "t": 1.0,
+              "r": 0.27,
+              "g": 0.35,
+              "b": 0.45,
+              "a": 0.0
+            }
+          ]
+        },
+        {
+          "name": "wind_wall_ground_spark",
+          "kind": "Particle",
+          "orientation": "DirectionAligned",
+          "textureSlot": "yasuo_w_crack_spark",
+          "meshId": "",
+          "blendMode": "Additive",
+          "shaderMode": "Default",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 26.0,
+          "burstCount": 8,
+          "lifetime": 0.5,
+          "spawnShape": "LineX",
+          "spawnExtents": [
+            2.65,
+            0.12,
+            0.28
+          ],
+          "localOffset": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            4.2,
+            0.0
+          ],
+          "velocityRandom": [
+            1.0,
+            1.3,
+            0.8
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.28,
+          "erosion": 0.04,
+          "erosionSoftness": 0.14,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 0.18,
+              "y": 0.58,
+              "z": 1.0
+            },
+            {
+              "t": 0.5,
+              "x": 0.14,
+              "y": 0.46,
+              "z": 1.0
+            },
+            {
+              "t": 1.0,
+              "x": 0.04,
+              "y": 0.16,
+              "z": 1.0
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.86,
+              "g": 0.92,
+              "b": 0.96,
+              "a": 0.88
+            },
+            {
+              "t": 0.5,
+              "r": 0.48,
+              "g": 0.68,
+              "b": 0.8,
+              "a": 0.74
+            },
+            {
+              "t": 1.0,
+              "r": 0.27,
+              "g": 0.35,
+              "b": 0.45,
+              "a": 0.0
+            }
+          ]
+        }
+      ]
     }
   ]
 }
