@@ -183,9 +183,16 @@ Shader "Moba/VfxStylized"
 
             half4 SamplePrimaryAtlas(float2 uv, float t, out half4 noiseTex)
             {
-                float2 localNoise = frac(uv * _NoiseScroll.xy + t * _NoiseScroll.zw);
-                float2 atlasUvNoise = _NoiseRect.zw + localNoise * _NoiseRect.xy;
-                noiseTex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, atlasUvNoise);
+                if (_DistortStrength > 0.001h || _NoiseStrength > 0.001h)
+                {
+                    float2 localNoise = frac(uv * _NoiseScroll.xy + t * _NoiseScroll.zw);
+                    float2 atlasUvNoise = _NoiseRect.zw + localNoise * _NoiseRect.xy;
+                    noiseTex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, atlasUvNoise);
+                }
+                else
+                {
+                    noiseTex = half4(0.5h, 0.5h, 0.5h, 1.0h);
+                }
 
                 float2 uvWarp = (noiseTex.rg * 2.0 - 1.0) * _DistortStrength;
                 float2 rawPrimary = (uv + uvWarp) * _ScrollParams.xy + t * _ScrollParams.zw;
@@ -211,7 +218,6 @@ Shader "Moba/VfxStylized"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                half softFade = ComputeSoftDepthFade(input.positionCS, input.eyeZ);
                 float t = _Time.y;
 
                 // =========================================================================
@@ -225,7 +231,9 @@ Shader "Moba/VfxStylized"
                         half4 texDirect = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                         half shapeD = max(texDirect.a, dot(texDirect.rgb, half3(0.299h, 0.587h, 0.114h))) * input.color.a;
                         half maskD = smoothstep(_Erosion, _Erosion + max(_ErosionSoftness, 0.08h), shapeD);
-                        half alphaD = saturate(maskD * _Alpha) * softFade;
+                        half preAlphaD = saturate(maskD * _Alpha);
+                        clip(preAlphaD - 0.010h);
+                        half alphaD = preAlphaD * ComputeSoftDepthFade(input.positionCS, input.eyeZ);
                         clip(alphaD - 0.010h);
                         float2 screenUvD = GetNormalizedScreenSpaceUV(input.positionCS);
                         float2 refractD = (texDirect.rg * 2.0 - 1.0) * (float)_RefractionStrength * (float)alphaD;
@@ -242,7 +250,9 @@ Shader "Moba/VfxStylized"
                         ? (smoothstep(0.0h, _VFadeEdge, (half)input.uv.y) * smoothstep(1.0h, 1.0h - _VFadeEdge, (half)input.uv.y))
                         : 1.0h;
 
-                    half finalAlpha = saturate(mask * vFade * _Alpha) * softFade;
+                    half preAlpha = saturate(mask * vFade * _Alpha);
+                    clip(preAlpha - 0.010h);
+                    half finalAlpha = preAlpha * ComputeSoftDepthFade(input.positionCS, input.eyeZ);
                     clip(finalAlpha - 0.010h);
 
                     float2 screenUV = GetNormalizedScreenSpaceUV(input.positionCS);
@@ -266,10 +276,12 @@ Shader "Moba/VfxStylized"
                         half maskVal = max(lumaD, texDirect.a * 0.85h) * texDirect.a;
                         half lifeThreshold = saturate(_Erosion + (1.0h - input.color.a) * 0.35h);
                         half eroded = smoothstep(lifeThreshold, lifeThreshold + max(_ErosionSoftness, 0.05h), maskVal);
+                        half preAlphaDirect = saturate(eroded * input.color.a * _Alpha);
+                        clip(preAlphaDirect - 0.010h);
+                        half alphaDirect = preAlphaDirect * ComputeSoftDepthFade(input.positionCS, input.eyeZ);
+                        clip(alphaDirect - 0.010h);
                         half edgeRim = smoothstep(0.02h, 0.34h, eroded) * (1.0h - smoothstep(0.40h, 0.86h, eroded));
                         half coreBand = smoothstep(0.58h, 0.94h, eroded);
-                        half alphaDirect = saturate(eroded * input.color.a * _Alpha) * softFade;
-                        clip(alphaDirect - 0.010h);
                         half3 baseTint = _CoreColor.rgb * input.color.rgb;
                         half3 rimLift = lerp(baseTint, half3(0.90h, 0.94h, 0.96h), 0.44h) * (edgeRim * 0.80h + coreBand * 0.34h);
                         half3 rgbDirect = SoftToneClamp((baseTint + rimLift) * (_Intensity * min(_HdrBoost, 1.85h)));
@@ -299,19 +311,25 @@ Shader "Moba/VfxStylized"
                     half lifeThreshold = saturate(_Erosion + (1.0h - input.color.a) * 0.42h);
                     half erodedMask = smoothstep(lifeThreshold, lifeThreshold + max(_ErosionSoftness, 0.05h), rawMask * erosionNoise);
 
-                    half ndotv = abs(dot(normalize(input.normalWS), normalize(input.viewDirWS)));
-                    half fresnelRaw = pow(saturate(1.0h - ndotv), _FresnelPower);
-                    half fresnel = fresnelRaw * _FresnelStrength * smoothstep(0.02h, 0.24h, erodedMask);
-                    half edgeRim = smoothstep(0.02h, 0.34h, erodedMask) * (1.0h - smoothstep(0.38h, 0.84h, erodedMask));
+                    half fresnelRaw = 0.0h;
+                    half fresnel = 0.0h;
+                    if (_FresnelStrength > 0.001h || _CenterAlphaScale < 0.999h)
+                    {
+                        half ndotv = abs(dot(normalize(input.normalWS), normalize(input.viewDirWS)));
+                        fresnelRaw = pow(saturate(1.0h - ndotv), _FresnelPower);
+                        fresnel = fresnelRaw * _FresnelStrength * smoothstep(0.02h, 0.24h, erodedMask);
+                    }
                     half coreBand = smoothstep(0.58h, 0.94h, erodedMask);
-
                     half bodyAlpha = erodedMask * lerp(_CenterAlphaScale, 1.0h, saturate(fresnelRaw * 1.35h + coreBand * 0.65h));
-                    half finalAlpha = saturate((bodyAlpha + fresnel * 0.55h) * vFade * input.color.a * _Alpha) * softFade;
+                    half preAlpha = saturate((bodyAlpha + fresnel * 0.55h) * vFade * input.color.a * _Alpha);
+                    clip(preAlpha - 0.010h);
+                    half finalAlpha = preAlpha * ComputeSoftDepthFade(input.positionCS, input.eyeZ);
                     clip(finalAlpha - 0.010h);
 
+                    half edgeRim = smoothstep(0.02h, 0.34h, erodedMask) * (1.0h - smoothstep(0.38h, 0.84h, erodedMask));
                     half3 baseRgb = _CoreColor.rgb * input.color.rgb;
-                    half3 edgeRgb = _FresnelColor.rgb * (edgeRim * 0.82h + fresnel * 0.95h);
-                    half3 coreRgb = lerp(baseRgb, half3(0.94h, 0.96h, 0.98h), 0.42h) * (coreBand * 0.35h);
+                    half3 edgeRgb = _FresnelColor.rgb * (edgeRim * 0.86h + fresnel * 0.92h);
+                    half3 coreRgb = lerp(baseRgb, half3(0.62h, 0.93h, 0.98h), 0.26h) * (coreBand * 0.30h);
                     half3 tintRgb = SoftToneClamp((baseRgb + edgeRgb + coreRgb) * (_Intensity * min(_HdrBoost, 1.85h)));
                     return half4(tintRgb, finalAlpha);
                 }
@@ -326,8 +344,10 @@ Shader "Moba/VfxStylized"
                     {
                         half4 texDirect = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                         half maskInk = smoothstep(_Erosion, _Erosion + max(_ErosionSoftness, 0.10h), texDirect.a);
-                        half denseAlpha = saturate(pow(max(maskInk, 0.0001h), 0.50h) * 1.85h);
-                        half alphaDirect = saturate(denseAlpha * input.color.a * _Alpha) * softFade;
+                        half denseAlpha = saturate(sqrt(max(maskInk, 0.0001h)) * 1.85h);
+                        half preAlphaDirect = saturate(denseAlpha * input.color.a * _Alpha);
+                        clip(preAlphaDirect - 0.010h);
+                        half alphaDirect = preAlphaDirect * ComputeSoftDepthFade(input.positionCS, input.eyeZ);
                         clip(alphaDirect - 0.010h);
                         half coreInk = smoothstep(0.32h, 0.72h, maskInk);
                         half rimBand = smoothstep(0.03h, 0.34h, maskInk) * (1.0h - coreInk);
@@ -347,14 +367,20 @@ Shader "Moba/VfxStylized"
 
                     half erosionNoise = lerp(1.0h, saturate(noiseTex.b * 1.24h + 0.12h), _NoiseStrength);
                     half alphaMask = smoothstep(_Erosion, _Erosion + max(_ErosionSoftness, 0.09h), shape * erosionNoise);
-                    half denseAlpha = saturate(pow(max(alphaMask, 0.0001h), 0.50h) * 1.88h);
-                    half finalAlpha = saturate(denseAlpha * _Alpha) * softFade;
+                    half denseAlpha = saturate(sqrt(max(alphaMask, 0.0001h)) * 1.88h);
+                    half preAlpha = saturate(denseAlpha * _Alpha);
+                    clip(preAlpha - 0.010h);
+                    half finalAlpha = preAlpha * ComputeSoftDepthFade(input.positionCS, input.eyeZ);
                     clip(finalAlpha - 0.010h);
 
                     half coreInk = smoothstep(0.34h, 0.74h, alphaMask);
                     half rimBand = smoothstep(0.04h, 0.36h, alphaMask) * (1.0h - coreInk);
-                    half ndotv = abs(dot(normalize(input.normalWS), normalize(input.viewDirWS)));
-                    half fresnel = pow(saturate(1.0h - ndotv), _FresnelPower) * _FresnelStrength * (1.0h - coreInk * 0.45h);
+                    half fresnel = 0.0h;
+                    if (_FresnelStrength > 0.001h)
+                    {
+                        half ndotv = abs(dot(normalize(input.normalWS), normalize(input.viewDirWS)));
+                        fresnel = pow(saturate(1.0h - ndotv), _FresnelPower) * _FresnelStrength * (1.0h - coreInk * 0.45h);
+                    }
                     half3 rimCol = lerp(half3(0.58h, 0.06h, 0.08h), _FresnelColor.rgb * 0.72h, 0.35h);
                     half3 inkRgb = half3(0.015h, 0.010h, 0.022h) * coreInk + rimCol * (rimBand * 1.15h + fresnel * 0.75h);
                     return half4(SoftToneClamp(inkRgb), finalAlpha);
@@ -368,7 +394,9 @@ Shader "Moba/VfxStylized"
                     if (_VertexUvMode > 0.5h)
                     {
                         half4 texDirect = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
-                        half alphaDirect = saturate(texDirect.a * input.color.a * _Alpha) * softFade;
+                        half preAlphaDirect = saturate(texDirect.a * input.color.a * _Alpha);
+                        clip(preAlphaDirect - 0.010h);
+                        half alphaDirect = preAlphaDirect * ComputeSoftDepthFade(input.positionCS, input.eyeZ);
                         clip(alphaDirect - 0.010h);
                         half3 rgbDirect = SoftToneClamp(texDirect.rgb * input.color.rgb * (_Intensity * min(_HdrBoost, 1.75h)));
                         return half4(rgbDirect, alphaDirect);
@@ -387,20 +415,25 @@ Shader "Moba/VfxStylized"
                         : 1.0h;
 
                     half luma = dot(texSample.rgb, half3(0.299h, 0.587h, 0.114h));
-                    half3 shadowToMid = lerp(_ShadowColor.rgb, _MidColor.rgb, smoothstep(0.08h, 0.60h, luma));
-                    half3 rampRgb = lerp(shadowToMid, _CoreColor.rgb, smoothstep(0.55h, 0.92h, luma));
-                    half3 fullRgb = texSample.rgb * _CoreColor.rgb;
-                    half3 baseRgb = lerp(rampRgb, fullRgb, step(0.5h, _ColorMode));
-
-                    half ndotv = abs(dot(normalize(input.normalWS), normalize(input.viewDirWS)));
-                    half fresnelRaw = pow(saturate(1.0h - ndotv), _FresnelPower);
-                    half fresnelGate = lerp(1.0h, smoothstep(0.02h, 0.24h, alphaMask), step(0.5h, _CenterAlphaScale));
-                    half fresnel = fresnelRaw * _FresnelStrength * fresnelGate;
+                    half fresnelRaw = 0.0h;
+                    half fresnel = 0.0h;
+                    if (_FresnelStrength > 0.001h || _CenterAlphaScale < 0.999h)
+                    {
+                        half ndotv = abs(dot(normalize(input.normalWS), normalize(input.viewDirWS)));
+                        fresnelRaw = pow(saturate(1.0h - ndotv), _FresnelPower);
+                        half fresnelGate = lerp(1.0h, smoothstep(0.02h, 0.24h, alphaMask), step(0.5h, _CenterAlphaScale));
+                        fresnel = fresnelRaw * _FresnelStrength * fresnelGate;
+                    }
 
                     half bodyOpacity = alphaMask * vFade * lerp(_CenterAlphaScale, 1.0h, saturate(fresnelRaw * 1.35h + luma * 0.65h));
-                    half finalAlpha = saturate((bodyOpacity + fresnel * 0.62h * input.color.a) * _Alpha) * softFade;
+                    half preAlpha = saturate((bodyOpacity + fresnel * 0.62h * input.color.a) * _Alpha);
+                    clip(preAlpha - 0.010h);
+                    half finalAlpha = preAlpha * ComputeSoftDepthFade(input.positionCS, input.eyeZ);
                     clip(finalAlpha - 0.010h);
 
+                    half3 baseRgb = _ColorMode >= 0.5h
+                        ? (texSample.rgb * _CoreColor.rgb)
+                        : lerp(lerp(_ShadowColor.rgb, _MidColor.rgb, smoothstep(0.08h, 0.60h, luma)), _CoreColor.rgb, smoothstep(0.55h, 0.92h, luma));
                     half3 finalRgb = SoftToneClamp((baseRgb * input.color.rgb + _FresnelColor.rgb * fresnel) * (_Intensity * min(_HdrBoost, 1.75h)));
                     return half4(finalRgb, finalAlpha);
                 }
