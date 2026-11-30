@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets;
 using Microsoft.AspNetCore.StaticFiles;
 using Moba.Server.Accounts;
@@ -16,6 +17,12 @@ builder.Services.AddCorsConfig(builder.Configuration);
 
 var app = builder.Build();
 
+// Trust X-Forwarded-Proto / X-Forwarded-For from TLS-terminating reverse proxies (e.g., Cloudflare Tunnel)
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
+
 // Tạo mã mời bằng dòng lệnh rồi thoát: Moba.Server --create-invites 5
 int inviteCount = InviteCommand.ReadCount(args);
 if (inviteCount > 0)
@@ -26,11 +33,35 @@ if (inviteCount > 0)
 
 app.UseExceptionHandler();
 
-// Ensure every non-WebSocket HTTP response (including 401/404 status pages & REST APIs)
-// carries an explicit Content-Length header so Unity WebGL UnityCache logs ZERO warnings.
+// Baseline security headers on all HTTP responses
 app.Use(async (context, next) =>
 {
-    if (context.WebSockets.IsWebSocketRequest
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    await next();
+});
+
+// Ensure every non-WebSocket API HTTP response (including 401/404 status pages & REST APIs)
+// carries an explicit Content-Length header so Unity WebGL UnityCache logs ZERO warnings.
+// Skip buffering large static WebGL build assets so StaticFileMiddleware streams them directly with Content-Length.
+app.Use(async (context, next) =>
+{
+    string reqPath = context.Request.Path.Value ?? string.Empty;
+    bool isStaticAsset = reqPath == "/"
+        || reqPath.StartsWith("/Build/", StringComparison.OrdinalIgnoreCase)
+        || reqPath.StartsWith("/TemplateData/", StringComparison.OrdinalIgnoreCase)
+        || reqPath.StartsWith("/StreamingAssets/", StringComparison.OrdinalIgnoreCase)
+        || reqPath.EndsWith(".br", StringComparison.OrdinalIgnoreCase)
+        || reqPath.EndsWith(".gz", StringComparison.OrdinalIgnoreCase)
+        || reqPath.EndsWith(".wasm", StringComparison.OrdinalIgnoreCase)
+        || reqPath.EndsWith(".data", StringComparison.OrdinalIgnoreCase)
+        || reqPath.EndsWith(".js", StringComparison.OrdinalIgnoreCase)
+        || reqPath.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
+        || reqPath.EndsWith(".ico", StringComparison.OrdinalIgnoreCase);
+
+    if (isStaticAsset
+        || context.WebSockets.IsWebSocketRequest
         || HttpMethods.IsOptions(context.Request.Method)
         || HttpMethods.IsHead(context.Request.Method))
     {
@@ -80,7 +111,10 @@ app.UseStatusCodePages();
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
-    app.UseHttpsRedirection();
+    if (string.Equals(builder.Configuration["HttpsRedirection:Enabled"], "true", StringComparison.OrdinalIgnoreCase))
+    {
+        app.UseHttpsRedirection();
+    }
 }
 
 // WAVE 1D: Serve pre-compressed Unity WebGL assets (.br / .gz / .wasm / .data / .bytes) with proper
@@ -110,6 +144,8 @@ app.UseStaticFiles(new StaticFileOptions
                 ctx.Context.Response.ContentType = "application/wasm";
             else if (path.EndsWith(".js.br", StringComparison.OrdinalIgnoreCase))
                 ctx.Context.Response.ContentType = "application/javascript";
+            else if (path.EndsWith(".json.br", StringComparison.OrdinalIgnoreCase))
+                ctx.Context.Response.ContentType = "application/json";
             else if (path.EndsWith(".data.br", StringComparison.OrdinalIgnoreCase))
                 ctx.Context.Response.ContentType = "application/octet-stream";
             headers.CacheControl = "public, max-age=31536000, immutable";
@@ -122,6 +158,8 @@ app.UseStaticFiles(new StaticFileOptions
                 ctx.Context.Response.ContentType = "application/wasm";
             else if (path.EndsWith(".js.gz", StringComparison.OrdinalIgnoreCase))
                 ctx.Context.Response.ContentType = "application/javascript";
+            else if (path.EndsWith(".json.gz", StringComparison.OrdinalIgnoreCase))
+                ctx.Context.Response.ContentType = "application/json";
             else if (path.EndsWith(".data.gz", StringComparison.OrdinalIgnoreCase))
                 ctx.Context.Response.ContentType = "application/octet-stream";
             headers.CacheControl = "public, max-age=31536000, immutable";

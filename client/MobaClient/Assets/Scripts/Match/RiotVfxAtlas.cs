@@ -91,7 +91,8 @@ namespace Moba.Client.Match
         ShadowBodyWisp = 13,
         StarburstCross = 14,
         TrailRibbon = 15,
-        CameraQuad = 16
+        CameraQuad = 16,
+        KatanaBladeSori = 17
     }
 
     /// <summary>
@@ -333,6 +334,10 @@ namespace Moba.Client.Match
                         {
                             tris[ii] = br.ReadUInt16();
                         }
+                        if (meshId == "yasuo_q1_spear_cone")
+                        {
+                            BendKatanaSori(verts);
+                        }
                         Mesh mesh = new Mesh { name = "RiotScb_" + meshId };
                         mesh.vertices = verts;
                         mesh.uv = uvs;
@@ -401,6 +406,14 @@ namespace Moba.Client.Match
             {
                 return GetMesh(RiotVfxMeshKind.Ring360Slash);
             }
+            if (string.Equals(meshId, "yasuo_q1_spear_cone", StringComparison.OrdinalIgnoreCase))
+            {
+                return GetMesh(RiotVfxMeshKind.SpearThrustCone);
+            }
+            if (string.Equals(meshId, "yasuo_q1_blade_sori", StringComparison.OrdinalIgnoreCase))
+            {
+                return GetMesh(RiotVfxMeshKind.KatanaBladeSori);
+            }
             Mesh m;
             if (!string.IsNullOrEmpty(meshId) && riotMeshes.TryGetValue(meshId, out m) && m != null)
             {
@@ -419,6 +432,41 @@ namespace Moba.Client.Match
             mat = CreatePresetMaterial(preset);
             presetMaterials[preset] = mat;
             return mat;
+        }
+
+        /// <summary>
+        /// Độ cong sori của katana: mũi kiếm cong nhẹ về một bên theo đường parabol dọc theo chiều dài thân (đầu gốc đứng yên, mũi lệch tối đa
+        /// khoảng 9% chiều dài). Trục dài là trục có độ trải lớn nhất; trục lệch là trục ngang còn lại.
+        /// </summary>
+        private static void BendKatanaSori(Vector3[] verts)
+        {
+            if (verts == null || verts.Length == 0)
+            {
+                return;
+            }
+            Vector3 min = verts[0];
+            Vector3 max = verts[0];
+            for (int i = 1; i < verts.Length; i++)
+            {
+                min = Vector3.Min(min, verts[i]);
+                max = Vector3.Max(max, verts[i]);
+            }
+            Vector3 extent = max - min;
+            int lengthAxis = 2;
+            int bendAxis = 0;
+            if (extent.x > extent.z)
+            {
+                lengthAxis = 0;
+                bendAxis = 2;
+            }
+            float length = Mathf.Max(extent[lengthAxis], 0.0001f);
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float t = Mathf.Clamp01((verts[i][lengthAxis] - min[lengthAxis]) / length);
+                Vector3 v = verts[i];
+                v[bendAxis] += 0.09f * length * t * t;
+                verts[i] = v;
+            }
         }
 
         public static Mesh GetMesh(RiotVfxMeshKind kind)
@@ -664,10 +712,11 @@ namespace Moba.Client.Match
 
                 case RiotVfxPreset.YasuoQ3AuraRibbon:
                     BindSlot(mat, "yasuo_eq_ring", false, true);
-                    SetRamp(mat, new Color(0.24f, 0.42f, 0.48f, 1f), new Color(0.72f, 0.88f, 0.94f, 1f), new Color(0.96f, 0.99f, 1f, 1f), new Color(0.78f, 0.92f, 0.96f, 1f));
-                    mat.SetVector(ScrollParamsId, new Vector4(1.0f, 1.0f, 1.1f, 0f));
+                    SetRamp(mat, new Color(0.32f, 0.66f, 0.78f, 1f), new Color(0.76f, 0.94f, 0.99f, 1f), new Color(0.95f, 0.99f, 1f, 1f), new Color(0.78f, 0.94f, 0.99f, 1f));
+                    mat.SetVector(ScrollParamsId, new Vector4(1.0f, 1.0f, 0.95f, 0f));
                     mat.SetFloat(UseScrollWrapId, 1f);
-                    mat.SetFloat(AlphaId, 0.64f);
+                    mat.SetFloat(AlphaId, 0.48f);
+                    mat.SetFloat(IntensityId, 1.12f);
                     break;
 
                 case RiotVfxPreset.YasuoRSlash:
@@ -1075,6 +1124,7 @@ namespace Moba.Client.Match
                 // Strip-UV 360 ring so authentic Riot strip slash textures (zed_e_slash, Yasuo_wind_blow_01) wrap razor-cleanly!
                 case RiotVfxMeshKind.Ring360Slash: return BuildRing360StripMesh(32, 0.52f, 1.0f, 0.10f);
                 case RiotVfxMeshKind.SpearThrustCone: return BuildSpearThrustConeMesh(10, 1.0f, 0.22f);
+                case RiotVfxMeshKind.KatanaBladeSori: return BuildKatanaBladeSoriMesh();
                 case RiotVfxMeshKind.GroundDecalDisc: return BuildGroundDiscMesh(20);
                 case RiotVfxMeshKind.EnergyShieldDome: return BuildDomeMesh(16, 8);
                 case RiotVfxMeshKind.DeathMarkX: return BuildDeathMarkXMesh();
@@ -1287,34 +1337,51 @@ namespace Moba.Client.Match
             return mesh;
         }
 
-        /// <summary>Strip-UV 360-degree razor slash ring (U wraps circumference 0..1, V runs inner->outer) for authentic Riot slash strips (zed_e_slash, Yasuo_wind_blow_01).</summary>
+        /// <summary>Dual-tier 360-degree 3D razor slash ring (U wraps circumference 0..3, V runs inner->outer) for Zed E Shadow Slash.</summary>
         private static Mesh BuildRing360StripMesh(int segs, float innerR, float outerR, float outerLift)
         {
-            Vector3[] verts = new Vector3[(segs + 1) * 2];
-            Vector2[] uvs = new Vector2[(segs + 1) * 2];
-            Color[] cols = new Color[(segs + 1) * 2];
-            int[] tris = new int[segs * 6];
+            // Tier 0: primary wide 360 horizontal razor disc; Tier 1: elevated counter-angled slash ribbon for 3D depth
+            int vertsPerTier = (segs + 1) * 2;
+            int trisPerTier = segs * 6;
+            Vector3[] verts = new Vector3[vertsPerTier * 2];
+            Vector2[] uvs = new Vector2[vertsPerTier * 2];
+            Color[] cols = new Color[vertsPerTier * 2];
+            int[] tris = new int[trisPerTier * 2];
 
-            for (int i = 0; i <= segs; i++)
+            float inner0 = Mathf.Min(innerR, 0.36f);
+            float lift0 = Mathf.Max(outerLift, 0.22f);
+            for (int tier = 0; tier < 2; tier++)
             {
-                float f = i / (float)segs;
-                float a = f * Mathf.PI * 2f;
-                float c = Mathf.Cos(a);
-                float s = Mathf.Sin(a);
-                verts[i * 2 + 0] = new Vector3(c * innerR, 0f, s * innerR);
-                verts[i * 2 + 1] = new Vector3(c * outerR, outerLift, s * outerR);
-                uvs[i * 2 + 0] = new Vector2(f, 0f);
-                uvs[i * 2 + 1] = new Vector2(f, 1f);
-                cols[i * 2 + 0] = new Color(1f, 1f, 1f, 0.35f);
-                cols[i * 2 + 1] = new Color(1f, 1f, 1f, 1.0f);
-            }
+                int vOff = tier * vertsPerTier;
+                int tOff = tier * trisPerTier;
+                float rIn = tier == 0 ? inner0 : inner0 + 0.14f;
+                float rOut = tier == 0 ? outerR : outerR * 0.94f;
+                float yIn = tier == 0 ? 0.0f : 0.22f;
+                float yOut = tier == 0 ? lift0 : 0.44f;
+                float uvRepeat = tier == 0 ? 3.0f : 2.0f;
 
-            for (int i = 0; i < segs; i++)
-            {
-                int b = i * 2;
-                int t = i * 6;
-                tris[t + 0] = b; tris[t + 1] = b + 2; tris[t + 2] = b + 1;
-                tris[t + 3] = b + 1; tris[t + 4] = b + 2; tris[t + 5] = b + 3;
+                for (int i = 0; i <= segs; i++)
+                {
+                    float f = i / (float)segs;
+                    float a = f * Mathf.PI * 2f;
+                    float c = Mathf.Cos(a);
+                    float s = Mathf.Sin(a);
+                    float wave = tier == 1 ? Mathf.Sin(a * 2f) * 0.12f : 0f;
+                    verts[vOff + i * 2 + 0] = new Vector3(c * rIn, yIn + wave * 0.5f, s * rIn);
+                    verts[vOff + i * 2 + 1] = new Vector3(c * rOut, yOut + wave, s * rOut);
+                    uvs[vOff + i * 2 + 0] = new Vector2(f * uvRepeat, 0.10f);
+                    uvs[vOff + i * 2 + 1] = new Vector2(f * uvRepeat, 0.90f);
+                    cols[vOff + i * 2 + 0] = new Color(1f, 1f, 1f, 0.55f);
+                    cols[vOff + i * 2 + 1] = new Color(1f, 1f, 1f, 1.0f);
+                }
+
+                for (int i = 0; i < segs; i++)
+                {
+                    int b = vOff + i * 2;
+                    int t = tOff + i * 6;
+                    tris[t + 0] = b; tris[t + 1] = b + 2; tris[t + 2] = b + 1;
+                    tris[t + 3] = b + 1; tris[t + 4] = b + 2; tris[t + 5] = b + 3;
+                }
             }
 
             Mesh mesh = new Mesh { name = "VfxRing360Strip" };
@@ -1327,18 +1394,95 @@ namespace Moba.Client.Match
             return mesh;
         }
 
+        /// <summary>
+        /// Lưỡi katana dẹt dài 1 đơn vị dọc +Z, rộng ±1 theo X, có sori: thân cong ngang về một phía và mũi hếch lên.
+        /// Dựng thành mesh thật để lớp lưỡi chính đang hiển thị (không phải nón mũi thương) mang độ cong mà quad phẳng không thể có.
+        /// UV theo quy ước nón mũi thương: u chạy dọc lưỡi, v chạy ngang lưỡi.
+        /// </summary>
+        private static Mesh BuildKatanaBladeSoriMesh()
+        {
+            const int segs = 16;
+            Vector3[] verts = new Vector3[(segs + 1) * 3];
+            Vector2[] uvs = new Vector2[(segs + 1) * 3];
+            Color[] cols = new Color[(segs + 1) * 3];
+            int[] tris = new int[segs * 12];
+
+            for (int s = 0; s <= segs; s++)
+            {
+                float t = s / (float)segs;
+                // Chuôi hẹp, thân giữa dày nhất quanh t = 0.45, rồi thuôn nhọn về mũi
+                float halfWidth;
+                if (t < 0.45f)
+                {
+                    halfWidth = Mathf.Lerp(0.18f, 1.0f, Mathf.SmoothStep(0f, 1f, t / 0.45f));
+                }
+                else
+                {
+                    halfWidth = Mathf.Pow(Mathf.Clamp01(1f - (t - 0.45f) / 0.55f), 0.8f);
+                }
+                // Sori: mũi hếch lên theo Y và quét ngang theo X; cong dần về phía mũi (t^2, t^3)
+                float sweepX = 0.42f * t * t * t;
+                float riseY = 0.35f * t * t;
+                float ridgeY = riseY + 0.08f * halfWidth;
+                float alpha = t < 0.1f ? Mathf.Lerp(0.3f, 1.0f, t / 0.1f) : Mathf.Lerp(1.0f, 0.85f, Mathf.Clamp01((t - 0.7f) / 0.3f));
+
+                int i0 = s * 3;
+                verts[i0 + 0] = new Vector3(sweepX - halfWidth, riseY, t);
+                verts[i0 + 1] = new Vector3(sweepX, ridgeY, t);
+                verts[i0 + 2] = new Vector3(sweepX + halfWidth, riseY, t);
+                uvs[i0 + 0] = new Vector2(t, 0.02f);
+                uvs[i0 + 1] = new Vector2(t, 0.5f);
+                uvs[i0 + 2] = new Vector2(t, 0.98f);
+                Color c = new Color(1f, 1f, 1f, alpha);
+                cols[i0 + 0] = c;
+                cols[i0 + 1] = c;
+                cols[i0 + 2] = c;
+            }
+
+            int ti = 0;
+            for (int s = 0; s < segs; s++)
+            {
+                int a = s * 3;
+                int b = (s + 1) * 3;
+                tris[ti++] = a; tris[ti++] = b; tris[ti++] = a + 1;
+                tris[ti++] = a + 1; tris[ti++] = b; tris[ti++] = b + 1;
+                tris[ti++] = a + 1; tris[ti++] = b + 1; tris[ti++] = a + 2;
+                tris[ti++] = a + 2; tris[ti++] = b + 1; tris[ti++] = b + 2;
+            }
+
+            Mesh mesh = new Mesh { name = "VfxKatanaBladeSori" };
+            mesh.vertices = verts;
+            mesh.uv = uvs;
+            mesh.colors = cols;
+            mesh.triangles = tris;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         private static Mesh BuildSpearThrustConeMesh(int radialSegs, float length, float maxRadius)
         {
-            const int zRings = 2;
-            float[] zPos = { 0f, length * 0.22f, length };
-            float[] rads = { maxRadius * 0.18f, maxRadius, 0.01f };
-            float[] alphas = { 0.08f, 0.96f, 0.90f };
+            // Layered 3D Katana Wind-Blade (slender hilt, dense powerful mid-blade, gently upturned curved katana tip / sori)
+            // Ensures authentic katana silhouette from isometric top-down camera without looking like a straight stick or cone.
+            const int zRings = 4;
+            float[] zPos = { 0f, length * 0.16f, length * 0.44f, length * 0.76f, length };
+            float rMax = Mathf.Max(maxRadius, 0.28f);
+            float[] rads = { rMax * 0.16f, rMax * 0.68f, rMax * 1.02f, rMax * 0.48f, 0.008f };
+            float[] alphas = { 0.16f, 0.94f, 1.0f, 0.94f, 0.84f };
+            // Authentic subtle katana sori curvature (upturned + slight lateral sweep readable from isometric view)
+            float[] xCurve = { 0f, -0.02f, -0.01f, 0.045f, 0.115f };
+            float[] yCurve = { 0f, 0.01f, 0.03f, 0.075f, 0.14f };
 
-            int vCount = (radialSegs + 1) * (zRings + 1);
-            Vector3[] verts = new Vector3[vCount];
-            Vector2[] uvs = new Vector2[vCount];
-            Color[] cols = new Color[vCount];
-            int[] tris = new int[radialSegs * zRings * 6];
+            int bodyVerts = (radialSegs + 1) * (zRings + 1);
+            int bodyTris = radialSegs * zRings * 6;
+            // Two crossed razor katana blade fins along +Z (horizontal + vertical)
+            int finVerts = 2 * 2 * (zRings + 1);
+            int finTris = 2 * zRings * 6;
+
+            Vector3[] verts = new Vector3[bodyVerts + finVerts];
+            Vector2[] uvs = new Vector2[bodyVerts + finVerts];
+            Color[] cols = new Color[bodyVerts + finVerts];
+            int[] tris = new int[bodyTris + finTris];
 
             for (int r = 0; r <= zRings; r++)
             {
@@ -1348,7 +1492,11 @@ namespace Moba.Client.Match
                     float uf = i / (float)radialSegs;
                     float ang = uf * Mathf.PI * 2f;
                     int idx = r * (radialSegs + 1) + i;
-                    verts[idx] = new Vector3(Mathf.Cos(ang) * rads[r], Mathf.Sin(ang) * rads[r], zPos[r]);
+                    float twist = vf * 1.05f;
+                    verts[idx] = new Vector3(
+                        xCurve[r] + Mathf.Cos(ang + twist) * rads[r],
+                        yCurve[r] + Mathf.Sin(ang + twist) * rads[r],
+                        zPos[r]);
                     uvs[idx] = new Vector2(vf, uf);
                     cols[idx] = new Color(1f, 1f, 1f, alphas[r]);
                 }
@@ -1361,6 +1509,34 @@ namespace Moba.Client.Match
                 {
                     int a = r * (radialSegs + 1) + i;
                     int b = (r + 1) * (radialSegs + 1) + i;
+                    tris[ti++] = a; tris[ti++] = b; tris[ti++] = a + 1;
+                    tris[ti++] = a + 1; tris[ti++] = b; tris[ti++] = b + 1;
+                }
+            }
+
+            // Cross-blade katana fins following the same sori curve (horizontal fin widened for isometric readability)
+            float[] finHalfW = { rMax * 0.34f, rMax * 1.28f, rMax * 1.72f, rMax * 0.82f, 0.015f };
+            for (int fin = 0; fin < 2; fin++)
+            {
+                int vBase = bodyVerts + fin * 2 * (zRings + 1);
+                for (int r = 0; r <= zRings; r++)
+                {
+                    float vf = r / (float)zRings;
+                    float hw = finHalfW[r] * (fin == 0 ? 1.0f : 0.68f);
+                    Vector3 center = new Vector3(xCurve[r], yCurve[r], zPos[r]);
+                    Vector3 pL = fin == 0 ? center + new Vector3(-hw, 0f, 0f) : center + new Vector3(0f, -hw, 0f);
+                    Vector3 pR = fin == 0 ? center + new Vector3(hw, 0f, 0f) : center + new Vector3(0f, hw, 0f);
+                    verts[vBase + r * 2 + 0] = pL;
+                    verts[vBase + r * 2 + 1] = pR;
+                    uvs[vBase + r * 2 + 0] = new Vector2(vf, 0.02f);
+                    uvs[vBase + r * 2 + 1] = new Vector2(vf, 0.98f);
+                    cols[vBase + r * 2 + 0] = new Color(1f, 1f, 1f, alphas[r]);
+                    cols[vBase + r * 2 + 1] = new Color(1f, 1f, 1f, alphas[r]);
+                }
+                for (int r = 0; r < zRings; r++)
+                {
+                    int a = vBase + r * 2;
+                    int b = vBase + (r + 1) * 2;
                     tris[ti++] = a; tris[ti++] = b; tris[ti++] = a + 1;
                     tris[ti++] = a + 1; tris[ti++] = b; tris[ti++] = b + 1;
                 }
@@ -1585,28 +1761,32 @@ namespace Moba.Client.Match
 
         private static Mesh BuildWindAuraRibbonMesh()
         {
-            const int segs = 16;
-            const int strands = 2;
+            // 3 staggered helical pale-cyan wind ribbons wrapping Yasuo's torso (never wrapping the sword)
+            const int segs = 18;
+            const int strands = 3;
             Vector3[] verts = new Vector3[strands * (segs + 1) * 2];
             Vector2[] uvs = new Vector2[verts.Length];
             Color[] cols = new Color[verts.Length];
             int[] tris = new int[strands * segs * 6];
 
+            float[] rStarts = { 0.84f, 0.73f, 0.62f };
+            float[] yStarts = { 0.16f, 0.44f, 0.72f };
+            float ribbonHalfH = 0.17f;
+
             int ti = 0;
             for (int st = 0; st < strands; st++)
             {
                 int vBase = st * (segs + 1) * 2;
-                float phase = st * Mathf.PI;
-                float rStart = st == 0 ? 0.90f : 0.70f;
-                float yStart = st == 0 ? 0.16f : 0.56f;
-                float ribbonHalfH = 0.085f;
+                float phase = st * (Mathf.PI * 2f / strands);
+                float rStart = rStarts[st];
+                float yStart = yStarts[st];
 
                 for (int i = 0; i <= segs; i++)
                 {
                     float t = i / (float)segs;
-                    float a = phase + t * Mathf.PI * 1.85f;
-                    float r = rStart + Mathf.Sin(t * Mathf.PI) * 0.12f;
-                    float y = yStart + t * 1.35f;
+                    float a = phase + t * Mathf.PI * 2.1f;
+                    float r = rStart + Mathf.Sin(t * Mathf.PI) * 0.13f;
+                    float y = yStart + t * 1.12f;
                     float fade = Mathf.Sin(t * Mathf.PI);
 
                     int idx = vBase + i * 2;
@@ -1756,6 +1936,8 @@ namespace Moba.Client.Match
         private float pulseAmp;
         private float pulseFreq;
         private bool billboardToCamera;
+        private bool velocityAlignedBillboard;
+        private static Camera cachedMainCam;
 
         public static void PreWarmPool(Transform parent, int count = 56)
         {
@@ -1852,6 +2034,7 @@ namespace Moba.Client.Match
             pulseAmp = 0f;
             pulseFreq = 0f;
             billboardToCamera = false;
+            velocityAlignedBillboard = false;
         }
 
         public StylizedVfxInstance WithScaleLerp(Vector3 fromScale, Vector3 toScale, float shrinkOutStart = 0.74f)
@@ -1894,6 +2077,14 @@ namespace Moba.Client.Match
         public StylizedVfxInstance WithBillboard()
         {
             billboardToCamera = true;
+            velocityAlignedBillboard = false;
+            return this;
+        }
+
+        public StylizedVfxInstance WithVelocityAlignedBillboard()
+        {
+            velocityAlignedBillboard = true;
+            billboardToCamera = false;
             return this;
         }
 
@@ -1975,12 +2166,28 @@ namespace Moba.Client.Match
                 transform.position += velocity * dt;
             }
 
-            if (billboardToCamera)
+            if (velocityAlignedBillboard && velocity.sqrMagnitude > 0.0001f)
             {
-                Camera cam = Camera.main;
-                if (cam != null)
+                if (cachedMainCam == null || !cachedMainCam.isActiveAndEnabled) cachedMainCam = Camera.main;
+                Vector3 dir = velocity.normalized;
+                Vector3 toCam = cachedMainCam != null ? (cachedMainCam.transform.position - transform.position) : Vector3.up;
+                Vector3 side = Vector3.Cross(dir, toCam);
+                if (side.sqrMagnitude > 0.0001f)
                 {
-                    transform.rotation = cam.transform.rotation;
+                    Vector3 face = Vector3.Cross(side.normalized, dir);
+                    transform.rotation = Quaternion.LookRotation(face, dir);
+                }
+                else
+                {
+                    transform.rotation = Quaternion.LookRotation(Vector3.forward, dir);
+                }
+            }
+            else if (billboardToCamera)
+            {
+                if (cachedMainCam == null || !cachedMainCam.isActiveAndEnabled) cachedMainCam = Camera.main;
+                if (cachedMainCam != null)
+                {
+                    transform.rotation = cachedMainCam.transform.rotation;
                 }
             }
             else if (spinDegPerSec.sqrMagnitude > 0.0001f)

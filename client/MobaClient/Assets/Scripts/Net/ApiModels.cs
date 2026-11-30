@@ -36,6 +36,8 @@ namespace Moba.Client.Net
         public string code;
         public string name;
         public string hostName;
+        public string mode;
+        public bool hasPassword;
         public int playerCount;
         public int capacity;
         public string createdAt;
@@ -49,6 +51,8 @@ namespace Moba.Client.Net
         public string champion;
         public string spellD;
         public string spellF;
+        public string team;
+        public bool isBot;
         public bool isReady;
     }
 
@@ -57,7 +61,11 @@ namespace Moba.Client.Net
     {
         public string code;
         public string name;
+        public string mode;
+        public int capacity;
         public bool isPrivate;
+        public bool hasPassword;
+        public string invitePassword;
         public string state;
         public string hostUserId;
         public WinConditionsData winConditions;
@@ -140,9 +148,39 @@ namespace Moba.Client.Net
     {
         public string name;
         public bool isPrivate;
+        public string mode = "1V1";
+        public string password;
+        public bool fillBots;
         public bool firstBlood = true;
         public bool creepScore100 = true;
         public bool firstTower = true;
+    }
+
+    [Serializable]
+    public sealed class JoinRoomBody
+    {
+        public string password;
+        public string team;
+    }
+
+    [Serializable]
+    public sealed class AddBotBody
+    {
+        public string team;
+        public string champion;
+        public bool fillAll;
+    }
+
+    [Serializable]
+    public sealed class SwitchTeamBody
+    {
+        public string team;
+    }
+
+    [Serializable]
+    public sealed class StartRoomBody
+    {
+        public bool fillBots;
     }
 
     [Serializable]

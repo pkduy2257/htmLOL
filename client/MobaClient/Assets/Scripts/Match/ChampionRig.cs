@@ -10,8 +10,8 @@ namespace Moba.Client.Match
     /// </summary>
     public sealed class ChampionRig : MonoBehaviour
     {
-        private const float AttackDuration = 0.25f;
-        private const float CastDuration = 0.3f;
+        private const float AttackDuration = 0.22f;
+        private const float CastDuration = 0.26f;
 
         /// <summary>Quãng đường (mét) cho một chu kỳ đi đủ hai bước của mô hình 3D; khớp tốc độ hoạt ảnh với tốc độ chạy để chân không trượt.</summary>
         private const float StrideMeters = 3.2f;
@@ -22,6 +22,19 @@ namespace Moba.Client.Match
         private float idlePhase;
         private float attackTimer;
         private float castTimer;
+        private bool q3ReadyActive;
+
+        /// <summary>True when Yasuo Gathering Storm (Q3) body wind aura is active.</summary>
+        public bool IsQ3ReadyActive
+        {
+            get { return q3ReadyActive; }
+        }
+
+        /// <summary>Updates Q3 ready state for body wind aura sync.</summary>
+        public void SetQ3ReadyState(bool active)
+        {
+            q3ReadyActive = active;
+        }
 
         public static ChampionRig Build(Transform parent, Team team, ChampionId champion)
         {

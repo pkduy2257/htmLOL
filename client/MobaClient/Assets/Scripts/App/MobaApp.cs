@@ -246,7 +246,7 @@ namespace Moba.Client.App
             }
         }
 
-        public async void JoinRoom(string code)
+        public async void JoinRoom(string code, string password = null)
         {
             if (string.IsNullOrWhiteSpace(code))
             {
@@ -255,14 +255,93 @@ namespace Moba.Client.App
             }
             try
             {
-                RoomDetail room = await api.JoinRoomAsync(code);
+                RoomDetail room = await api.JoinRoomAsync(code, password);
+                lobbyScreen.ClosePasswordPrompt();
                 ShowRoom(room);
                 await LoadRoomChatAsync();
             }
             catch (ApiException exception)
             {
                 ReportError(exception.Message);
-                lobbyScreen.ShowError(exception.Message);
+                if (lobbyScreen.IsPasswordModalOpen)
+                {
+                    lobbyScreen.ShowPasswordError(exception.Message);
+                }
+                else
+                {
+                    lobbyScreen.ShowError(exception.Message);
+                }
+            }
+        }
+
+        public void OpenRoomsTab()
+        {
+            lobbyScreen.OpenRoomsTab();
+        }
+
+        public void SetCreateRoomDraft(string name, string mode, string password, bool fillBots)
+        {
+            lobbyScreen.SetCreateRoomDraft(name, mode, password, fillBots);
+        }
+
+        public void OpenPasswordPrompt(string code, string roomTitle)
+        {
+            lobbyScreen.OpenPasswordPrompt(code, roomTitle);
+        }
+
+        public void SubmitPasswordPrompt(string password)
+        {
+            lobbyScreen.SubmitPasswordPrompt(password);
+        }
+
+        public async void AddBot(bool fillAll, string team = null, string champion = null)
+        {
+            if (currentRoom == null)
+            {
+                return;
+            }
+            try
+            {
+                ShowRoom(await api.AddBotAsync(currentRoom.code, team, champion, fillAll));
+            }
+            catch (ApiException exception)
+            {
+                ReportError(exception.Message);
+                roomScreen.ShowError(exception.Message);
+            }
+        }
+
+        public async void SwitchTeam(string targetTeam = null)
+        {
+            if (currentRoom == null)
+            {
+                return;
+            }
+            try
+            {
+                ShowRoom(await api.SwitchTeamAsync(currentRoom.code, targetTeam));
+            }
+            catch (ApiException exception)
+            {
+                ReportError(exception.Message);
+                roomScreen.ShowError(exception.Message);
+            }
+        }
+
+        public async void HostStartMatch(bool fillBots)
+        {
+            if (currentRoom == null)
+            {
+                return;
+            }
+            try
+            {
+                ShowRoom(await api.StartRoomAsync(currentRoom.code, fillBots));
+            }
+            catch (ApiException exception)
+            {
+                ReportError(exception.Message);
+                roomScreen.ShowError(exception.Message);
             }
         }
 
@@ -486,6 +565,9 @@ namespace Moba.Client.App
             roomScreen.RunesRequested += SetRunes;
             roomScreen.SpellsRequested += SetSpells;
             roomScreen.ReadyRequested += SetReady;
+            roomScreen.SwitchTeamRequested += () => SwitchTeam(null);
+            roomScreen.AddBotRequested += fillAll => AddBot(fillAll);
+            roomScreen.HostStartRequested += HostStartMatch;
             roomScreen.Chat.SendRequested += SendRoomChat;
 
             matchHud = new MatchHud();
@@ -667,6 +749,7 @@ namespace Moba.Client.App
             try
             {
                 List<RoomSummary> rooms = await api.ListRoomsAsync();
+                status.openRoomCount = rooms.Count;
                 lobbyScreen.SetRooms(rooms);
             }
             catch (ApiException exception)
@@ -737,12 +820,16 @@ namespace Moba.Client.App
             {
                 status.roomCode = null;
                 status.roomState = null;
+                status.roomMode = null;
+                status.roomHasPassword = false;
                 status.roomPlayers = 0;
                 return;
             }
 
             status.roomCode = currentRoom.code;
             status.roomState = currentRoom.state;
+            status.roomMode = currentRoom.mode;
+            status.roomHasPassword = currentRoom.hasPassword;
             status.roomPlayers = currentRoom.players.Count;
             foreach (RoomPlayerData player in currentRoom.players)
             {

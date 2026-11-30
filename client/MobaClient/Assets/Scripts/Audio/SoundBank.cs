@@ -32,6 +32,8 @@ namespace Moba.Client.Audio
         internal sealed class Voice
         {
             public AudioSource Source;
+            public AudioClip PendingClip;
+            public float PendingUntil;
             public float Volume;
             public SoundBus Bus;
             public int Priority;
@@ -215,6 +217,20 @@ namespace Moba.Client.Audio
             handle.Voice.FadeOutSeconds = 0.2f;
         }
 
+        private static float lastYasuoQ3ReadySoundAt = -10f;
+
+        /// <summary>Phát hiệu ứng gió/tiếng sáo nhẹ cùng tín hiệu Q3 ready khi Yasuo tích đủ 2 cộng dồn Tụ Bão (chống spam 2.5s).</summary>
+        public static void PlayYasuoQ3Ready(Vector3 worldPosition)
+        {
+            float now = Time.unscaledTime;
+            if (now - lastYasuoQ3ReadySoundAt < 2.5f)
+            {
+                return;
+            }
+            lastYasuoQ3ReadySoundAt = now;
+            Play(SoundCues.YasuoQ3ReadyWind(), worldPosition, 0.85f);
+        }
+
         /// <summary>Tắt mọi tiếng đang phát (rời trận).</summary>
         public static void StopAll()
         {
@@ -275,19 +291,35 @@ namespace Moba.Client.Audio
                 voice.FadeOutStartsAt = voice.StartedAt + Mathf.Max(0f, cue.MaxSeconds - fadeOutSeconds);
             }
 
-            voice.Source.clip = clip;
+            voice.PendingClip = null;
+            voice.PendingUntil = -1f;
             voice.Source.loop = loop;
             voice.Source.pitch = Mathf.Clamp(cue.Pitch * pitchJitter, 0.5f, 2.0f);
             voice.Source.panStereo = ComputeStereoPan(voice);
             voice.Source.volume = EnvelopeVolume(voice, Time.unscaledTime);
-            try
+
+            // Prevent WebGL "Trying to get length of sound which is not loaded yet." warning by waiting for async decode
+            if (clip.loadState != AudioDataLoadState.Loaded)
             {
-                voice.Source.Play();
+                if (clip.loadState == AudioDataLoadState.Unloaded)
+                {
+                    clip.LoadAudioData();
+                }
+                voice.PendingClip = clip;
+                voice.PendingUntil = voice.StartedAt + 0.5f;
             }
-            catch (Exception)
+            else
             {
-                // Safe guard for WebGL AudioContext autoplay unlock before first user gesture
-                return null;
+                voice.Source.clip = clip;
+                try
+                {
+                    voice.Source.Play();
+                }
+                catch (Exception)
+                {
+                    // Safe guard for WebGL AudioContext autoplay unlock before first user gesture
+                    return null;
+                }
             }
             PlayCount++;
             LastClip = cue.Clip;
@@ -411,6 +443,24 @@ namespace Moba.Client.Audio
 
             foreach (Voice voice in voices)
             {
+                if (voice.PendingClip != null)
+                {
+                    if (voice.PendingClip.loadState == AudioDataLoadState.Loaded)
+                    {
+                        voice.Source.clip = voice.PendingClip;
+                        voice.PendingClip = null;
+                        voice.PendingUntil = -1f;
+                        voice.StartedAt = now;
+                        voice.Source.volume = EnvelopeVolume(voice, now);
+                        try { voice.Source.Play(); } catch (Exception) { }
+                    }
+                    else if (now >= voice.PendingUntil || voice.PendingClip.loadState == AudioDataLoadState.Failed)
+                    {
+                        voice.PendingClip = null;
+                        voice.PendingUntil = -1f;
+                    }
+                    continue;
+                }
                 if (!voice.Source.isPlaying)
                 {
                     continue;
@@ -441,17 +491,33 @@ namespace Moba.Client.Audio
                 return clip;
             }
 
+            // Lớp bổ sung tổng hợp bằng mã: không cần tệp, luôn nạp xong ngay.
+            if (ProceduralSfx.IsProcedural(cue.Clip))
+            {
+                clip = ProceduralSfx.Generate(cue.Clip);
+                clips[key] = clip;
+                return clip;
+            }
+
+#if !UNITY_WEBGL || UNITY_EDITOR
             // Priority 1 [STEP-06C-FINAL]: Authentic Riot Mono 24kHz Vorbis OGG AudioClip in Resources/Audio/Riot/
+            // (On WebGL runtime, bypass Unity's async WEBAudio OGG loader and use synchronous WAV .bytes decode below
+            // to eliminate Unity 6 WebGL's "Trying to get length of sound which is not loaded yet." console spam.)
             if (cue.StartSeconds <= 0.001f && cue.LengthSeconds <= 0.001f && cue.LowPassHz <= 0.001f)
             {
                 AudioClip riotOgg = Resources.Load<AudioClip>("Audio/Riot/" + cue.Clip);
                 if (riotOgg != null)
                 {
+                    if (riotOgg.loadState == AudioDataLoadState.Unloaded)
+                    {
+                        riotOgg.LoadAudioData();
+                    }
                     LoadedRiotOggCount++;
                     clips[key] = riotOgg;
                     return riotOgg;
                 }
             }
+#endif
 
             // Priority 2: Legacy mono 16-bit WAV .bytes in Resources/Audio/ (e.g. Champ Select music / rune procs)
             TextAsset asset = Resources.Load<TextAsset>("Audio/" + cue.Clip);

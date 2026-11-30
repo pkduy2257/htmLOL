@@ -14,13 +14,13 @@ namespace Moba.Server.Controllers;
 public sealed class RoomsController(RoomService roomService, ChatService chatService, MatchService matchService) : ControllerBase
 {
     /// <summary>
-    /// Phòng công khai còn chỗ, mới nhất trước.
+    /// Phòng công khai còn chỗ (bao gồm phòng có mật khẩu [KHÓA]), mới nhất trước; hỗ trợ tìm kiếm & lọc chế độ.
     /// </summary>
     [HttpGet]
     [ProducesResponseType<List<RoomSummaryResponse>>(StatusCodes.Status200OK)]
-    public List<RoomSummaryResponse> ListOpen()
+    public List<RoomSummaryResponse> ListOpen([FromQuery] string? search = null, [FromQuery] string? mode = null)
     {
-        return roomService.ListOpenPublicRooms();
+        return roomService.ListOpenPublicRooms(search, mode);
     }
 
     /// <summary>
@@ -51,7 +51,14 @@ public sealed class RoomsController(RoomService roomService, ChatService chatSer
             CreepScore100 = request.CreepScore100,
             FirstTower = request.FirstTower
         };
-        RoomDetailResponse room = roomService.Create(CurrentPlayer.From(User), request.Name, request.IsPrivate, conditions);
+        RoomDetailResponse room = roomService.Create(
+            CurrentPlayer.From(User),
+            request.Name,
+            request.IsPrivate,
+            conditions,
+            request.Mode,
+            request.Password,
+            request.FillBots);
         return CreatedAtAction(nameof(Get), new { code = room.Code }, room);
     }
 
@@ -79,12 +86,50 @@ public sealed class RoomsController(RoomService roomService, ChatService chatSer
 
     [HttpPost("{code}/join")]
     [ProducesResponseType<RoomDetailResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-    public RoomDetailResponse Join(string code)
+    public RoomDetailResponse Join(string code, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] JoinRoomRequest? request = null)
     {
-        return roomService.Join(CurrentPlayer.From(User), code);
+        return roomService.Join(CurrentPlayer.From(User), code, request?.Password, request?.Team);
+    }
+
+    [HttpPost("{code}/bots")]
+    [ProducesResponseType<RoomDetailResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public RoomDetailResponse AddBot(string code, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] AddBotRequest? request = null)
+    {
+        return roomService.AddBot(CurrentPlayer.From(User), code, request?.Team, request?.Champion, request?.FillAll ?? false);
+    }
+
+    [HttpDelete("{code}/bots/{botId:guid}")]
+    [ProducesResponseType<RoomDetailResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public RoomDetailResponse RemoveBot(string code, Guid botId)
+    {
+        return roomService.RemoveBot(CurrentPlayer.From(User), code, botId);
+    }
+
+    [HttpPost("{code}/team")]
+    [ProducesResponseType<RoomDetailResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public RoomDetailResponse SwitchTeam(string code, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] SwitchTeamRequest? request = null)
+    {
+        return roomService.SwitchTeam(CurrentPlayer.From(User), code, request?.Team);
+    }
+
+    [HttpPost("{code}/start")]
+    [ProducesResponseType<RoomDetailResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public RoomDetailResponse HostStart(string code, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] StartRoomRequest? request = null)
+    {
+        return roomService.HostStartMatch(CurrentPlayer.From(User), code, request?.FillBots ?? false);
     }
 
     [HttpPost("{code}/leave")]

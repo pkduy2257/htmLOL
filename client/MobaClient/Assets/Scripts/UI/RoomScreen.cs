@@ -19,8 +19,16 @@ namespace Moba.Client.UI
     {
         private readonly Label title;
         private readonly Label code;
+        private readonly Label copyConfirm;
+        private readonly Button copyInviteButton;
+        private readonly VisualElement roomControlsRow;
+        private readonly Button switchTeamButton;
+        private readonly Button addBotButton;
+        private readonly Button fillBotsButton;
+        private readonly Button hostStartButton;
         private readonly Label result;
-        private readonly VisualElement players;
+        private readonly ScrollView players;
+        private string currentInviteClipboardText;
         private readonly Dictionary<string, Button> championTiles = new Dictionary<string, Button>();
         private readonly Button[] spellButtonsD = new Button[3];
         private readonly Button[] spellButtonsF = new Button[3];
@@ -70,19 +78,48 @@ namespace Moba.Client.UI
             header.Add(UiFactory.Button("Rời phòng", RaiseLeave));
             Root.Add(header);
 
+            VisualElement metaRow = UiFactory.Row();
+            metaRow.style.alignItems = Align.Center;
+            metaRow.style.marginBottom = 4;
             code = UiFactory.Label(string.Empty, "subtitle");
-            Root.Add(code);
+            code.style.marginRight = 10;
+            metaRow.Add(code);
+            copyInviteButton = UiFactory.Button("Sao chép lời mời", CopyInviteToClipboard);
+            copyInviteButton.style.marginRight = 8;
+            metaRow.Add(copyInviteButton);
+            copyConfirm = UiFactory.Label(string.Empty, null);
+            copyConfirm.style.color = new Color(0.36f, 0.90f, 0.62f);
+            copyConfirm.style.fontSize = 12;
+            metaRow.Add(copyConfirm);
+            Root.Add(metaRow);
+
+            roomControlsRow = UiFactory.Row();
+            roomControlsRow.style.alignItems = Align.Center;
+            roomControlsRow.style.marginBottom = 6;
+            switchTeamButton = UiFactory.Button("Đổi phe (Xanh/Đỏ)", RaiseSwitchTeam);
+            switchTeamButton.style.marginRight = 8;
+            addBotButton = UiFactory.Button("+ Thêm Bot AI", () => RaiseAddBot(false));
+            addBotButton.style.marginRight = 8;
+            fillBotsButton = UiFactory.Button("Lấp đầy Bot", () => RaiseAddBot(true));
+            fillBotsButton.style.marginRight = 8;
+            hostStartButton = UiFactory.PrimaryButton("Bắt đầu ngay (bù Bot)", () => RaiseHostStart(true));
+            roomControlsRow.Add(switchTeamButton);
+            roomControlsRow.Add(addBotButton);
+            roomControlsRow.Add(fillBotsButton);
+            roomControlsRow.Add(hostStartButton);
+            Root.Add(roomControlsRow);
 
             result = UiFactory.Label(string.Empty, "subtitle");
             Root.Add(result);
 
-            // Bố cục như màn chọn tướng của client gốc: cột người chơi bên trái, lưới tướng và nút sẵn sàng ở giữa.
+            // Bố cục như màn chọn tướng của client gốc: cột người chơi (hỗ trợ cuộn cho 5vs5) bên trái, lưới tướng và nút sẵn sàng ở giữa.
             VisualElement main = new VisualElement();
             main.style.flexDirection = FlexDirection.Row;
             main.style.alignItems = Align.FlexStart;
             main.style.flexShrink = 0;
-            players = new VisualElement();
-            players.style.width = 340;
+            players = UiFactory.Scroll();
+            players.style.width = 360;
+            players.style.maxHeight = 420;
             players.style.flexShrink = 0;
             players.style.marginRight = 12;
             main.Add(players);
@@ -230,6 +267,9 @@ namespace Moba.Client.UI
         public event Action<RunePage> RunesRequested;
         public event Action<SummonerSpell, SummonerSpell> SpellsRequested;
         public event Action<bool> ReadyRequested;
+        public event Action SwitchTeamRequested;
+        public event Action<bool> AddBotRequested;
+        public event Action<bool> HostStartRequested;
 
         public void ShowRunesSaved(RunePage page)
         {
@@ -551,12 +591,26 @@ namespace Moba.Client.UI
             }
 
             title.text = room.name;
-            string privacy = "công khai";
-            if (room.isPrivate)
-            {
-                privacy = "riêng tư";
-            }
-            code.text = "Mã phòng: " + room.code + "   (" + privacy + ")";
+            string mode = string.IsNullOrEmpty(room.mode) ? "1V1" : room.mode.ToUpperInvariant();
+            string modeLabel = mode == "5V5" ? "5vs5 Tùy chọn" : (mode == "BOT" ? "Đấu với Máy AI" : (mode == "PRACTICE" ? "Phòng Tập" : "Solo 1vs1"));
+            int cap = room.capacity > 0 ? room.capacity : 2;
+            string lockTag = room.hasPassword ? "KHÓA" : (room.isPrivate ? "RIÊNG TƯ" : "MỞ");
+            string pwHint = (!string.IsNullOrEmpty(room.invitePassword)) ? ("  ·  Mật khẩu: " + room.invitePassword) : string.Empty;
+            code.text = modeLabel + "  ·  Mã: " + room.code + "  [" + lockTag + "]  (" + room.players.Count + "/" + cap + ")" + pwHint;
+
+            currentInviteClipboardText = string.IsNullOrEmpty(room.invitePassword)
+                ? ("Mã phòng: " + room.code)
+                : ("Mã phòng: " + room.code + " | Mật khẩu: " + room.invitePassword);
+            copyConfirm.text = string.Empty;
+
+            bool isHost = room.hostUserId == myUserId;
+            bool isPractice = mode == "PRACTICE";
+            bool hasOpenSlot = room.players.Count < cap;
+            roomControlsRow.style.display = isPractice ? DisplayStyle.None : DisplayStyle.Flex;
+            switchTeamButton.style.display = isPractice ? DisplayStyle.None : DisplayStyle.Flex;
+            addBotButton.style.display = (isHost && !isPractice && hasOpenSlot) ? DisplayStyle.Flex : DisplayStyle.None;
+            fillBotsButton.style.display = (isHost && !isPractice && hasOpenSlot && cap > 2) ? DisplayStyle.Flex : DisplayStyle.None;
+            hostStartButton.style.display = (isHost && !isPractice && (mode == "5V5" || mode == "BOT")) ? DisplayStyle.Flex : DisplayStyle.None;
 
             players.Clear();
             myReady = false;
@@ -576,14 +630,48 @@ namespace Moba.Client.UI
                     }
                 }
             }
+
+            List<RoomPlayerData> bluePlayers = new List<RoomPlayerData>();
+            List<RoomPlayerData> redPlayers = new List<RoomPlayerData>();
             foreach (RoomPlayerData player in room.players)
             {
-                bool mine = player.userId == myUserId;
-                players.Add(BuildPlayerCard(player, room.hostUserId, mine, runes.SavedPage, spellD, spellF));
-                if (mine)
+                if (player.userId == myUserId)
                 {
                     myReady = player.isReady;
                     myChampion = player.champion;
+                }
+                if (string.Equals(player.team, "RED", StringComparison.OrdinalIgnoreCase))
+                {
+                    redPlayers.Add(player);
+                }
+                else
+                {
+                    bluePlayers.Add(player);
+                }
+            }
+
+            bool compactCards = cap > 2;
+            int teamCap = Mathf.Max(1, cap / 2);
+            AddTeamHeader("ĐỘI XANH (" + bluePlayers.Count + "/" + teamCap + ")", new Color(0.32f, 0.72f, 0.98f));
+            foreach (RoomPlayerData player in bluePlayers)
+            {
+                bool mine = player.userId == myUserId;
+                players.Add(BuildPlayerCard(player, room.hostUserId, mine, runes.SavedPage, spellD, spellF, compactCards));
+            }
+            if (!isPractice)
+            {
+                AddTeamHeader("ĐỘI ĐỎ (" + redPlayers.Count + "/" + teamCap + ")", new Color(0.94f, 0.40f, 0.36f));
+                foreach (RoomPlayerData player in redPlayers)
+                {
+                    bool mine = player.userId == myUserId;
+                    players.Add(BuildPlayerCard(player, room.hostUserId, mine, runes.SavedPage, spellD, spellF, compactCards));
+                }
+                if (redPlayers.Count == 0 && bluePlayers.Count < cap)
+                {
+                    VisualElement waiting = UiFactory.Panel();
+                    waiting.Add(UiFactory.Label("Đang chờ đối thủ hoặc bấm '+ Thêm Bot AI'...", "muted"));
+                    waiting.Add(UiFactory.Label("Gửi mã phòng" + (room.hasPassword ? " & mật khẩu" : string.Empty) + " cho bạn bè để vào cùng.", "muted"));
+                    players.Add(waiting);
                 }
             }
             foreach (KeyValuePair<string, Button> entry in championTiles)
@@ -601,13 +689,6 @@ namespace Moba.Client.UI
             UpdateSplashBackdrop(myChampion);
             ChampionId chosenChamp = ChampionCatalog.FromApiName(myChampion);
             RefreshAbilityPreview(chosenChamp == ChampionId.None ? ChampionId.LeeSin : chosenChamp);
-            if (room.players.Count < 2)
-            {
-                VisualElement waiting = UiFactory.Panel();
-                waiting.Add(UiFactory.Label("Đang chờ đối thủ...", "muted"));
-                waiting.Add(UiFactory.Label("Gửi mã phòng cho bạn bè để vào cùng.", "muted"));
-                players.Add(waiting);
-            }
 
             if (myReady)
             {
@@ -650,30 +731,82 @@ namespace Moba.Client.UI
             result.style.display = DisplayStyle.Flex;
         }
 
+        private void AddTeamHeader(string text, Color color)
+        {
+            Label lbl = UiFactory.Label(text, null);
+            lbl.style.color = color;
+            lbl.style.fontSize = 12;
+            lbl.style.unityFontStyleAndWeight = FontStyle.Bold;
+            lbl.style.marginTop = 4;
+            lbl.style.marginBottom = 2;
+            players.Add(lbl);
+        }
+
+        private void CopyInviteToClipboard()
+        {
+            if (string.IsNullOrEmpty(currentInviteClipboardText))
+            {
+                return;
+            }
+            GUIUtility.systemCopyBuffer = currentInviteClipboardText;
+            copyConfirm.text = "Đã sao chép!";
+            SoundBank.Play(SoundCues.ButtonClick(), 0.7f);
+        }
+
+        private void RaiseSwitchTeam()
+        {
+            error.text = string.Empty;
+            SoundBank.Play(SoundCues.ButtonClick(), 0.7f);
+            if (SwitchTeamRequested != null) SwitchTeamRequested();
+        }
+
+        private void RaiseAddBot(bool fillAll)
+        {
+            error.text = string.Empty;
+            SoundBank.Play(SoundCues.ButtonClick(), 0.7f);
+            if (AddBotRequested != null) AddBotRequested(fillAll);
+        }
+
+        private void RaiseHostStart(bool fillBots)
+        {
+            error.text = string.Empty;
+            SoundBank.Play(SoundCues.ChampSelectLockIn(), 0.9f);
+            if (HostStartRequested != null) HostStartRequested(fillBots);
+        }
+
         /// <summary>
-        /// Thẻ người chơi: biểu tượng tướng tròn lớn bên trái, bên phải tên, tên tướng, ngọc chủ đạo (chỉ của chính mình, ngọc đối thủ ẩn
-        /// như ở màn chọn tướng gốc) và trạng thái sẵn sàng.
+        /// Thẻ người chơi: biểu tượng tướng tròn lớn bên trái, bên phải tên, tên tướng, ngọc chủ đạo và trạng thái sẵn sàng.
+        /// Hỗ trợ chế độ gọn (compact) cho phòng 5vs5 (10 slot).
         /// </summary>
-        private static VisualElement BuildPlayerCard(RoomPlayerData player, string hostUserId, bool mine, RunePage myRunes, SummonerSpell myD, SummonerSpell myF)
+        private static VisualElement BuildPlayerCard(RoomPlayerData player, string hostUserId, bool mine, RunePage myRunes, SummonerSpell myD, SummonerSpell myF, bool compact)
         {
             VisualElement card = UiFactory.Panel();
             card.style.flexDirection = FlexDirection.Row;
             card.style.alignItems = Align.Center;
+            if (compact)
+            {
+                card.style.paddingTop = 4;
+                card.style.paddingBottom = 4;
+                card.style.paddingLeft = 8;
+                card.style.paddingRight = 8;
+                card.style.marginBottom = 4;
+            }
 
-            // Khung vuông viền màu (xanh khi đã sẵn sàng) quanh chân dung pixel 66 điểm ảnh, hai điểm ảnh trên màn cho mỗi điểm ảnh gốc.
             VisualElement emblem = new VisualElement();
             emblem.pickingMode = PickingMode.Ignore;
-            emblem.style.width = 72;
-            emblem.style.height = 72;
+            float boxSize = compact ? 40 : 72;
+            float artSize = compact ? 34f : 66f;
+            emblem.style.width = boxSize;
+            emblem.style.height = boxSize;
             emblem.style.flexShrink = 0;
             emblem.style.alignItems = Align.Center;
             emblem.style.justifyContent = Justify.Center;
             emblem.style.backgroundColor = new Color(0.1f, 0.09f, 0.06f, 1f);
-            emblem.style.marginRight = 14;
-            emblem.style.borderTopWidth = 3;
-            emblem.style.borderBottomWidth = 3;
-            emblem.style.borderLeftWidth = 3;
-            emblem.style.borderRightWidth = 3;
+            emblem.style.marginRight = compact ? 10 : 14;
+            emblem.style.borderTopWidth = compact ? 2 : 3;
+            emblem.style.borderBottomWidth = compact ? 2 : 3;
+            emblem.style.borderLeftWidth = compact ? 2 : 3;
+            emblem.style.borderRightWidth = compact ? 2 : 3;
             Color ring = new Color(0.62f, 0.5f, 0.28f);
             if (player.isReady)
             {
@@ -686,13 +819,13 @@ namespace Moba.Client.UI
             Texture2D portraitArt = PortraitOf(player.champion);
             if (portraitArt != null)
             {
-                emblem.Add(PixelIcons.Box(portraitArt, 66f));
+                emblem.Add(PixelIcons.Box(portraitArt, artSize));
             }
             else
             {
                 Label initials = UiFactory.Label("?", null);
                 initials.pickingMode = PickingMode.Ignore;
-                initials.style.fontSize = 30;
+                initials.style.fontSize = compact ? 18 : 30;
                 initials.style.unityFontStyleAndWeight = FontStyle.Bold;
                 initials.style.color = new Color(0.9f, 0.76f, 0.4f);
                 emblem.Add(initials);
@@ -706,13 +839,32 @@ namespace Moba.Client.UI
             string name = player.userName;
             if (player.userId == hostUserId)
             {
-                name = name + "  (chủ phòng)";
+                name = name + " (Chủ)";
             }
-            // Tên dài thì xuống dòng trong thẻ thay vì tràn sang cột chọn tướng.
-            Label nameLabel = UiFactory.Label(name, "subtitle");
+            else if (player.isBot)
+            {
+                name = name + " [AI]";
+            }
+            Label nameLabel = UiFactory.Label(name, compact ? null : "subtitle");
             nameLabel.enableRichText = false;
             nameLabel.style.whiteSpace = WhiteSpace.Normal;
+            if (compact)
+            {
+                nameLabel.style.fontSize = 13;
+                nameLabel.style.unityFontStyleAndWeight = FontStyle.Bold;
+            }
             text.Add(nameLabel);
+
+            if (compact)
+            {
+                string readyTxt = player.isReady ? "SẴN SÀNG" : "Chưa sẵn sàng";
+                Label subLine = UiFactory.Label(ChampionDisplayName(player.champion) + "  ·  " + readyTxt, player.isReady ? "ready-badge" : "muted");
+                subLine.style.fontSize = 11;
+                text.Add(subLine);
+                card.Add(text);
+                return card;
+            }
+
             text.Add(UiFactory.Label("Tướng: " + ChampionDisplayName(player.champion), null));
             if (mine && myRunes != null)
             {

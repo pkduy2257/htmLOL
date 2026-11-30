@@ -81,6 +81,7 @@ Shader "Moba/RiotCharacter"
                 float3 normalWS : TEXCOORD1;
                 half fogFactor : TEXCOORD2;
                 float2 uv : TEXCOORD3;
+                float4 shadowCoord : TEXCOORD4;
             };
 
             Varyings Vert(Attributes input)
@@ -93,6 +94,7 @@ Shader "Moba/RiotCharacter"
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.fogFactor = ComputeFogFactor(pos.positionCS.z);
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                output.shadowCoord = GetShadowCoord(pos);
                 return output;
             }
 
@@ -115,8 +117,7 @@ Shader "Moba/RiotCharacter"
                 half3 albedo = texColor.rgb * _BaseColor.rgb;
                 float3 normal = normalize(input.normalWS);
 
-                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light light = GetMainLight(shadowCoord);
+                Light light = GetMainLight(input.shadowCoord);
 
                 // Pure Matte Hand-Painted shading (Specular = 0, Smoothness = 0, ZERO white Fresnel!)
                 half ndl = dot(normal, light.direction) * 0.5h + 0.5h;

@@ -188,7 +188,7 @@ namespace Moba.Client.Match
                 VfxPriority.GameplayCritical);
             if (orb != null)
             {
-                orb.WithVelocity(vel).WithBillboard();
+                orb.WithVelocity(vel).WithVelocityAlignedBillboard();
             }
         }
 
@@ -296,6 +296,52 @@ namespace Moba.Client.Match
             Spawn(PixelFxSheets.Burst(pixels, color), center, 0.46f, false, false, true)
                 .Growing(0.66f, 1.18f)
                 .Additive();
+        }
+
+        /// <summary>Lên cấp bằng pixel-art VfxSmith (chỉ gọi khi F8 bật); trả về false nếu thiếu asset để nơi gọi dùng hiệu ứng Riot.</summary>
+        public bool PixelLevelUp(Vector3 feet)
+        {
+            return VfxSmithSheetLoader.Play(transform, VfxSmithSheetLoader.LevelUp, feet, 0.35f, false, VfxPriority.GameplayCritical) != null;
+        }
+
+        /// <summary>
+        /// Yasuo Q1/Q2 Steel Tempest on-hit: 1 razor-thin diagonal crimson cut + 5 tiny fast blood streaks fading in ~0.25s (no ground puddles, Riot REF scale).
+        /// </summary>
+        public void YasuoBloodSlashImpact(Vector3 chest, Vector3 groundPos, Vector3 hitDirection)
+        {
+            // F8 bật: dùng vết rạch pixel-art của VfxSmith, quay theo hướng nhát đâm và dịch về phía camera để không chìm vào model mục tiêu.
+            if (VfxSmithSheetLoader.Enabled)
+            {
+                float roll = VfxSmithSheetLoader.RollForGroundDirection(hitDirection);
+                EffectSprite pixelSlash = VfxSmithSheetLoader.PlayOriented(transform, VfxSmithSheetLoader.SwordSlash, chest, 1.1f, roll, 1.6f, Color.white, 0f, VfxPriority.GameplayCritical);
+                if (pixelSlash != null)
+                {
+                    return;
+                }
+            }
+            Color deepCrimson = new Color(0.50f, 0.035f, 0.05f, 0.94f);   // #80090D
+            Color brightCrimson = new Color(0.72f, 0.07f, 0.09f, 0.96f);  // #B81217
+
+            // 1 sleek, razor-thin diagonal crimson slash mark right on target chest
+            EffectSprite slash = Spawn(PixelFxSheets.BloodSlash(10, brightCrimson), chest, 0.22f, false, false, true, VfxPriority.GameplayCritical);
+            if (slash != null)
+            {
+                slash.Growing(0.70f, 1.05f);
+                slash.transform.localScale *= 0.45f;
+            }
+
+            // 5 tiny, fine crimson blood streaks bursting swiftly outward and fading cleanly in ~0.25s (25-30% of prior droplet size, zero ground puddles)
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = (i / 5f) * Mathf.PI * 1.4f - 0.7f + ((float)random.NextDouble() - 0.5f) * 0.35f;
+                float force = 3.2f + (float)random.NextDouble() * 1.8f;
+                float lift = 1.2f + (float)random.NextDouble() * 1.1f;
+                Color dropCol = (i % 2 == 0) ? brightCrimson : deepCrimson;
+                EffectSprite drop = Spawn(PixelFxSheets.BloodDrop(2, dropCol), chest, 0.22f + (float)random.NextDouble() * 0.05f, false, false, true, VfxPriority.GameplayCritical);
+                if (drop == null) continue;
+                drop.Moving(new Vector3(Mathf.Cos(angle) * force, lift, Mathf.Sin(angle) * force), -12.0f);
+                drop.transform.localScale *= (0.10f + (float)random.NextDouble() * 0.04f);
+            }
         }
 
         /// <summary>
@@ -598,7 +644,72 @@ namespace Moba.Client.Match
             flatDir.Normalize();
             Quaternion look = Quaternion.LookRotation(flatDir, Vector3.up);
             float scaleMul = Mathf.Clamp(lengthMeters / 4.75f, 0.85f, 1.25f);
-            RiotVfxPlayer.Play("yasuo_q1_thrust", from + new Vector3(0f, 0.95f, 0f), look, caster, scaleMul, 0.48f);
+            // Do not pass caster as follow: LateUpdate overwrites sys.Position with Follow.position (y=0),
+            // sinking the horizontal chest-height thrust blade into the ground. Keep thrust fixed at chest height y=0.95m.
+            RiotVfxPlayer.Play("yasuo_q1_thrust", from + new Vector3(0f, 0.95f, 0f), look, null, scaleMul, 0.48f);
+            FakeGroundGlowDecal.Spawn(from + flatDir * 2.15f, 2.35f * scaleMul, FakeGroundGlowDecal.YasuoCyanGlow, 0.42f);
+        }
+
+        // ----- Tương tác môi trường (bụi, lá, vệt mực, vết nứt) chạy qua RiotVfxPlayer nên dùng chung batch, không thêm SetPass -----
+
+        /// <summary>Yasuo Q1/Q2: vệt bụi đất và vài lá Ionia nhỏ cuốn lên dọc đường đâm, nằm sát mặt đất.</summary>
+        public void YasuoQ1GroundDust(Vector3 feet, Vector3 forward, float lengthMeters)
+        {
+            if (forward.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+            Quaternion along = Quaternion.LookRotation(forward.normalized, Vector3.up) * Quaternion.Euler(0f, 90f, 0f);
+            float scale = Mathf.Clamp(lengthMeters / 4.8f, 0.6f, 1.6f);
+            RiotVfxPlayer.Play("yasuo_q1_ground_dust", feet + forward.normalized * (lengthMeters * 0.5f), along, null, scale);
+        }
+
+        /// <summary>Yasuo Q3 sẵn sàng (2 cộng dồn): luồng gió xoay dưới chân thổi bụi và lá nhẹ tản ra.</summary>
+        public void YasuoQ3ReadyDust(Vector3 feet)
+        {
+            RiotVfxPlayer.Play("yasuo_q3_ready_dust", feet, Quaternion.identity);
+        }
+
+        /// <summary>Yasuo W: bụi và gió dạt sát mặt đường ở chân Tường Gió.</summary>
+        public void YasuoWindWallBaseDust(Vector3 casterFeet, Vector3 forward)
+        {
+            if (forward.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+            Vector3 f = forward.normalized;
+            RiotVfxPlayer.Play("yasuo_w_base_dust", casterFeet + f * 1.6f, Quaternion.LookRotation(f, Vector3.up));
+        }
+
+        /// <summary>Zed W: vệt loang bóng mực co giãn dưới chân phân thân khi nó xuất hiện hoặc đổi chỗ.</summary>
+        public void ZedInkStain(Vector3 feet)
+        {
+            RiotVfxPlayer.Play("zed_w_ink_stain", feet, Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f));
+        }
+
+        /// <summary>Zed E: vệt xước khói mực cùng tia đỏ sẫm sát mặt đất quanh vòng chém.</summary>
+        public void ZedEGroundScratch(Vector3 feet, float radiusMeters)
+        {
+            float scale = Mathf.Clamp(radiusMeters / 2.85f, 0.85f, 1.25f);
+            RiotVfxPlayer.Play("zed_e_ground_scratch", feet, Quaternion.identity, null, scale);
+        }
+
+        /// <summary>Zed Q: bản thể và phân thân cùng trúng một mục tiêu thì tia đỏ và vòng cộng hưởng sắc hơn.</summary>
+        public void ZedQResonance(Vector3 targetFeet)
+        {
+            RiotVfxPlayer.Play("zed_q_resonance", targetFeet, Quaternion.identity);
+        }
+
+        /// <summary>Lee Sin Q: nhịp sóng lan nhẹ trên mặt đất dưới dấu ấn sóng âm.</summary>
+        public void LeeSinQMarkPulse(Vector3 targetFeet)
+        {
+            RiotVfxPlayer.Play("leesin_q1_mark_pulse", targetFeet, Quaternion.identity);
+        }
+
+        /// <summary>Lee Sin Q2: vòng sóng xung kích khí công cùng bụi khi tiếp đất.</summary>
+        public void LeeSinQ2LandWave(Vector3 feet)
+        {
+            RiotVfxPlayer.Play("leesin_q2_land_wave", feet, Quaternion.identity);
         }
 
         /// <summary>Yasuo Q3 Tornado dark-grey smoky ground dust puff left trailing along the flight path.</summary>
@@ -625,12 +736,15 @@ namespace Moba.Client.Match
         {
             if (follow == null) return;
             RiotVfxPlayer.Play("yasuo_e_dash", follow.position, follow.rotation, follow, 1f, 0.42f);
+            FakeGroundGlowDecal.Spawn(follow.position, 1.85f, FakeGroundGlowDecal.YasuoCyanGlow, 0.42f, follow);
         }
 
         /// <summary>Lee Sin E1 Tempest [STEP-06C.4]: Data-driven LeeSin_Base_E_AOE_Explosion (dragon cracks + dust + flying rocks + physical bolts, ZERO blurry orange ring!).</summary>
         public void LeeSinDragonTempest(Vector3 feet, float radiusMeters)
         {
             float scale = Mathf.Clamp(radiusMeters / 4.2f, 0.85f, 1.30f);
+            Moba.Client.Audio.SoundBank.Play(Moba.Client.Audio.SoundCues.LeeSinQuake(), feet, 0.9f);
+            RiotVfxPlayer.Play("leesin_e_quake_ring", feet, Quaternion.identity, null, Mathf.Clamp(radiusMeters / 4.2f, 0.85f, 1.30f));
             RiotVfxPlayer.Play("leesin_e1_tempest", feet, Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f), null, scale);
         }
 
@@ -758,6 +872,7 @@ namespace Moba.Client.Match
             Quaternion wallRot = Quaternion.LookRotation(normal, Vector3.up);
             float scale = Mathf.Clamp(Mathf.Max(halfWidthMeters * 2f, 5.2f) / 5.4f, 0.95f, 1.25f);
             GameObject proxy = RiotVfxPlayer.PlayAsGameObject("yasuo_w_windwall", follow.position, wallRot, follow, scale);
+            FakeGroundGlowDecal.Spawn(follow.position, 3.25f * scale, FakeGroundGlowDecal.YasuoCyanGlow, 3.75f, follow);
             if (proxy != null)
             {
                 parts.Add(proxy);
@@ -775,6 +890,8 @@ namespace Moba.Client.Match
         public void ShadowPuff(Vector3 feet, float height)
         {
             Vector3 chest = feet + new Vector3(0f, height * 0.45f, 0f);
+            ZedInkStain(feet);
+            Moba.Client.Audio.SoundBank.Play(Moba.Client.Audio.SoundCues.ZedDarkThud(), feet, 0.7f);
             StylizedVfxInstance smoke = StylizedVfxInstance.Spawn(
                 transform,
                 RiotVfxMeshKind.EnergyShieldDome,
@@ -810,6 +927,7 @@ namespace Moba.Client.Match
         public GameObject ZedShadowBodyWisp(Transform follow)
         {
             if (follow == null) return null;
+            FakeGroundGlowDecal.Spawn(follow.position, 1.75f, FakeGroundGlowDecal.ZedCrimsonGlow, 4.5f, follow);
             return RiotVfxPlayer.PlayAsGameObject("zed_w_shadow_idle", follow.position, Quaternion.identity, follow);
         }
 
@@ -822,8 +940,36 @@ namespace Moba.Client.Match
         /// <summary>Zed E Shadow Slash [STEP-06C.4]: Authentic Zed_Base_E_cas using Darksov_Gravitywell.scb + zed_e_slash + ink-black 4x4 shadow wisps (ZERO Xerath mesh, ZERO pink!).</summary>
         public void ShadowSlash(Vector3 feet, float radiusMeters)
         {
+            ZedEGroundScratch(feet, radiusMeters);
+            Moba.Client.Audio.SoundBank.Play(Moba.Client.Audio.SoundCues.ZedBlade(), feet, 0.8f);
+            Moba.Client.Audio.SoundBank.Play(Moba.Client.Audio.SoundCues.ZedDarkThud(), feet, 0.8f);
+            // F8 bật: Zed chưa có gói VfxSmith riêng, tạm xếp 4 nhát sword-slash quay 0/90/180/270 độ thành vòng chém; lớp đỏ thẫm lót dưới, lõi đen tuyền phủ trên.
+            if (VfxSmithSheetLoader.Enabled && PixelZedSlashRing(feet + new Vector3(0f, 0.9f, 0f), radiusMeters))
+            {
+                return;
+            }
             float scale = Mathf.Clamp(radiusMeters / 2.85f, 0.85f, 1.25f);
             RiotVfxPlayer.Play("zed_e_slash", feet, Quaternion.identity, null, scale);
+            FakeGroundGlowDecal.Spawn(feet, radiusMeters * 1.05f, FakeGroundGlowDecal.ZedCrimsonGlow, 0.50f);
+        }
+
+        private bool PixelZedSlashRing(Vector3 center, float radiusMeters)
+        {
+            Color crimson = new Color(0.851f, 0.086f, 0.157f, 1f); // #D91628
+            Color ink = new Color(0.039f, 0.039f, 0.047f, 1f);     // #0A0A0C
+            float scale = Mathf.Clamp(radiusMeters / 2.4f, 0.8f, 1.2f) * 1.25f;
+            bool any = false;
+            for (int i = 0; i < 4; i++)
+            {
+                float roll = i * 90f + 20f;
+                EffectSprite red = VfxSmithSheetLoader.PlayOriented(transform, VfxSmithSheetLoader.SwordSlash, center, scale * 1.08f, roll, 1.8f, crimson, 1f, VfxPriority.GameplayCritical);
+                EffectSprite black = VfxSmithSheetLoader.PlayOriented(transform, VfxSmithSheetLoader.SwordSlash, center, scale * 0.96f, roll, 2.1f, ink, 1f, VfxPriority.GameplayCritical);
+                if (red != null || black != null)
+                {
+                    any = true;
+                }
+            }
+            return any;
         }
 
         /// <summary>Zed R Death Mark detonation [STEP-06C.4]: Authentic Zed_Base_R_Tar_pop_Kill shadow bubble + deep crimson nova + 4x4 ink wisps & blood drops.</summary>
@@ -1427,6 +1573,8 @@ namespace Moba.Client.Match
         public void YasuoWindWallLaunch(Vector3 casterFeet, Vector3 forward)
         {
             WeaponSwing(Moba.Simulation.ChampionId.Yasuo, casterFeet, forward, 0, true);
+            YasuoWindWallBaseDust(casterFeet, forward);
+            Moba.Client.Audio.SoundBank.Play(Moba.Client.Audio.SoundCues.YasuoWindHum(), casterFeet, 0.9f);
             Burst(casterFeet + forward * 0.85f + new Vector3(0f, 1.0f, 0f), 1.55f, WindColor);
             Ring(casterFeet, 1.35f, WindColor);
         }

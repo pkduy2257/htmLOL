@@ -120,7 +120,7 @@ namespace Moba.Client.Match
             overlayRoot = new VisualElement();
             overlayRoot.pickingMode = PickingMode.Ignore;
             overlayRoot.style.position = Position.Absolute;
-            overlayRoot.style.left = 232;
+            overlayRoot.style.left = 10;
             overlayRoot.style.top = 6;
             overlayRoot.style.paddingLeft = 8;
             overlayRoot.style.paddingRight = 8;

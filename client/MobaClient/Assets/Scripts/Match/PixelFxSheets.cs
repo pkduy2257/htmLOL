@@ -1314,6 +1314,80 @@ namespace Moba.Client.Match
             return frames;
         }
 
+        /// <summary>Opaque crisp dark-crimson blood droplet (zero white/pink center glow) for Yasuo Q1/Q2 on-hit splatter.</summary>
+        public static Texture2D[] BloodDrop(int sizePixels, Color color)
+        {
+            string key = Key("hd3-blood-drop", sizePixels, color);
+            Texture2D[] frames;
+            if (cache.TryGetValue(key, out frames))
+            {
+                return frames;
+            }
+            const int ss = 3;
+            int size = Mathf.Max(12, sizePixels * 3 + 4) * ss;
+            float c = size * 0.5f;
+            Color[] pixels = new Color[size * size];
+            Color darkEdge = new Color(color.r * 0.55f, color.g * 0.45f, color.b * 0.45f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                float dy = (y + 0.5f - c) / c;
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x + 0.5f - c) / c;
+                    float ex = dx * 0.85f + dy * 0.35f;
+                    float ey = dy * 1.15f - dx * 0.25f;
+                    float d2 = ex * ex + ey * ey;
+                    if (d2 >= 0.88f) continue;
+                    float edge = Mathf.Clamp01((0.88f - d2) / 0.26f);
+                    Color col = Color.Lerp(darkEdge, color, Mathf.Clamp01(1f - d2 * 0.9f));
+                    col.a = edge * color.a;
+                    pixels[y * size + x] = col;
+                }
+            }
+            frames = new Texture2D[] { CreateSmoothTexture("hd3_blood_drop", size, size, pixels) };
+            cache[key] = frames;
+            return frames;
+        }
+
+        /// <summary>Crisp diagonal crimson katana cut wound (zero white/pink glow halo) for Yasuo Q1/Q2 on-hit.</summary>
+        public static Texture2D[] BloodSlash(int sizePixels, Color color)
+        {
+            string key = Key("hd3-blood-slash", sizePixels, color);
+            Texture2D[] frames;
+            if (cache.TryGetValue(key, out frames))
+            {
+                return frames;
+            }
+            const int ss = 3;
+            int size = Mathf.Max(24, sizePixels * 2 + 8) * ss;
+            float c = size * 0.5f;
+            Color[] pixels = new Color[size * size];
+            Color deepCore = new Color(color.r * 0.48f, color.g * 0.35f, color.b * 0.35f, 1f);
+            for (int y = 0; y < size; y++)
+            {
+                float ny = (y + 0.5f - c) / c;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = (x + 0.5f - c) / c;
+                    float u = nx * 0.788f + ny * 0.616f;
+                    float v = -nx * 0.616f + ny * 0.788f;
+                    float absU = Mathf.Abs(u);
+                    if (absU > 0.92f) continue;
+                    float taper = Mathf.Pow(Mathf.Clamp01(1f - absU / 0.92f), 0.75f);
+                    float halfThick = 0.085f * taper;
+                    float absV = Mathf.Abs(v);
+                    if (absV > halfThick) continue;
+                    float alpha = Mathf.Clamp01((halfThick - absV) / Mathf.Max(0.015f, halfThick * 0.55f)) * taper;
+                    Color col = Color.Lerp(deepCore, color, alpha);
+                    col.a = alpha * color.a;
+                    pixels[y * size + x] = col;
+                }
+            }
+            frames = new Texture2D[] { CreateSmoothTexture("hd3_blood_slash", size, size, pixels) };
+            cache[key] = frames;
+            return frames;
+        }
+
         /// <summary>3x supersampled smooth anti-aliased healing plus sign with soft green aura.</summary>
         public static Texture2D[] Cross(Color color)
         {

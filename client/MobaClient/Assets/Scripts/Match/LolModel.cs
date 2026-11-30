@@ -26,6 +26,7 @@ namespace Moba.Client.Match
 
         private string modelKey;
         private bool isMinionStepped;
+        private bool distanceCulled;
         private float minionAnimAccum;
         private Animation animationPlayer;
         private readonly Dictionary<string, string> clipNames = new Dictionary<string, string>();
@@ -33,6 +34,7 @@ namespace Moba.Client.Match
         private string critClip;
         private bool attackClipsScanned;
         private readonly List<Renderer> modelRenderers = new List<Renderer>();
+        private readonly List<SkinnedMeshRenderer> skinnedRenderers = new List<SkinnedMeshRenderer>(4);
         private readonly Dictionary<string, Transform> boneMap = new Dictionary<string, Transform>();
         private bool bonesIndexed;
         private string current;
@@ -213,6 +215,11 @@ namespace Moba.Client.Match
                     smr.quality = isMinionModel ? SkinQuality.Bone2 : SkinQuality.Bone4;
                     smr.updateWhenOffscreen = false;
                     smr.skinnedMotionVectors = false;
+                    if (isHeroModel || isMinionModel)
+                    {
+                        smr.localBounds = new Bounds(new Vector3(0f, 1.0f, 0f), new Vector3(2.4f, 2.8f, 2.4f));
+                    }
+                    model.skinnedRenderers.Add(smr);
                 }
                 bool castShadow = hybridShadows ? isHeroModel : !isMinionModel;
                 renderer.shadowCastingMode = castShadow
@@ -326,13 +333,90 @@ namespace Moba.Client.Match
             return model;
         }
 
+        /// <summary>Toggles realtime URP ShadowCaster pass on this model while keeping ContactShadowBatcher active.</summary>
+        public void SetRealtimeShadowEnabled(bool enabled)
+        {
+            UnityEngine.Rendering.ShadowCastingMode target = enabled
+                ? UnityEngine.Rendering.ShadowCastingMode.On
+                : UnityEngine.Rendering.ShadowCastingMode.Off;
+            for (int i = 0; i < modelRenderers.Count; i++)
+            {
+                Renderer r = modelRenderers[i];
+                if (r != null && r.shadowCastingMode != target)
+                {
+                    r.shadowCastingMode = target;
+                }
+            }
+        }
+
+        /// <summary>Switches Legacy Animation between full 144Hz auto-skinning and 60Hz stepped sampling (0-GC).</summary>
+        public void SetSteppedAnimation(bool stepped)
+        {
+            if (animationPlayer == null || isMinionStepped == stepped)
+            {
+                return;
+            }
+            isMinionStepped = stepped;
+            minionAnimAccum = 0f;
+            if (stepped)
+            {
+                animationPlayer.cullingType = AnimationCullingType.BasedOnRenderers;
+                animationPlayer.Sample();
+                animationPlayer.enabled = false;
+            }
+            else
+            {
+                animationPlayer.enabled = true;
+                if (!string.IsNullOrEmpty(current))
+                {
+                    animationPlayer.Play(current);
+                }
+            }
+        }
+
+        /// <summary>Toggles Renderer/Animation culling when unit is safely outside the camera frustum (>24m).</summary>
+        public void SetDistanceCulled(bool culled)
+        {
+            if (distanceCulled == culled)
+            {
+                return;
+            }
+            distanceCulled = culled;
+            bool visible = !culled;
+            for (int i = 0; i < modelRenderers.Count; i++)
+            {
+                Renderer r = modelRenderers[i];
+                if (r != null && r.enabled != visible)
+                {
+                    r.enabled = visible;
+                }
+            }
+            if (animationPlayer != null && !isMinionStepped)
+            {
+                animationPlayer.enabled = visible;
+            }
+        }
+
+        /// <summary>Switches SkinnedMeshRenderer bone quality (e.g., Bone2 for secondary heroes in crowded 5v5).</summary>
+        public void SetSkinQuality(SkinQuality quality)
+        {
+            for (int i = 0; i < skinnedRenderers.Count; i++)
+            {
+                SkinnedMeshRenderer smr = skinnedRenderers[i];
+                if (smr != null && smr.quality != quality)
+                {
+                    smr.quality = quality;
+                }
+            }
+        }
+
         /// <summary>
         /// Steps Legacy Animation at 60 Hz for Minions while keeping Transform movement/rotation at 144+ Hz
         /// [STEP-06A Leverage 3]. Skips offscreen minions completely.
         /// </summary>
         public void TickSteppedAnimation(float dt)
         {
-            if (!isMinionStepped || animationPlayer == null || string.IsNullOrEmpty(current))
+            if (distanceCulled || !isMinionStepped || animationPlayer == null || string.IsNullOrEmpty(current))
             {
                 return;
             }

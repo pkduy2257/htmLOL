@@ -78,6 +78,7 @@ Shader "Moba/RiftBush"
                 float2 uv : TEXCOORD1;
                 half fogFactor : TEXCOORD2;
                 half3 interactData : TEXCOORD3; // x = bendAmount, y = visionReveal, z = wardReveal
+                float4 shadowCoord : TEXCOORD4;
             };
 
             Varyings Vert(Attributes input)
@@ -148,6 +149,7 @@ Shader "Moba/RiftBush"
                 output.uv = TRANSFORM_TEX(input.uv, _BaseMap);
                 output.fogFactor = ComputeFogFactor(output.positionCS.z);
                 output.interactData = half3((half)maxPush, (half)visionMask, (half)wardMask);
+                output.shadowCoord = TransformWorldToShadowCoord(posWS);
                 return output;
             }
 
@@ -177,8 +179,7 @@ Shader "Moba/RiftBush"
                     albedo = texColor.rgb * _BaseColor.rgb * gradTint;
                 }
 
-                float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light mainLight = GetMainLight(shadowCoord);
+                Light mainLight = GetMainLight(input.shadowCoord);
                 half shadowAtten = mainLight.shadowAttenuation;
                 // Soft Half-Lambert diffuse (zero harsh specular sparkle or sub-pixel noise)
                 half lit = lerp(0.54h, 1.0h, shadowAtten) * (0.76h + 0.24h * v);
@@ -198,7 +199,7 @@ Shader "Moba/RiftBush"
                 color += half3(0.04h, 0.12h, 0.15h) * (wardReveal * (0.35h + 0.65h * v));
                 color += half3(0.05h, 0.09h, 0.03h) * (visionReveal * (1.0h - wardReveal) * v);
 
-                // Soft Fog of War dimming matching MobaRiotMap.shader
+                // Soft Fog of War dimming matching MobaRiotMap.shader (0-sqrt squared distance + early-out)
                 if (_MobaFowEnabled > 0.5 && _MobaFowSourceCount > 0)
                 {
                     float vis = 0.0;
@@ -207,8 +208,22 @@ Shader "Moba/RiftBush"
                     {
                         float4 src = _MobaFowSources[fi];
                         float rad = max(src.w, 0.5);
-                        float d = length(input.positionWS.xz - src.xz);
-                        vis = max(vis, 1.0 - smoothstep(rad - 3.6, rad + 1.2, d));
+                        float rOut = rad + 1.2;
+                        float2 delta = input.positionWS.xz - src.xz;
+                        float d2 = dot(delta, delta);
+                        float rOutSq = rOut * rOut;
+                        if (d2 >= rOutSq)
+                        {
+                            continue;
+                        }
+                        float rIn = max(rad - 3.6, 0.0);
+                        float rInSq = rIn * rIn;
+                        if (d2 <= rInSq)
+                        {
+                            vis = 1.0;
+                            break;
+                        }
+                        vis = max(vis, 1.0 - smoothstep(rInSq, rOutSq, d2));
                     }
                     half fowVis = max((half)saturate(vis), visionReveal);
                     color *= lerp(half3(0.38h, 0.46h, 0.58h), half3(1.0h, 1.0h, 1.0h), fowVis);

@@ -17,11 +17,12 @@ namespace Moba.Client.Match
     public sealed class AutoPerformanceGovernor
     {
         private const int RollingSize = 30;
-        private const float OverloadThresholdMs = 6.0f;
-        private const float OverloadHoldSec = 0.6f;
-        private const float RecoveryThresholdMs = 4.8f;
-        private const float RecoveryHoldSec = 3.0f;
-        private static readonly float[] ScaleLadder = new float[] { 1.00f, 0.90f, 0.80f };
+        // Locked native 1.00 renderScale per WO-002 (no resolution downgrade below 1.00 during WebGL gameplay)
+        private const float OverloadThresholdMs = 6.5f;
+        private const float OverloadHoldSec = 1.2f;
+        private const float RecoveryThresholdMs = 5.2f;
+        private const float RecoveryHoldSec = 2.0f;
+        private static readonly float[] ScaleLadder = new float[] { 1.00f };
 
         private readonly float[] gpuSamples = new float[RollingSize];
         private int sampleWrite;
@@ -68,6 +69,7 @@ namespace Moba.Client.Match
             rollingGpuMs = 0f;
             simulatedStressActive = false;
             ApplyRenderScale(1.00f);
+            MatchAtmosphere.SetGovernorShadowsSuppressed(false);
 
 #if UNITY_WEBGL && !UNITY_EDITOR
             try
@@ -99,6 +101,7 @@ namespace Moba.Client.Match
             }
             simulatedStressActive = false;
             VfxBudgetController.SetForceThrottleForTest(false);
+            MatchAtmosphere.SetGovernorShadowsSuppressed(false);
             ApplyRenderScale(1.00f);
         }
 
@@ -190,6 +193,7 @@ namespace Moba.Client.Match
                     overloadTimer = 0f;
                     ladderIndex++;
                     ApplyRenderScale(ScaleLadder[ladderIndex]);
+                    MatchAtmosphere.SetGovernorShadowsSuppressed(ladderIndex >= 1);
                 }
             }
             else if (rollingGpuMs < RecoveryThresholdMs)
@@ -203,6 +207,7 @@ namespace Moba.Client.Match
                         recoveryTimer = 0f;
                         ladderIndex--;
                         ApplyRenderScale(ScaleLadder[ladderIndex]);
+                        MatchAtmosphere.SetGovernorShadowsSuppressed(ladderIndex >= 1);
                     }
                 }
             }

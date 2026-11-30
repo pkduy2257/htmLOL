@@ -64,7 +64,58 @@ namespace Moba.Client.App
 
         public void TestJoinRoom(string code)
         {
-            app.JoinRoom(code);
+            app.JoinRoom(code, null);
+        }
+
+        [Serializable]
+        private sealed class JoinPasswordRequest
+        {
+            public string code;
+            public string password;
+            public string roomName;
+        }
+
+        public void TestOpenRoomsTab(string unused)
+        {
+            app.OpenRoomsTab();
+        }
+
+        public void TestSetCreateDraft(string json)
+        {
+            CreateRoomBody body = JsonUtility.FromJson<CreateRoomBody>(json);
+            app.SetCreateRoomDraft(body.name, body.mode, body.password, body.fillBots);
+        }
+
+        public void TestOpenPasswordPrompt(string json)
+        {
+            JoinPasswordRequest req = JsonUtility.FromJson<JoinPasswordRequest>(json);
+            app.OpenPasswordPrompt(req.code, string.IsNullOrEmpty(req.roomName) ? req.code : req.roomName);
+        }
+
+        public void TestSubmitPasswordPrompt(string password)
+        {
+            app.SubmitPasswordPrompt(password);
+        }
+
+        public void TestJoinRoomWithPassword(string json)
+        {
+            JoinPasswordRequest req = JsonUtility.FromJson<JoinPasswordRequest>(json);
+            app.JoinRoom(req.code, req.password);
+        }
+
+        public void TestAddBot(string mode)
+        {
+            app.AddBot(mode == "all" || mode == "true");
+        }
+
+        public void TestSwitchTeam(string team)
+        {
+            app.SwitchTeam(team);
+        }
+
+        public void TestHostStartMatch(string fillBots)
+        {
+            app.HostStartMatch(fillBots == "true" || fillBots == "1");
         }
 
         public void TestPick(string champion)

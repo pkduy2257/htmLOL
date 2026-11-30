@@ -23,9 +23,10 @@ namespace Moba.Client.Match
     /// </summary>
     public static class VfxBudgetController
     {
-        public const int IgpuCosmeticCap = 250;
+        public const int IgpuCosmeticCap = 350;
         public const int DgpuCosmeticCap = 600;
-        public const float OverdrawThrottleGpuMs = 4.5f;
+        public const float OverdrawThrottleGpuMs = 7.0f;
+        private const float WarmupGraceSeconds = 4.5f;
 
         private static bool gpuClassified;
         private static bool isIntegratedGpu = true;
@@ -33,6 +34,7 @@ namespace Moba.Client.Match
         private static int activeCosmetic;
         private static int totalCulledCosmetic;
         private static float lastGpuFrameTimeMs;
+        private static float matchStartTime;
         private static bool forceOverdrawThrottle;
         private static int cosmeticThrottleCounter;
 
@@ -53,7 +55,8 @@ namespace Moba.Client.Match
 
         public static bool IsCosmeticThrottled =>
             GameConfigService.Current.featureFlags.enableVfxOverdrawBudgeter
-            && (forceOverdrawThrottle || lastGpuFrameTimeMs > OverdrawThrottleGpuMs);
+            && (forceOverdrawThrottle
+                || (Time.unscaledTime - matchStartTime >= WarmupGraceSeconds && lastGpuFrameTimeMs > OverdrawThrottleGpuMs));
 
         public static void ResetMatchCounters()
         {
@@ -61,6 +64,8 @@ namespace Moba.Client.Match
             activeCosmetic = 0;
             totalCulledCosmetic = 0;
             cosmeticThrottleCounter = 0;
+            lastGpuFrameTimeMs = 0f;
+            matchStartTime = Time.unscaledTime;
             forceOverdrawThrottle = false;
         }
 

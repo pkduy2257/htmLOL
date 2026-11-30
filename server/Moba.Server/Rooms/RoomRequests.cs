@@ -11,11 +11,59 @@ public sealed class CreateRoomRequest
     /// <summary>Phòng riêng tư không hiện trong danh sách, chỉ vào được bằng mã.</summary>
     public bool IsPrivate { get; set; }
 
+    /// <summary>Chế độ chơi: "1V1", "BOT", hoặc "5V5". Mặc định "1V1".</summary>
+    [MaxLength(16, ErrorMessage = "Tên chế độ quá dài.")]
+    public string? Mode { get; set; }
+
+    /// <summary>Mật khẩu phòng tùy chọn (tối đa 32 ký tự). Nếu đặt, phòng hiện khóa [KHÓA] trong danh sách.</summary>
+    [MaxLength(32, ErrorMessage = "Mật khẩu phòng tối đa 32 ký tự.")]
+    public string? Password { get; set; }
+
+    /// <summary>Nếu bật ở chế độ BOT hoặc 5V5, tự thêm Bot AI ngay khi tạo phòng.</summary>
+    public bool FillBots { get; set; }
+
     public bool FirstBlood { get; set; } = true;
 
     public bool CreepScore100 { get; set; } = true;
 
     public bool FirstTower { get; set; } = true;
+}
+
+public sealed class JoinRoomRequest
+{
+    [MaxLength(32, ErrorMessage = "Mật khẩu phòng tối đa 32 ký tự.")]
+    public string? Password { get; set; }
+
+    /// <summary>Phe mong muốn: "BLUE" hoặc "RED" (tùy chọn, mặc định tự cân bằng phe).</summary>
+    [MaxLength(8)]
+    public string? Team { get; set; }
+}
+
+public sealed class AddBotRequest
+{
+    /// <summary>Phe mục tiêu: "BLUE" hoặc "RED" (để trống = tự chọn phe ít người hơn).</summary>
+    [MaxLength(8)]
+    public string? Team { get; set; }
+
+    /// <summary>Tướng của Bot: LEE_SIN, YASUO hoặc ZED (để trống = luân phiên tự động).</summary>
+    [MaxLength(16)]
+    public string? Champion { get; set; }
+
+    /// <summary>True = tự động lấp đầy Bot AI vào tất cả các slot còn trống.</summary>
+    public bool FillAll { get; set; }
+}
+
+public sealed class SwitchTeamRequest
+{
+    /// <summary>"BLUE" hoặc "RED" (để trống = đổi sang phe còn lại).</summary>
+    [MaxLength(8)]
+    public string? Team { get; set; }
+}
+
+public sealed class StartRoomRequest
+{
+    /// <summary>True = tự động bù Bot AI vào các slot trống (hoặc tối thiểu cân bằng 2 phe) trước khi đếm ngược vào trận.</summary>
+    public bool FillBots { get; set; }
 }
 
 public sealed class PickChampionRequest

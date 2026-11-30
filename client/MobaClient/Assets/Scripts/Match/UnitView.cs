@@ -46,6 +46,7 @@ namespace Moba.Client.Match
         private float selfSuspendTimer;
         private float selfSuspendDuration;
         private float selfSuspendPeak;
+        private bool distanceCulled;
 
         /// <summary>Tờ khung 3D nhiều hướng của lính (null nếu dùng tranh pixel cũ), pha đứng yên và quãng đường cho một chu kỳ đi.</summary>
         private DirectionalSheet minionSheet;
@@ -189,6 +190,11 @@ namespace Moba.Client.Match
             }
             lastPosition = transform.position;
             hasLastPosition = true;
+
+            if (distanceCulled)
+            {
+                return;
+            }
 
             // Lướt nhanh (Q lần hai, W, bị đá bay) để lại ảnh dư tối màu, như bóng tối lệch pha trong hiệu ứng pixel art mẫu.
             if (speed > GhostSpeed)
@@ -620,19 +626,16 @@ namespace Moba.Client.Match
                 {
                     // Native 1:1 Riot Map11 Season 2026 Demacia/Petricite Inhibitor extracted directly from Map11.wad.client
                     holder.transform.localScale = Vector3.one;
-                    AddStructureCrystalLight(holder.transform, team, 2.2f, 6.4f, 2.1f);
                 }
                 else if (kind == UnitKind.Nexus)
                 {
                     // Native 1:1 Riot Map11 Season 2026 Demacia/Petricite Nexus extracted directly from Map11.wad.client
                     holder.transform.localScale = Vector3.one;
-                    AddStructureCrystalLight(holder.transform, team, 3.0f, 9.8f, 2.8f);
                 }
                 else if (kind == UnitKind.Tower)
                 {
                     holder.transform.localScale = Vector3.one;
                     view.crystalBaseIntensity = 2.35f;
-                    view.crystalLight = AddStructureCrystalLight(holder.transform, team, 4.35f, 6.8f, view.crystalBaseIntensity);
                 }
             }
             else if (kind == UnitKind.Dummy)
@@ -769,6 +772,51 @@ namespace Moba.Client.Match
             view.batchedShadow = ContactShadowBatcher.Register(root.transform, sx, sz, shadowHeight, shadowOpacity);
 
             return view;
+        }
+
+        /// <summary>Toggles realtime ShadowMap casting (ContactShadowBatcher remains active for grounded 1-DC shadow).</summary>
+        public void SetRealtimeShadowEnabled(bool enabled)
+        {
+            if (model != null)
+            {
+                model.SetRealtimeShadowEnabled(enabled);
+            }
+        }
+
+        /// <summary>Toggles 60Hz stepped Legacy Animation sampling for secondary champions in crowded 5v5 matches.</summary>
+        public void SetSteppedAnimation(bool stepped)
+        {
+            if (model != null)
+            {
+                model.SetSteppedAnimation(stepped);
+            }
+        }
+
+        /// <summary>Toggles offscreen distance culling (>24m from camera focus) to cut WASM CPU skinning &amp; triangles.</summary>
+        public void SetDistanceCulled(bool culled)
+        {
+            if (distanceCulled == culled)
+            {
+                return;
+            }
+            distanceCulled = culled;
+            if (model != null)
+            {
+                model.SetDistanceCulled(culled);
+            }
+            if (batchedShadow != null)
+            {
+                batchedShadow.Visible = !culled && body != null && body.gameObject.activeSelf;
+            }
+        }
+
+        /// <summary>Adjusts SkinnedMeshRenderer bone weight quality (Bone4 for local hero, Bone2 for secondary 5v5 heroes).</summary>
+        public void SetSkinQuality(SkinQuality quality)
+        {
+            if (model != null)
+            {
+                model.SetSkinQuality(quality);
+            }
         }
 
         /// <summary>Resolves authentic Riot .skl bone Transform sockets on this unit's FBX model.</summary>
@@ -1558,10 +1606,15 @@ namespace Moba.Client.Match
             }
         }
 
-        /// <summary>Toggles Yasuo's Gathering Storm (Q3 ready) 3D stylized swirling jade-white wind ribbons around the champion [STEP-06C].</summary>
+        /// <summary>Toggles Yasuo's Gathering Storm (Q3 ready) 3D stylized swirling pale-cyan wind ribbons around the champion's body [STEP-06C / PHASE-2].</summary>
         public void SetYasuoQ3Aura(bool active)
         {
+            bool wasActive = yasuoQ3AuraActive;
             yasuoQ3AuraActive = active;
+            if (Rig != null)
+            {
+                Rig.SetQ3ReadyState(active);
+            }
             if (!active)
             {
                 if (yasuoQ3AuraRoot != null) yasuoQ3AuraRoot.SetActive(false);
@@ -1579,13 +1632,23 @@ namespace Moba.Client.Match
                 mr.receiveShadows = false;
             }
             yasuoQ3AuraRoot.SetActive(true);
+            if (!wasActive)
+            {
+                Moba.Client.Audio.SoundBank.PlayYasuoQ3Ready(transform.position);
+                if (EffectsLayer.Current != null)
+                {
+                    EffectsLayer.Current.YasuoQ3ReadyDust(transform.position);
+                }
+            }
         }
 
         private void UpdateYasuoQ3Aura()
         {
             if (yasuoQ3AuraActive && yasuoQ3AuraRoot != null)
             {
-                yasuoQ3AuraRoot.transform.Rotate(0f, 390f * Time.deltaTime, 0f, Space.Self);
+                yasuoQ3AuraRoot.transform.Rotate(0f, 235f * Time.deltaTime, 0f, Space.Self);
+                float bob = Mathf.Sin(Time.time * 3.4f) * 0.055f;
+                yasuoQ3AuraRoot.transform.localPosition = new Vector3(0f, bob, 0f);
             }
         }
 

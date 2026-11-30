@@ -6,14 +6,15 @@ using UnityEngine.UIElements;
 namespace Moba.Client.UI
 {
     /// <summary>
-    /// Màn đăng nhập và đăng ký (cần mã mời). Chỉ thu thập dữ liệu; gọi server là việc của MobaApp.
+    /// Màn đăng nhập và đăng ký tài khoản tự do (không cần mã mời). Chỉ thu thập dữ liệu; gọi server là việc của MobaApp.
     /// Nền là tranh pixel art tối do người dùng cung cấp (phóng điểm gần nhất, phủ kín màn), phủ một lớp tối để chữ và ô nhập dễ đọc.
     /// </summary>
     public sealed class LoginScreen
     {
         private readonly TextField userName;
         private readonly TextField password;
-        private readonly TextField inviteCode;
+        private readonly TextField confirmPassword;
+        private readonly Label hint;
         private readonly Label error;
         private readonly Button submit;
         private readonly Button switchMode;
@@ -51,12 +52,17 @@ namespace Moba.Client.UI
             VisualElement panel = UiFactory.Panel();
             userName = UiFactory.Field("Tên đăng nhập", 20, false);
             password = UiFactory.Field("Mật khẩu", 128, true);
-            inviteCode = UiFactory.Field("Mã mời", 16, false);
+            confirmPassword = UiFactory.Field("Nhập lại mật khẩu", 128, true);
+            hint = UiFactory.Label("Tên 3–20 ký tự (chữ/số/_). Mật khẩu từ 8 ký tự gồm cả chữ và số.", "muted");
+            hint.style.fontSize = 12;
+            hint.style.whiteSpace = WhiteSpace.Normal;
+            hint.style.marginBottom = 6;
             panel.Add(userName);
             panel.Add(password);
-            panel.Add(inviteCode);
+            panel.Add(confirmPassword);
+            panel.Add(hint);
             UiFactory.OnEnter(password, Submit);
-            UiFactory.OnEnter(inviteCode, Submit);
+            UiFactory.OnEnter(confirmPassword, Submit);
 
             VisualElement buttons = UiFactory.Row();
             submit = UiFactory.PrimaryButton(string.Empty, Submit);
@@ -78,7 +84,7 @@ namespace Moba.Client.UI
         /// <summary>Đăng nhập: (tên, mật khẩu).</summary>
         public event Action<string, string> LoginRequested;
 
-        /// <summary>Đăng ký: (tên, mật khẩu, mã mời).</summary>
+        /// <summary>Đăng ký: (tên, mật khẩu, mã mời tùy chọn).</summary>
         public event Action<string, string, string> RegisterRequested;
 
         public void ShowError(string message)
@@ -105,13 +111,16 @@ namespace Moba.Client.UI
             {
                 submit.text = "Đăng ký";
                 switchMode.text = "Đã có tài khoản";
-                inviteCode.style.display = DisplayStyle.Flex;
+                confirmPassword.style.display = DisplayStyle.Flex;
+                hint.style.display = DisplayStyle.Flex;
             }
             else
             {
                 submit.text = "Đăng nhập";
                 switchMode.text = "Tạo tài khoản";
-                inviteCode.style.display = DisplayStyle.None;
+                confirmPassword.style.display = DisplayStyle.None;
+                confirmPassword.value = string.Empty;
+                hint.style.display = DisplayStyle.None;
             }
             error.text = string.Empty;
         }
@@ -120,9 +129,14 @@ namespace Moba.Client.UI
         {
             if (registerMode)
             {
+                if (!string.Equals(password.value, confirmPassword.value, StringComparison.Ordinal))
+                {
+                    ShowError("Mật khẩu nhập lại không khớp.");
+                    return;
+                }
                 if (RegisterRequested != null)
                 {
-                    RegisterRequested(userName.value, password.value, inviteCode.value);
+                    RegisterRequested(userName.value, password.value, string.Empty);
                 }
             }
             else
