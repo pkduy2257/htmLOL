@@ -91,7 +91,8 @@ namespace Moba.Client.Match
         ShadowBodyWisp = 13,
         StarburstCross = 14,
         TrailRibbon = 15,
-        CameraQuad = 16
+        CameraQuad = 16,
+        KatanaBladeSori = 17
     }
 
     /// <summary>
@@ -408,6 +409,10 @@ namespace Moba.Client.Match
             if (string.Equals(meshId, "yasuo_q1_spear_cone", StringComparison.OrdinalIgnoreCase))
             {
                 return GetMesh(RiotVfxMeshKind.SpearThrustCone);
+            }
+            if (string.Equals(meshId, "yasuo_q1_blade_sori", StringComparison.OrdinalIgnoreCase))
+            {
+                return GetMesh(RiotVfxMeshKind.KatanaBladeSori);
             }
             Mesh m;
             if (!string.IsNullOrEmpty(meshId) && riotMeshes.TryGetValue(meshId, out m) && m != null)
@@ -1119,6 +1124,7 @@ namespace Moba.Client.Match
                 // Strip-UV 360 ring so authentic Riot strip slash textures (zed_e_slash, Yasuo_wind_blow_01) wrap razor-cleanly!
                 case RiotVfxMeshKind.Ring360Slash: return BuildRing360StripMesh(32, 0.52f, 1.0f, 0.10f);
                 case RiotVfxMeshKind.SpearThrustCone: return BuildSpearThrustConeMesh(10, 1.0f, 0.22f);
+                case RiotVfxMeshKind.KatanaBladeSori: return BuildKatanaBladeSoriMesh();
                 case RiotVfxMeshKind.GroundDecalDisc: return BuildGroundDiscMesh(20);
                 case RiotVfxMeshKind.EnergyShieldDome: return BuildDomeMesh(16, 8);
                 case RiotVfxMeshKind.DeathMarkX: return BuildDeathMarkXMesh();
@@ -1379,6 +1385,72 @@ namespace Moba.Client.Match
             }
 
             Mesh mesh = new Mesh { name = "VfxRing360Strip" };
+            mesh.vertices = verts;
+            mesh.uv = uvs;
+            mesh.colors = cols;
+            mesh.triangles = tris;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Lưỡi katana dẹt dài 1 đơn vị dọc +Z, rộng ±1 theo X, có sori: thân cong ngang về một phía và mũi hếch lên.
+        /// Dựng thành mesh thật để lớp lưỡi chính đang hiển thị (không phải nón mũi thương) mang độ cong mà quad phẳng không thể có.
+        /// UV theo quy ước nón mũi thương: u chạy dọc lưỡi, v chạy ngang lưỡi.
+        /// </summary>
+        private static Mesh BuildKatanaBladeSoriMesh()
+        {
+            const int segs = 16;
+            Vector3[] verts = new Vector3[(segs + 1) * 3];
+            Vector2[] uvs = new Vector2[(segs + 1) * 3];
+            Color[] cols = new Color[(segs + 1) * 3];
+            int[] tris = new int[segs * 12];
+
+            for (int s = 0; s <= segs; s++)
+            {
+                float t = s / (float)segs;
+                // Chuôi hẹp, thân giữa dày nhất quanh t = 0.45, rồi thuôn nhọn về mũi
+                float halfWidth;
+                if (t < 0.45f)
+                {
+                    halfWidth = Mathf.Lerp(0.18f, 1.0f, Mathf.SmoothStep(0f, 1f, t / 0.45f));
+                }
+                else
+                {
+                    halfWidth = Mathf.Pow(Mathf.Clamp01(1f - (t - 0.45f) / 0.55f), 0.8f);
+                }
+                // Sori: mũi hếch lên theo Y và quét ngang theo X; cong dần về phía mũi (t^2, t^3)
+                float sweepX = 0.42f * t * t * t;
+                float riseY = 0.35f * t * t;
+                float ridgeY = riseY + 0.08f * halfWidth;
+                float alpha = t < 0.1f ? Mathf.Lerp(0.3f, 1.0f, t / 0.1f) : Mathf.Lerp(1.0f, 0.85f, Mathf.Clamp01((t - 0.7f) / 0.3f));
+
+                int i0 = s * 3;
+                verts[i0 + 0] = new Vector3(sweepX - halfWidth, riseY, t);
+                verts[i0 + 1] = new Vector3(sweepX, ridgeY, t);
+                verts[i0 + 2] = new Vector3(sweepX + halfWidth, riseY, t);
+                uvs[i0 + 0] = new Vector2(t, 0.02f);
+                uvs[i0 + 1] = new Vector2(t, 0.5f);
+                uvs[i0 + 2] = new Vector2(t, 0.98f);
+                Color c = new Color(1f, 1f, 1f, alpha);
+                cols[i0 + 0] = c;
+                cols[i0 + 1] = c;
+                cols[i0 + 2] = c;
+            }
+
+            int ti = 0;
+            for (int s = 0; s < segs; s++)
+            {
+                int a = s * 3;
+                int b = (s + 1) * 3;
+                tris[ti++] = a; tris[ti++] = b; tris[ti++] = a + 1;
+                tris[ti++] = a + 1; tris[ti++] = b; tris[ti++] = b + 1;
+                tris[ti++] = a + 1; tris[ti++] = b + 1; tris[ti++] = a + 2;
+                tris[ti++] = a + 2; tris[ti++] = b + 1; tris[ti++] = b + 2;
+            }
+
+            Mesh mesh = new Mesh { name = "VfxKatanaBladeSori" };
             mesh.vertices = verts;
             mesh.uv = uvs;
             mesh.colors = cols;

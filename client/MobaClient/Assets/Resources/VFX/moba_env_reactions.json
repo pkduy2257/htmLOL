@@ -6,7 +6,7 @@
       "champion": "Yasuo",
       "skill": "Q1/Q2 ground dust + Ionia leaves",
       "looping": false,
-      "duration": 0.9,
+      "duration": 0.75,
       "source": {
         "riotSystem": "Moba_EnvReaction",
         "verifiedInBin": false,
@@ -37,7 +37,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 16,
-          "lifetime": 0.7,
+          "lifetime": 0.65,
           "spawnShape": "LineX",
           "spawnExtents": [
             2.4,
@@ -46,7 +46,7 @@
           ],
           "localOffset": [
             0,
-            0.12,
+            0.28,
             0
           ],
           "localEuler": [
@@ -147,7 +147,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 10,
-          "lifetime": 0.8,
+          "lifetime": 0.65,
           "spawnShape": "LineX",
           "spawnExtents": [
             2.0,
@@ -156,7 +156,7 @@
           ],
           "localOffset": [
             0,
-            0.2,
+            0.38,
             0
           ],
           "localEuler": [
@@ -342,7 +342,7 @@
       "champion": "Yasuo",
       "skill": "Q3 Ready wind at feet",
       "looping": false,
-      "duration": 1.0,
+      "duration": 0.75,
       "source": {
         "riotSystem": "Moba_EnvReaction",
         "verifiedInBin": false,
@@ -374,7 +374,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 0.8,
+          "lifetime": 0.65,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -478,7 +478,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 12,
-          "lifetime": 0.8,
+          "lifetime": 0.65,
           "spawnShape": "RingXZ",
           "spawnExtents": [
             0.7,
@@ -487,7 +487,7 @@
           ],
           "localOffset": [
             0,
-            0.15,
+            0.28,
             0
           ],
           "localEuler": [
@@ -588,7 +588,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 8,
-          "lifetime": 0.9,
+          "lifetime": 0.65,
           "spawnShape": "RingXZ",
           "spawnExtents": [
             0.6,
@@ -597,7 +597,7 @@
           ],
           "localOffset": [
             0,
-            0.25,
+            0.38,
             0
           ],
           "localEuler": [
@@ -692,7 +692,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 0.8,
+          "lifetime": 0.65,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -783,7 +783,7 @@
       "champion": "Yasuo",
       "skill": "W wall foot dust",
       "looping": false,
-      "duration": 1.0,
+      "duration": 0.75,
       "source": {
         "riotSystem": "Moba_EnvReaction",
         "verifiedInBin": false,
@@ -813,7 +813,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 16,
-          "lifetime": 0.9,
+          "lifetime": 0.65,
           "spawnShape": "LineX",
           "spawnExtents": [
             2.6,
@@ -822,7 +822,7 @@
           ],
           "localOffset": [
             0,
-            0.1,
+            0.28,
             0
           ],
           "localEuler": [
@@ -923,7 +923,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 4,
-          "lifetime": 0.8,
+          "lifetime": 0.65,
           "spawnShape": "LineX",
           "spawnExtents": [
             2.4,
@@ -1014,7 +1014,7 @@
       "champion": "Zed",
       "skill": "W clone ink stain on ground",
       "looping": false,
-      "duration": 1.1,
+      "duration": 0.75,
       "source": {
         "riotSystem": "Moba_EnvReaction",
         "verifiedInBin": false,
@@ -1045,7 +1045,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 1.0,
+          "lifetime": 0.65,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -1155,7 +1155,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 0.9,
+          "lifetime": 0.65,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -1265,7 +1265,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 0.9,
+          "lifetime": 0.65,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -1375,7 +1375,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 0.8,
+          "lifetime": 0.65,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -1472,7 +1472,7 @@
       "champion": "Zed",
       "skill": "E ink scratch + crimson sparks",
       "looping": false,
-      "duration": 0.8,
+      "duration": 0.75,
       "source": {
         "riotSystem": "Moba_EnvReaction",
         "verifiedInBin": false,
@@ -1503,7 +1503,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 0.8,
+          "lifetime": 0.65,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -1710,7 +1710,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 0.7,
+          "lifetime": 0.65,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -1807,7 +1807,7 @@
       "champion": "Zed",
       "skill": "Q body + clone resonance",
       "looping": false,
-      "duration": 0.5,
+      "duration": 0.6,
       "source": {
         "riotSystem": "Moba_EnvReaction",
         "verifiedInBin": false,
@@ -1935,7 +1935,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 0.4,
+          "lifetime": 0.45,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -2116,7 +2116,7 @@
       "champion": "LeeSin",
       "skill": "Q mark ground pulse",
       "looping": false,
-      "duration": 0.7,
+      "duration": 0.75,
       "source": {
         "riotSystem": "Moba_EnvReaction",
         "verifiedInBin": false,
@@ -2146,7 +2146,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 0.75,
+          "lifetime": 0.65,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -2760,7 +2760,7 @@
       "champion": "LeeSin",
       "skill": "E seismic ring",
       "looping": false,
-      "duration": 0.9,
+      "duration": 0.75,
       "source": {
         "riotSystem": "Moba_EnvReaction",
         "verifiedInBin": false,
@@ -2792,7 +2792,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 0.8,
+          "lifetime": 0.65,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -2896,7 +2896,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 1,
-          "lifetime": 0.7,
+          "lifetime": 0.65,
           "spawnShape": "Point",
           "spawnExtents": [
             0,
@@ -2993,7 +2993,7 @@
           ],
           "birthRate": 0.0,
           "burstCount": 14,
-          "lifetime": 0.7,
+          "lifetime": 0.65,
           "spawnShape": "RingXZ",
           "spawnExtents": [
             1.6,
@@ -3080,6 +3080,1172 @@
               "g": 0.44,
               "b": 0.34,
               "a": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yasuo_q1_thrust",
+      "champion": "Yasuo",
+      "skill": "Q1 Steel Tempest",
+      "looping": false,
+      "duration": 0.48,
+      "source": {
+        "riotSystem": "Moba_Override_yasuo_q1_thrust",
+        "verifiedInBin": false,
+        "note": "Ghi đè: lớp lưỡi chính là mesh có sori; phần còn lại giữ như riot_vfx_systems.json"
+      },
+      "emitters": [
+        {
+          "name": "q1_fake_ground_glow",
+          "kind": "Particle",
+          "orientation": "GroundAligned",
+          "textureSlot": "shared_glow",
+          "meshId": "",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "Default",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 0.44,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.035,
+            2.35
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.05,
+          "erosion": 0.04,
+          "erosionSoftness": 0.14,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 3.0,
+              "y": 5.2,
+              "z": 1.0
+            },
+            {
+              "t": 0.22,
+              "x": 4.2,
+              "y": 6.4,
+              "z": 1.0
+            },
+            {
+              "t": 1.0,
+              "x": 4.5,
+              "y": 6.8,
+              "z": 1.0
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.44,
+              "g": 0.64,
+              "b": 0.77,
+              "a": 0.44
+            },
+            {
+              "t": 0.55,
+              "r": 0.44,
+              "g": 0.64,
+              "b": 0.77,
+              "a": 0.32
+            },
+            {
+              "t": 1.0,
+              "r": 0.25,
+              "g": 0.34,
+              "b": 0.44,
+              "a": 0.0
+            }
+          ]
+        },
+        {
+          "name": "q1_swirl_cone_mesh",
+          "kind": "Mesh3D",
+          "orientation": "Mesh3D",
+          "textureSlot": "yasuo_q1_sword",
+          "meshId": "yasuo_q1_spear_cone",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "MaskErosion",
+          "colorMode": "Tint",
+          "fresnelMode": true,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            -3.6
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 0.46,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.05,
+            2.35
+          ],
+          "localEuler": [
+            -2.5,
+            2.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            780.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.38,
+          "erosion": 0.06,
+          "erosionSoftness": 0.1,
+          "vFadeEdge": 0.12,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 0.38,
+              "y": 0.36,
+              "z": 1.6
+            },
+            {
+              "t": 0.22,
+              "x": 1.18,
+              "y": 1.08,
+              "z": 4.85
+            },
+            {
+              "t": 0.65,
+              "x": 1.02,
+              "y": 0.94,
+              "z": 4.95
+            },
+            {
+              "t": 1.0,
+              "x": 0.52,
+              "y": 0.48,
+              "z": 5.05
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.36,
+              "g": 0.78,
+              "b": 0.94,
+              "a": 0.88
+            },
+            {
+              "t": 0.25,
+              "r": 0.44,
+              "g": 0.84,
+              "b": 0.96,
+              "a": 0.96
+            },
+            {
+              "t": 0.65,
+              "r": 0.32,
+              "g": 0.72,
+              "b": 0.9,
+              "a": 0.72
+            },
+            {
+              "t": 1.0,
+              "r": 0.2,
+              "g": 0.5,
+              "b": 0.74,
+              "a": 0.0
+            }
+          ]
+        },
+        {
+          "name": "q1_spear_core_mesh",
+          "kind": "Mesh3D",
+          "orientation": "Mesh3D",
+          "textureSlot": "yasuo_q1_sword",
+          "meshId": "yasuo_q1_spear_cone",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "MaskErosion",
+          "colorMode": "Tint",
+          "fresnelMode": true,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            -3.6
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 0.44,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.06,
+            0.32
+          ],
+          "localEuler": [
+            -2.5,
+            2.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            -940.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.42,
+          "erosion": 0.05,
+          "erosionSoftness": 0.09,
+          "vFadeEdge": 0.12,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 0.28,
+              "y": 0.28,
+              "z": 1.8
+            },
+            {
+              "t": 0.22,
+              "x": 0.84,
+              "y": 0.78,
+              "z": 4.95
+            },
+            {
+              "t": 0.62,
+              "x": 0.68,
+              "y": 0.64,
+              "z": 5.0
+            },
+            {
+              "t": 1.0,
+              "x": 0.32,
+              "y": 0.3,
+              "z": 5.08
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.7,
+              "g": 0.9,
+              "b": 0.96,
+              "a": 0.92
+            },
+            {
+              "t": 0.25,
+              "r": 0.78,
+              "g": 0.93,
+              "b": 0.97,
+              "a": 0.98
+            },
+            {
+              "t": 0.65,
+              "r": 0.58,
+              "g": 0.84,
+              "b": 0.94,
+              "a": 0.68
+            },
+            {
+              "t": 1.0,
+              "r": 0.36,
+              "g": 0.66,
+              "b": 0.84,
+              "a": 0.0
+            }
+          ]
+        },
+        {
+          "name": "q1_core_blade_sori_mesh",
+          "kind": "Mesh3D",
+          "orientation": "Mesh3D",
+          "textureSlot": "yasuo_q1_sword",
+          "meshId": "yasuo_q1_blade_sori",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "MaskErosion",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 0.4,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.06,
+            0.3
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0,
+            0,
+            0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.32,
+          "erosion": 0.05,
+          "erosionSoftness": 0.09,
+          "vFadeEdge": 0.12,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 0.36,
+              "y": 0.5,
+              "z": 2.6
+            },
+            {
+              "t": 0.22,
+              "x": 0.648,
+              "y": 0.62,
+              "z": 4.8
+            },
+            {
+              "t": 0.62,
+              "x": 0.54,
+              "y": 0.6,
+              "z": 4.85
+            },
+            {
+              "t": 1.0,
+              "x": 0.252,
+              "y": 0.5,
+              "z": 4.9
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.7,
+              "g": 0.9,
+              "b": 0.96,
+              "a": 0.92
+            },
+            {
+              "t": 0.25,
+              "r": 0.78,
+              "g": 0.93,
+              "b": 0.97,
+              "a": 0.98
+            },
+            {
+              "t": 0.65,
+              "r": 0.58,
+              "g": 0.84,
+              "b": 0.94,
+              "a": 0.68
+            },
+            {
+              "t": 1.0,
+              "r": 0.36,
+              "g": 0.66,
+              "b": 0.84,
+              "a": 0.0
+            }
+          ]
+        },
+        {
+          "name": "q1_electric_blade_sori_mesh",
+          "kind": "Mesh3D",
+          "orientation": "Mesh3D",
+          "textureSlot": "yasuo_q1_sword",
+          "meshId": "yasuo_q1_blade_sori",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "MaskErosion",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 0.38,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.06,
+            0.3
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0,
+            0,
+            0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.35,
+          "erosion": 0.05,
+          "erosionSoftness": 0.09,
+          "vFadeEdge": 0.12,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 0.26,
+              "y": 0.5,
+              "z": 2.6
+            },
+            {
+              "t": 0.22,
+              "x": 0.468,
+              "y": 0.62,
+              "z": 4.7
+            },
+            {
+              "t": 0.62,
+              "x": 0.39,
+              "y": 0.6,
+              "z": 4.75
+            },
+            {
+              "t": 1.0,
+              "x": 0.182,
+              "y": 0.5,
+              "z": 4.8
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.7,
+              "g": 0.9,
+              "b": 0.96,
+              "a": 0.92
+            },
+            {
+              "t": 0.25,
+              "r": 0.78,
+              "g": 0.93,
+              "b": 0.97,
+              "a": 0.98
+            },
+            {
+              "t": 0.65,
+              "r": 0.58,
+              "g": 0.84,
+              "b": 0.94,
+              "a": 0.68
+            },
+            {
+              "t": 1.0,
+              "r": 0.36,
+              "g": 0.66,
+              "b": 0.84,
+              "a": 0.0
+            }
+          ]
+        },
+        {
+          "name": "q1_air_tear_veil",
+          "kind": "Particle",
+          "orientation": "GroundAligned",
+          "textureSlot": "yasuo_q1_sword_sub",
+          "meshId": "",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "MaskErosion",
+          "colorMode": "Tint",
+          "fresnelMode": true,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 0.38,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.04,
+            2.3
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.0,
+          "erosion": 0.06,
+          "erosionSoftness": 0.16,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 1.5,
+              "y": 2.8,
+              "z": 1.0
+            },
+            {
+              "t": 0.25,
+              "x": 2.5,
+              "y": 5.8,
+              "z": 1.0
+            },
+            {
+              "t": 1.0,
+              "x": 2.8,
+              "y": 6.2,
+              "z": 1.0
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 1.0,
+              "g": 1.0,
+              "b": 1.0,
+              "a": 0.3
+            },
+            {
+              "t": 0.6,
+              "r": 1.0,
+              "g": 1.0,
+              "b": 1.0,
+              "a": 0.3
+            },
+            {
+              "t": 1.0,
+              "r": 1.0,
+              "g": 1.0,
+              "b": 1.0,
+              "a": 0.0
+            }
+          ]
+        },
+        {
+          "name": "q1_tip_shockwave_ring",
+          "kind": "Particle",
+          "orientation": "DirectionAligned",
+          "textureSlot": "yasuo_q3_blast",
+          "meshId": "",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "MaskErosion",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 0.34,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.08,
+            4.35
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            4.2
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.32,
+          "erosion": 0.14,
+          "erosionSoftness": 0.08,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 0.72,
+              "y": 0.72,
+              "z": 1.0
+            },
+            {
+              "t": 0.35,
+              "x": 2.15,
+              "y": 2.15,
+              "z": 1.0
+            },
+            {
+              "t": 1.0,
+              "x": 2.65,
+              "y": 2.65,
+              "z": 1.0
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.86,
+              "g": 0.93,
+              "b": 0.97,
+              "a": 0.92
+            },
+            {
+              "t": 0.5,
+              "r": 0.44,
+              "g": 0.64,
+              "b": 0.77,
+              "a": 0.75
+            },
+            {
+              "t": 1.0,
+              "r": 0.25,
+              "g": 0.34,
+              "b": 0.44,
+              "a": 0.0
+            }
+          ]
+        },
+        {
+          "name": "q1_tip_impact_flare",
+          "kind": "Particle",
+          "orientation": "Billboard",
+          "textureSlot": "yasuo_crit_flare",
+          "meshId": "",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "MaskErosion",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 0.0,
+          "burstCount": 1,
+          "lifetime": 0.3,
+          "spawnShape": "Point",
+          "spawnExtents": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "localOffset": [
+            0.0,
+            0.1,
+            4.45
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocityRandom": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "acceleration": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.35,
+          "erosion": 0.18,
+          "erosionSoftness": 0.08,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 0.75,
+              "y": 0.75,
+              "z": 0.75
+            },
+            {
+              "t": 0.22,
+              "x": 1.95,
+              "y": 1.95,
+              "z": 1.95
+            },
+            {
+              "t": 1.0,
+              "x": 0.45,
+              "y": 0.45,
+              "z": 0.45
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.92,
+              "g": 0.96,
+              "b": 0.98,
+              "a": 0.95
+            },
+            {
+              "t": 0.45,
+              "r": 0.48,
+              "g": 0.7,
+              "b": 0.82,
+              "a": 0.8
+            },
+            {
+              "t": 1.0,
+              "r": 0.25,
+              "g": 0.34,
+              "b": 0.44,
+              "a": 0.0
+            }
+          ]
+        },
+        {
+          "name": "q1_wind_sparks_burst",
+          "kind": "Particle",
+          "orientation": "DirectionAligned",
+          "textureSlot": "yasuo_hit_spark",
+          "meshId": "",
+          "blendMode": "Additive",
+          "shaderMode": "Default",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            1,
+            1
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 0.0,
+          "burstCount": 16,
+          "lifetime": 0.4,
+          "spawnShape": "LineX",
+          "spawnExtents": [
+            0.55,
+            0.18,
+            0.55
+          ],
+          "localOffset": [
+            0.0,
+            0.08,
+            2.0
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.7,
+            11.5
+          ],
+          "velocityRandom": [
+            4.0,
+            1.3,
+            4.5
+          ],
+          "acceleration": [
+            0.0,
+            -1.8,
+            -8.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.3,
+          "erosion": 0.04,
+          "erosionSoftness": 0.14,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 0.24,
+              "y": 0.86,
+              "z": 1.0
+            },
+            {
+              "t": 0.45,
+              "x": 0.18,
+              "y": 0.66,
+              "z": 1.0
+            },
+            {
+              "t": 1.0,
+              "x": 0.05,
+              "y": 0.24,
+              "z": 1.0
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.82,
+              "g": 0.92,
+              "b": 0.96,
+              "a": 0.92
+            },
+            {
+              "t": 0.55,
+              "r": 0.44,
+              "g": 0.64,
+              "b": 0.77,
+              "a": 0.75
+            },
+            {
+              "t": 1.0,
+              "r": 0.25,
+              "g": 0.34,
+              "b": 0.44,
+              "a": 0.0
+            }
+          ]
+        },
+        {
+          "name": "q1_ground_dust_wind",
+          "kind": "Particle",
+          "orientation": "Billboard",
+          "textureSlot": "yasuo_q3_ground_dirt",
+          "meshId": "",
+          "blendMode": "AlphaBlend",
+          "shaderMode": "Default",
+          "colorMode": "Tint",
+          "fresnelMode": false,
+          "texDiv": [
+            2,
+            2
+          ],
+          "uvScroll": [
+            0.0,
+            0.0
+          ],
+          "birthRate": 0.0,
+          "burstCount": 12,
+          "lifetime": 0.48,
+          "spawnShape": "LineX",
+          "spawnExtents": [
+            0.95,
+            0.06,
+            0.95
+          ],
+          "localOffset": [
+            0.0,
+            -0.82,
+            2.5
+          ],
+          "localEuler": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            1.3,
+            5.2
+          ],
+          "velocityRandom": [
+            2.6,
+            0.8,
+            3.4
+          ],
+          "acceleration": [
+            0.0,
+            -2.5,
+            -4.0
+          ],
+          "spinDeg": [
+            0.0,
+            0.0,
+            180.0
+          ],
+          "orbitSpeedDeg": 0.0,
+          "ribbonWidth": 0.45,
+          "ribbonSegments": 14,
+          "softParticleFade": 1.25,
+          "refractionStrength": 0.0,
+          "hdrBoost": 1.0,
+          "erosion": 0.04,
+          "erosionSoftness": 0.14,
+          "vFadeEdge": 0.0,
+          "scaleKeys": [
+            {
+              "t": 0.0,
+              "x": 0.5,
+              "y": 0.5,
+              "z": 0.5
+            },
+            {
+              "t": 0.35,
+              "x": 1.05,
+              "y": 1.05,
+              "z": 1.05
+            },
+            {
+              "t": 1.0,
+              "x": 1.34,
+              "y": 1.34,
+              "z": 1.34
+            }
+          ],
+          "colorKeys": [
+            {
+              "t": 0.0,
+              "r": 0.62,
+              "g": 0.7,
+              "b": 0.76,
+              "a": 0.68
+            },
+            {
+              "t": 0.6,
+              "r": 0.48,
+              "g": 0.56,
+              "b": 0.62,
+              "a": 0.44
+            },
+            {
+              "t": 1.0,
+              "r": 0.36,
+              "g": 0.42,
+              "b": 0.48,
+              "a": 0.0
             }
           ]
         }
